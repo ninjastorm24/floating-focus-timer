@@ -80,3 +80,58 @@ button:focus-visible {
 @media (forced-colors: active) {
   button:focus-visible { outline-color: Highlight; }
 }
+
+#positions {
+  padding: .4rem;
+  max-width: calc(100vw - 1rem);
+  max-height: calc(100vh - 1rem);
+  border: 1px solid #aaaabb;
+  border-radius: .75rem;
+  box-shadow: 0 4px 16px #28244226;
+  color: inherit;
+}
+#positions:popover-open {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#positions button {
+  min-width: 0;
+  border: 1px solid transparent;
+  padding: .45rem .55rem;
+  font-size: .875rem;
+}
+#positions [aria-checked="true"] { border-color: currentColor; background: #eeebff; }
+#positions span {
+  position: relative;
+  display: block;
+  width: 26px;
+  height: 16px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  margin: 0 auto .25rem;
+}
+#positions span::after {
+  content: "";
+  position: absolute;
+  inset: 2px auto auto 2px;
+  width: 5px;
+  height: 5px;
+  background: currentColor;
+  border-radius: 50%;
+}
+#positions [data-anchor^="bottom"] span::after { top: auto; bottom: 2px; }
+#positions [data-anchor$="middle"] span::after { left: calc(50% - 2.5px); }
+#positions [data-anchor$="right"] span::after { left: auto; right: 2px; }
+
+.compact .shell { min-height: 0; width: max-content; padding: 6px; }
+.compact #session-view {
+  display: grid;
+  grid-template-columns: 8ch auto;
+  align-items: center;
+  column-gap: 6px;
+}
+.compact #session-view[hidden] { display: none; }
+.compact h1 { grid-column: 1; font-size: .75rem; }
+.compact .time { grid-column: 1; margin: 0; font-size: 1.5rem; }
+.compact .controls { grid-column: 2; grid-row: 1 / 3; flex-wrap: nowrap; gap: 4px; }
+.compact button { min-width: 36px; min-height: 36px; padding: 3px; font-size: 1.2rem; }

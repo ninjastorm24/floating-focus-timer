@@ -7,6 +7,8 @@ const timer: TimerApi = {
   pause: () => ipcRenderer.invoke('timer:pause'),
   resume: () => ipcRenderer.invoke('timer:resume'),
   reset: () => ipcRenderer.invoke('timer:reset'),
+  float: (anchor) => ipcRenderer.invoke('timer:float', anchor),
+  expand: () => ipcRenderer.invoke('timer:expand'),
   onSnapshot(callback) {
     const listener = (_event: IpcRendererEvent, snapshot: PublishedTimerSnapshot) => callback(snapshot);
     ipcRenderer.on('timer:snapshot', listener);

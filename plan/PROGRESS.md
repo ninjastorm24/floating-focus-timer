@@ -1,6 +1,6 @@
 # Progress · 2026-12-01
 
-**Current phase:** The full timer window is implemented and verified. TASK-005 is the next implementation task. TASK-003 awaits live Windows clock qualification.
+**Current phase:** The full and floating timer windows are implemented. TASK-007 is the next implementation task. TASK-003 awaits live Windows clock qualification.
 
 | State | Work and evidence |
 |---|---|
@@ -8,9 +8,10 @@
 | [x] Completed | TASK-001. The owner confirmed Windows 11 x64, the desktop reference and the first-release timer workflow. DEC-009 records the source and the deferred features. |
 | [x] Completed | TASK-002. Initialized Git, built the Electron shell and verified package launch on Windows. See DEC-010. |
 | [x] Completed | TASK-004. Full-window commands, timer display and keyboard workflow passed in packaged Electron. See DEC-012. |
+| [x] Completed | TASK-005 and TASK-006. Verified six-position geometry, the menu, compact controls, expansion and recovery from an impossible fit. |
 | [~] In Progress | TASK-003. Core, scheduler, packaged shell and Win32 adapter comparison passed. Live sleep and a system clock change are pending. |
 | [!] Blocked | None. |
-| [ ] Not Started | TASK-005 placement, TASK-006 compact mode, TASK-007 lifecycle, TASK-008 qualification, TASK-009 packaging, TASK-010 pilot. |
+| [ ] Not Started | TASK-007 lifecycle, TASK-008 qualification, TASK-009 packaging, TASK-010 pilot. |
 | [ ] Not Started · optional | TASK-011 custom duration and TASK-012 circular display await pilot prioritization. |
 
 ## Verified evidence
@@ -68,6 +69,21 @@ The owner requested TASK-004 while live clock qualification was pending. The ver
 
 The pre-commit rerun passed type checking, all seven unit tests, Windows x64 packaging and the packaged keyboard smoke test.
 
+## TASK-005 and TASK-006 verification
+
+| Area | Evidence |
+|---|---|
+| TASK-001 scope | Checked DEC-009, the P0 workflow and the SHA-256 hashes of both reference images against discovery. |
+| TASK-002 build | Re-ran npm ci using the lockfile, typechecked and built the Windows x64 package. |
+| TASK-003 engine | Re-ran deadline, pause precision, restart, completion and scheduler tests. In packaged Electron the elapsed clock read 658666031 ms within the native GetTickCount64 bracket of 658665765–658666046 ms. Simulated civil-clock shifts of ±1 hour preserved the countdown. Live sleep and system clock edits remain pending on an isolated Windows machine. |
+| TASK-004 full window | Re-ran the packaged keyboard, expiry announcement, silent hydration, restart, reset and contrast checks. Narrator and physical DPI qualification remain pending. |
+| TASK-005 geometry | Twelve unit tests passed including all six anchors on odd, negative and scaled work areas, side and bottom taskbars, tight margins and impossible fits. Electron and Windows Forms both reported a 1536 × 816 work area at (0, 0). |
+| TASK-006 windowing | The packaged smoke used the real Float menu and compact controls. Verified six measured positions within 1 DIP, exactly one visible timer, pause/resume, expansion across all four phases, menu arrows/Escape, restored focus, normal and maximized bounds, impossible-fit recovery and retry. A separate ordinary editor window accepted text and retained focus while the topmost timer expired. |
+
+Initial packaged checks exposed fractional-DPI frame drift. The window controller now anchors against measured outer bounds and skips redundant full-window resizing. Physical multi-monitor movement and hot-unplug remain part of TASK-007 and release qualification.
+
+The final run passed `npm.cmd run typecheck`, `npm.cmd test` (12/12), Windows x64 Forge package and make, and `node tests/full-window.smoke.cjs`. Forge produced the local development ZIP. The documentation audit resolved all 74 local links in the 13 planning documents.
+
 **Known issues.** The release verification matrix, pilot equipment and the release channel remain open. [Risk register](RISKS_AND_OPEN_QUESTIONS.md)
 
-**Next action.** Start TASK-005 for six-position monitor placement. Finish TASK-003 live clock qualification when an isolated Windows machine is available. [Roadmap](IMPLEMENTATION_PLAN.md) · [Handoff](HANDOFF.md)
+**Next action.** Start TASK-007 for desktop lifecycle and recovery. Finish TASK-003 live clock qualification when an isolated Windows machine is available. [Roadmap](IMPLEMENTATION_PLAN.md) · [Handoff](HANDOFF.md)

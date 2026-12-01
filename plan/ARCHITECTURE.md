@@ -1,6 +1,6 @@
 # Electron desktop architecture
 
-**Approved framework:** Electron (DEC-007). Windows 11 x64 is the approved pilot target (DEC-009). The framed window now renders a main-owned timer with versioned snapshots and named sandboxed preload actions. Compact presentation and window placement are upcoming.
+**Approved framework:** Electron (DEC-007). Windows 11 x64 is the approved pilot target (DEC-009). The framed window now renders a main-owned timer with versioned snapshots and named sandboxed preload actions. The frameless compact window shares the session and can occupy any of six work-area anchors. Live re-anchoring on display events belongs to TASK-007.
 
 ## Ownership and data flow
 

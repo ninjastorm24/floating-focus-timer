@@ -1,6 +1,6 @@
 # Floating Pomodoro
 
-Windows desktop focus timer built with Electron and TypeScript. The full window supports a 25-minute countdown, pause, resume, reset and completion. The roadmap tracks floating controls. [Project plan](plan/README.md)
+Windows desktop focus timer built with Electron and TypeScript. The full window supports a 25-minute countdown, pause, resume, reset and completion. Choose Float to place the compact timer at one of six screen positions. Expand returns to the full window. [Project plan](plan/README.md)
 
 ## Develop on Windows
 

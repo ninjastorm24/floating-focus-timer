@@ -2,7 +2,7 @@
 
 Start each session here, then read [Handoff](HANDOFF.md) and [Progress](PROGRESS.md). The exact next task is in the handoff. The roadmap owns task definitions and statuses, the PRD owns product acceptance criteria, and the decision log records changes to either baseline.
 
-**Framework decision.** The product owner selected Electron on 2026-12-01. The plan uses a TypeScript main process, a sandboxed preload bridge, local HTML/CSS views and Electron Forge packaging. The owner confirmed Windows 11 x64 and the desktop mockup for the fixed 25-minute MVP in DEC-009. The packaged full window supports start, pause, resume, reset and completion. Floating controls are scheduled in the roadmap. [Decision history](DECISION_LOG.md)
+**Framework decision.** The product owner selected Electron on 2026-12-01. The plan uses a TypeScript main process, a sandboxed preload bridge, local HTML/CSS views and Electron Forge packaging. The owner confirmed Windows 11 x64 and the desktop mockup for the fixed 25-minute MVP in DEC-009. The packaged full window supports start, pause, resume, reset and completion. The compact view supports six float positions, timer controls and expansion. [Decision history](DECISION_LOG.md)
 
 ## Discovery baseline · 2026-12-01
 

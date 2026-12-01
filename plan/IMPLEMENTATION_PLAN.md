@@ -81,7 +81,7 @@ The full-window workflow passed against the packaged app with a controlled elaps
 | Acceptance criteria | All six expected rectangles match fixtures for primary and secondary monitors, including side taskbars and odd widths. Empty or undersized areas return failure. |
 | Testing | T-03 geometry tests for FR-004 and NFR-007. Compare one actual work-area reading to Windows display settings. |
 | Priority | High |
-| Status | Not Started |
+| Status | Done |
 
 ### TASK-006 · Connect the Float menu, compact view and Expand
 
@@ -94,7 +94,7 @@ The full-window workflow passed against the packaged app with a controlled elaps
 | Acceptance criteria | FR-004 and FR-005 pass in each timer phase. A placement failure restores full controls. State and time survive repeated switches. |
 | Testing | T-03, T-04 and relevant T-06 cases. Switch focus to an ordinary editor and inspect visibility and keyboard focus. |
 | Priority | Critical |
-| Status | Not Started |
+| Status | Done |
 
 ### TASK-007 · Handle sleep, display changes and exit
 

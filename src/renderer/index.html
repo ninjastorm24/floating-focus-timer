@@ -15,8 +15,18 @@
         <p id="remaining" class="time" role="timer" aria-label="Time remaining"></p>
         <div class="controls">
           <button id="primary" class="primary" type="button">Start</button>
+          <button id="expand" hidden type="button" aria-label="Expand timer" title="Expand timer">⤢</button>
           <button id="reset" type="button">Reset</button>
+          <button id="float" type="button" aria-haspopup="menu" aria-expanded="false" popovertarget="positions">Float ⌄</button>
         </div>
+      </div>
+      <div id="positions" popover role="menu" aria-label="Float position">
+        <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="top-left"><span aria-hidden="true"></span>Top left</button>
+        <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="top-middle"><span aria-hidden="true"></span>Top middle</button>
+        <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="top-right"><span aria-hidden="true"></span>Top right</button>
+        <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="bottom-left"><span aria-hidden="true"></span>Bottom left</button>
+        <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="bottom-middle"><span aria-hidden="true"></span>Bottom middle</button>
+        <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="bottom-right"><span aria-hidden="true"></span>Bottom right</button>
       </div>
       <p id="status" class="visually-hidden" role="status" aria-atomic="true"></p>
       <p id="timer-error" class="error" role="alert" hidden></p>

@@ -1,6 +1,6 @@
 # Verification and release gates
 
-Run `npm.cmd test` for the deterministic timer and scheduler cases. After building the Windows x64 package, run `node tests/full-window.smoke.cjs` for the full-window subset of T-01, T-02 and T-06. It drives native HTML buttons by keyboard in the packaged Electron renderer, controls only that process’s elapsed clock and checks live-region updates, reload hydration, focus and narrow contrast layout. Narrator and physical DPI checks remain part of Windows qualification. Record executions in [Progress](PROGRESS.md). The [roadmap](IMPLEMENTATION_PLAN.md) identifies the task that supplies each result.
+Run `npm.cmd test` for the deterministic timer and scheduler cases. After building the Windows x64 package, run `node tests/full-window.smoke.cjs` for the full-window subset of T-01, T-02 and T-06 and the TASK-005/006 portions of T-03 and T-04. It drives native HTML buttons by keyboard in the packaged Electron renderer, controls only that process’s elapsed clock and checks live-region updates, reload hydration, focus and narrow contrast layout. Narrator and physical DPI checks remain part of Windows qualification. Record executions in [Progress](PROGRESS.md). The [roadmap](IMPLEMENTATION_PLAN.md) identifies the task that supplies each result.
 
 ## Test matrix
 

@@ -4,7 +4,7 @@
 
 Floating Pomodoro is a proposed desktop focus timer for people who spend a timed work session inside another application. Checking an ordinary timer can mean leaving a document, editor or call. The product would keep the remaining time and a pause control in a small, user-positioned window, then return to the full controls without interrupting the session.
 
-Both supplied images show 25:00. The owner approved the desktop mockup as the visual baseline and Windows 11 x64 as the first release target for Electron. The second image informs later duration and display options. The packaged full window supports the core timer controls. Floating controls, usage data and user research are pending. [Decision log](DECISION_LOG.md) · [Discovery evidence](README.md)
+Both supplied images show 25:00. The owner approved the desktop mockup as the visual baseline and Windows 11 x64 as the first release target for Electron. The second image informs later duration and display options. The packaged full window supports the core timer controls. The compact window supports six placements and expansion. Usage data and user research are pending. [Decision log](DECISION_LOG.md) · [Discovery evidence](README.md)
 
 ## Vision, audience and objectives
 

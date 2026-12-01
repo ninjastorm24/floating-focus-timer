@@ -1,6 +1,12 @@
+import type { Anchor } from '../core/placement';
 import type { TimerSnapshot } from '../core/timer';
 
+export type Presentation = 'Full' | 'Compact';
+export type PlacementResult = { ok: true } | { ok: false; code: 'UNAVAILABLE' | 'INVALID_INPUT' | 'PLACEMENT_FAILED' };
+
 export interface PublishedTimerSnapshot extends TimerSnapshot {
+  readonly presentation: Presentation;
+  readonly selectedAnchor: Anchor;
   readonly revision: number;
 }
 
@@ -10,5 +16,7 @@ export interface TimerApi {
   pause(): Promise<PublishedTimerSnapshot>;
   resume(): Promise<PublishedTimerSnapshot>;
   reset(): Promise<PublishedTimerSnapshot>;
+  float(anchor: Anchor): Promise<PlacementResult>;
+  expand(): Promise<PlacementResult>;
   onSnapshot(listener: (snapshot: PublishedTimerSnapshot) => void): () => void;
 }
