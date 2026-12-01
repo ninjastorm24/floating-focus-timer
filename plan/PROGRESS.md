@@ -1,6 +1,6 @@
 # Progress · 2026-12-01
 
-**Current phase:** The full and floating timer windows are implemented. TASK-007 is the next implementation task. TASK-003 awaits live Windows clock qualification.
+TASK-007 desktop lifecycle handling is implemented and undergoing Windows qualification. TASK-003 also awaits live Windows clock checks.
 
 | State | Work and evidence |
 |---|---|
@@ -11,7 +11,10 @@
 | [x] Completed | TASK-005 and TASK-006. Verified six-position geometry, the menu, compact controls, expansion and recovery from an impossible fit. |
 | [~] In Progress | TASK-003. Core, scheduler, packaged shell and Win32 adapter comparison passed. Live sleep and a system clock change are pending. |
 | [!] Blocked | None. |
-| [ ] Not Started | TASK-007 lifecycle, TASK-008 qualification, TASK-009 packaging, TASK-010 pilot. |
+| [~] In Progress | TASK-007. Packaged lifecycle checks pass. Physical sleep/wake, hot-unplug and mixed-DPI checks are pending. |
+| [~] In Progress | TASK-008. Local qualification started while native lifecycle evidence remains open. |
+| [~] In Progress | TASK-009. Local ZIP preflight passed. Clean offline verification and CI setup remain open. |
+| [ ] Not Started | TASK-010 pilot. |
 | [ ] Not Started · optional | TASK-011 custom duration and TASK-012 circular display await pilot prioritization. |
 
 ## Verified evidence
@@ -86,4 +89,52 @@ The final run passed `npm.cmd run typecheck`, `npm.cmd test` (12/12), Windows x6
 
 **Known issues.** The release verification matrix, pilot equipment and the release channel remain open. [Risk register](RISKS_AND_OPEN_QUESTIONS.md)
 
-**Next action.** Start TASK-007 for desktop lifecycle and recovery. Finish TASK-003 live clock qualification when an isolated Windows machine is available. [Roadmap](IMPLEMENTATION_PLAN.md) · [Handoff](HANDOFF.md)
+## TASK-007 desktop lifecycle · 2026-12-01
+
+Committed the TASK-005 and TASK-006 baseline locally as `083df53` before implementing lifecycle handling. Main now refreshes on wake and restore of either timer window, follows the selected anchor across display changes and shows a full-window retry instruction if placement recovery fails. DEC-014 records display selection and retry behavior.
+
+| Check | Observed result |
+|---|---|
+| `npm.cmd run typecheck`, `npm.cmd test` | TypeScript passed. All 12 unit tests passed. |
+| `npm.cmd run package -- --platform=win32 --arch=x64` | Forge built the unpacked Windows app. Tested app.asar SHA-256 was `B3E2DE3AAA7685FA28116FB77A21C551AF197FC33262F395FCD74FF72380D5F4`. |
+| `node tests/full-window.smoke.cjs` on Windows 11 x64 26300.10075 | One physical display at 125%, work area 1536 × 816 DIP. Native minimize/restore preserved the session in both modes. The running full renderer reloaded at 24:47. Closing either active window exited with code 0 and all sampled Electron process IDs disappeared. Relaunch with the same profile started fresh at 25:00. |
+| Controlled wake and display events in that app | A paused timer held at 24:47 across 4000 simulated seconds. Two consecutive wake events after a running deadline yielded one completion snapshot. Changed work areas, lost displays, an alternate display, and a temporarily empty topology exercised compact placement. Two forced native placement failures restored the full view with a retry instruction. Float succeeded on retry. |
+| Repetition | After 100 expand/float cycles, the app still had two timer windows and the same display, resume and restore listener counts. CPU and memory budgets belong to TASK-008. |
+| Outstanding physical checks | One active display was available and the host was in use. Run the real sleep, taskbar/work-area, DPI change and unplug scenarios on a suitable Windows test desktop (Q-05). |
+
+## Visual refresh and compact scrolling · 2026-12-01
+
+Reviewed the three owner screenshots in `screenshoot/`. The compact fit regression reproduced both scrollbars in the old packaged app at 125% Windows scaling. The 163 × 56 CSS-pixel viewport had only 148 × 41 usable pixels. The revised design uses a light full-window readout, an anchored placement menu and a dark compact strip with fixed room for every phase label. See DEC-015.
+
+Typecheck, all 12 unit tests, Windows x64 Forge make and the packaged smoke passed. The smoke verified control bounds and no overflow at all six Ready placements and in Running, Paused and Complete, plus no scrollbar at the default full-window size. Inspected screenshots captured from the packaged full window, menu and running overlay. Native mixed-DPI equipment remains pending for the release matrix.
+
+## TASK-007 follow-up · 2026-12-01
+
+- Typecheck, 12 unit tests and the extended packaged smoke passed. The app archive SHA-256 was `AE49D66C823260B6D8DC0900BD3910682F31BEC83BD9F4C88F3F6A9A4467CD1E`.
+- A native compact renderer reload preserved Paused at 24:47 with an empty announcement region. While the compact window was minimized, an injected display metrics event left both presentations hidden or minimized. On native restore, the overlay re-anchored to the fitting display and remained paused at 24:47.
+- Windows reported S3 standby and one active display. Real sleep/wake, changes to Windows scaling and work area, and mixed-DPI unplug await an operator on suitable equipment.
+
+## TASK-008 local qualification · 2026-12-01
+
+The development host runs Windows 11 Pro x64 build 26300.10075, with 12 logical processors, 25,463,480,320 bytes of RAM and the Balanced power profile. Used the packaged build identified by the SHA-256 in the TASK-007 follow-up.
+
+| Check | Observed result |
+|---|---|
+| Typecheck and unit tests | `npm.cmd run typecheck` and `npm.cmd test` passed, 12 tests including scheduler cleanup. |
+| Warm launch baseline | PowerShell timed launch of the unpacked executable without debugger flags until Windows UI Automation found Start. Five consecutive launches with a temporary profile took 395, 380, 376, 408 and 399 ms (median 395 ms). Start was invoked successfully. The cold-start qualification is still open. |
+| CPU and memory | With the packaged compact timer running and another window active, PowerShell sampled the five-process tree every five seconds. The main process, GPU process, network utility and two renderers consumed 3.703 CPU seconds over 305.54 wall seconds across 12 logical processors (0.101% of total CPU capacity against a 1% target). Summed working set was 346 MiB in full mode, 443 MiB at compact start and 438 MiB at compact end. Working set totals include shared pages. |
+| Package and trust boundary review | The ASAR inventory contained compiled JavaScript, local HTML/CSS and package metadata. Reviewed sandbox, context isolation, permission denial, local asset allowlist and CSP, exact top-level sender checks and the named preload surface. Offline-mode, comprehensive process write and connectivity checks remain open. |
+| Local connectivity observation | `Get-NetTCPConnection` reported a maximum of zero observed TCP endpoints for the app process tree during the CPU sample. The process ran under the Windows medium-integrity token. This sampled check does not cover offline behavior or brief connections between observations. |
+| Packaged smoke | `node tests/full-window.smoke.cjs` passed with new checks for rejected pop-ups, invalid Float anchors, Start from the hidden renderer and Reset from compact mode. The same run passed 100 switches, native window exits and fresh relaunch. |
+
+## TASK-009 local archive preflight · 2026-12-01
+
+| Check | Observed result |
+|---|---|
+| Build | On Windows 11 x64 with Node 22.16.0 and npm 11.8.0, `npm.cmd ci`, typecheck, all 12 tests and Forge make passed. Built from the current working tree based on `083df53`. Release CI still needs a clean committed revision and a selected host. |
+| Artifact | `out/make/zip/win32/x64/Floating Pomodoro-win32-x64-0.1.0.zip`, 158,471,649 bytes. SHA-256 `6E2FBB0D469692E878030138E72574C7589E2C6FD2483A3B5CEBF78EA46C765C`. Windows reported the executable as unsigned. |
+| Rebuild comparison | All 73 decompressed ZIP entries matched the prior local ZIP byte for byte. The new ZIP had a different archive checksum. The app.asar hash matched the build measured in TASK-008. |
+| Extracted P0 smoke | Ran `node tests/full-window.smoke.cjs` against the executable in a fresh extraction. Passed countdown, placement, lifecycle fixtures, both exit paths and relaunch. A separate normal launch with a System32-only PATH exposed an enabled Start button and closed with exit code 0. |
+| Local recovery rehearsal | Withdrew the extracted staging directory from its test path after exit, checked the retained ZIP against its original SHA-256, extracted it to a separate fresh directory and passed the same smoke test. Both archives carry version 0.1.0. This rehearsed recovery from a retained archive before the first release. |
+
+**Next action.** Finish the native TASK-007 and remaining TASK-008 checks. Then verify the selected ZIP offline on a clean standard-user machine without development runtimes, establish Windows CI and resolve Q-03 for distribution and signing. [Local archive verification](DEPLOYMENT_AND_OPERATIONS.md#local-archive-verification) · [Handoff](HANDOFF.md)

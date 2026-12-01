@@ -11,13 +11,19 @@
   <main class="shell">
     <section class="timer" aria-labelledby="phase">
       <div id="session-view" hidden>
-        <h1 id="phase"></h1>
-        <p id="remaining" class="time" role="timer" aria-label="Time remaining"></p>
+        <div class="readout">
+          <header class="readout-header">
+            <h1 id="phase"></h1>
+            <span id="duration"></span>
+          </header>
+          <p id="remaining" class="time" role="timer" aria-label="Time remaining"></p>
+          <progress id="reserve" aria-hidden="true" value="1" max="1"></progress>
+        </div>
         <div class="controls">
           <button id="primary" class="primary" type="button">Start</button>
-          <button id="expand" hidden type="button" aria-label="Expand timer" title="Expand timer">⤢</button>
+          <button id="expand" hidden type="button" aria-label="Expand timer" title="Expand timer"></button>
           <button id="reset" type="button">Reset</button>
-          <button id="float" type="button" aria-haspopup="menu" aria-expanded="false" popovertarget="positions">Float ⌄</button>
+          <button id="float" type="button" aria-haspopup="menu" aria-expanded="false" popovertarget="positions">Float</button>
         </div>
       </div>
       <div id="positions" popover role="menu" aria-label="Float position">

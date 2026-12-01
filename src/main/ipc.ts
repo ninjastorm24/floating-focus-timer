@@ -10,10 +10,11 @@ const commands: ReadonlyArray<readonly [string, TimerCommand]> = [
   ['timer:resume', 'resume'], ['timer:reset', 'reset'],
 ];
 
-export function registerTimerIpc(windows: TimerWindows, timer: TimerSession): () => void {
+export function registerTimerIpc(windows: TimerWindows, timer: TimerSession) {
   let revision = 0;
   function publishState(snapshot: TimerSnapshot) {
-    return { ...snapshot, revision, presentation: windows.presentation, selectedAnchor: windows.selectedAnchor };
+    return { ...snapshot, revision, presentation: windows.presentation, selectedAnchor: windows.selectedAnchor,
+      placementFailed: windows.placementFailed };
   }
   function broadcast(snapshot: TimerSnapshot) {
     revision++;
@@ -56,10 +57,11 @@ export function registerTimerIpc(windows: TimerWindows, timer: TimerSession): ()
     if (result.ok) broadcast(timer.dispatch('refresh'));
     return result;
   });
-  return () => {
+  function dispose() {
     unsubscribe();
     for (const [channel] of commands) ipcMain.removeHandler(channel);
     ipcMain.removeHandler('timer:float');
     ipcMain.removeHandler('timer:expand');
-  };
+  }
+  return { dispose, publishPresentation: () => broadcast(timer.dispatch('refresh')) };
 }

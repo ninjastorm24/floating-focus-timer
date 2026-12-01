@@ -35,6 +35,8 @@ For example, with a 1500 s duration and a clock reading of 100 s, Start produces
 
 ## IPC contract
 
+Published snapshots carry a `placementFailed` boolean. Main sets it when automatic placement falls back to the full window and clears it on a successful Float. This lets a reloaded full renderer show the retry instruction even while the timer is paused and emits no ticks.
+
 The full window exposes `getSnapshot()`, `start()`, `pause()`, `resume()`, `reset()` and `onSnapshot(callback)` through its sandboxed preload. Main checks the window, top-level frame, exact document URL and empty argument list for each invoke. These methods resolve to a versioned timer snapshot. Rejected requests surface as a retry message. Each published phase or displayed-second change advances the revision. The renderer subscribes before hydration and ignores revisions it has already applied. Float and Expand return a placement result. Both windows receive the selected anchor and active presentation with their timer snapshots. A hidden renderer may hydrate but cannot control the session.
 
 Expose a small `window.timer` API through each preload. Map start(), pause(), resume(), reset(), float(anchor), expand() and getSnapshot() to fixed invoke channels. A renderer never supplies a clock reading, window ID, native coordinates or arbitrary channel. The optional duration and display methods ship only with their respective features. [Electron IPC](https://www.electronjs.org/docs/latest/tutorial/ipc)

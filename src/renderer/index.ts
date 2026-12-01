@@ -6,7 +6,7 @@ interface Window {
 }
 
 const compactMode = location.pathname === '/compact.html';
-document.body.classList.toggle('compact', compactMode);
+document.documentElement.classList.toggle('compact', compactMode);
 
 function measureCompact() {
   if (document.querySelector<HTMLElement>('#session-view')!.hidden) throw new Error('Timer is not ready');
@@ -18,6 +18,8 @@ function mountTimerView(timer: TimerBridge): Promise<void> {
   const view = document.querySelector<HTMLElement>('#session-view')!;
   const phaseLabel = document.querySelector<HTMLElement>('#phase')!;
   const remaining = document.querySelector<HTMLElement>('#remaining')!;
+  const duration = document.querySelector<HTMLElement>('#duration')!;
+  const reserve = document.querySelector<HTMLProgressElement>('#reserve')!;
   const primary = document.querySelector<HTMLButtonElement>('#primary')!;
   const reset = document.querySelector<HTMLButtonElement>('#reset')!;
   const status = document.querySelector<HTMLElement>('#status')!;
@@ -45,8 +47,9 @@ function mountTimerView(timer: TimerBridge): Promise<void> {
 
     const phase = phases[snapshot.phase];
     if (snapshot.phase !== current?.phase) {
+      view.dataset.phase = snapshot.phase;
       phaseLabel.textContent = phase.label;
-      primary.textContent = compactMode ? ({ start: '▶', pause: 'Ⅱ', resume: '▶' } as const)[phase.action] : phase.button;
+      primary.textContent = compactMode ? '' : phase.button;
       if (compactMode) {
         primary.setAttribute('aria-label', phase.button + ' timer');
         primary.title = phase.button + ' timer';
@@ -55,11 +58,16 @@ function mountTimerView(timer: TimerBridge): Promise<void> {
     }
     if (snapshot.displayText !== current?.displayText) {
       remaining.textContent = snapshot.displayText;
+      reserve.value = snapshot.remainingMs / (snapshot.configuredSeconds * 1000);
     }
+    if (snapshot.configuredSeconds !== current?.configuredSeconds) duration.textContent = snapshot.configuredSeconds / 60 + ' min session';
     if (current?.selectedAnchor !== snapshot.selectedAnchor) {
       for (const choice of choices) {
         choice.setAttribute('aria-checked', String(choice.dataset.anchor === snapshot.selectedAnchor));
       }
+    }
+    if (!compactMode && snapshot.placementFailed && !current?.placementFailed) {
+      reportError('The floating timer no longer fits this display. Choose Float to try again.');
     }
     if (current && current.presentation !== snapshot.presentation && snapshot.presentation === mode) {
       (compactMode ? primary : floatButton).focus();
@@ -67,8 +75,9 @@ function mountTimerView(timer: TimerBridge): Promise<void> {
     current = snapshot;
   }
 
-  function reportError(message: string): void {
-    error.textContent = message;
+  function reportError(message: string, compactMessage = 'Try again'): void {
+    error.textContent = compactMode ? compactMessage : message;
+    error.title = message;
     error.hidden = false;
   }
 
@@ -119,10 +128,11 @@ function mountTimerView(timer: TimerBridge): Promise<void> {
     });
   }
   expand.addEventListener('click', async () => {
+    error.hidden = true;
     try {
       if ((await timer.expand()).ok) return;
     } catch { /* Display the same retry action for a failed invoke. */ }
-    reportError('Couldn’t expand the timer. Try again.');
+    reportError('Couldn’t expand the timer. Try again.', 'Retry expand');
   });
 
   const unsubscribe = timer.onSnapshot(render);

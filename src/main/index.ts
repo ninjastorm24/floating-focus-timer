@@ -37,19 +37,16 @@ async function openShell(): Promise<void> {
   session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
 
-  const windows = new TimerWindows();
-  const window = windows.full;
-
   const timerSession = new TimerSession();
   const refreshTimer = () => { timerSession.dispatch('refresh'); };
-  powerMonitor.on('resume', refreshTimer);
-  window.on('restore', refreshTimer);
-
-  const unregisterTimerIpc = registerTimerIpc(windows, timerSession);
+  const windows: TimerWindows = new TimerWindows(refreshTimer, () => ipc.publishPresentation());
+  const window = windows.full;
+  const ipc = registerTimerIpc(windows, timerSession);
+  powerMonitor.on('resume', windows.onRestore);
 
   window.on('closed', () => {
-    powerMonitor.off('resume', refreshTimer);
-    unregisterTimerIpc();
+    powerMonitor.off('resume', windows.onRestore);
+    ipc.dispose();
     timerSession.dispose();
   });
   window.once('ready-to-show', () => window.show());

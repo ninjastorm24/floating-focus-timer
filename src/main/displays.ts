@@ -1,8 +1,8 @@
 import { screen } from 'electron';
 import { placeCompact, type Anchor, type Bounds, type Size } from '../core/placement';
 
-export function compactBounds(source: Bounds, size: Size, anchor: Anchor): Bounds {
-  const bounds = placeCompact(screen.getDisplayMatching(source).workArea, size, anchor);
+export function compactBounds(area: Bounds, size: Size, anchor: Anchor): Bounds {
+  const bounds = placeCompact(area, size, anchor);
   if (!bounds) throw new Error('Compact window does not fit this work area');
   return bounds;
 }

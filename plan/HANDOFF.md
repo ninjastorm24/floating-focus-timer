@@ -1,10 +1,12 @@
 # Session handoff · 2026-12-01
 
-**Next implementation task is TASK-007, desktop lifecycle and recovery.** TASK-005 and TASK-006 passed their geometry and packaged switching checks. TASK-003 still needs live Windows clock qualification.
+**TASK-009 local archive preflight is underway.** The Windows x64 ZIP passed the extracted smoke test and a normal launch with system-only PATH. TASK-008 qualification and the clean offline archive test remain open. The working tree is based on `083df53`.
 
 ## Current application
 
 The framed window starts at 25:00 and supports Start, Pause, Resume, Reset and silent completion. Float opens a six-position menu. Its frameless compact window offers a primary timer action and Expand. Both presentations use the same session. Main owns the timer and sends versioned snapshots through the sandboxed preload. The Windows package under out/ is a local development artifact.
+
+The full view uses a light readout and segmented remaining-time bar. The dark compact view sizes to its content and keeps both controls and all phase labels visible without scrolling. DEC-015 records the design update. [Interaction specification](UI_UX_SPECIFICATION.md)
 
 | Area | Responsibility |
 |---|---|
@@ -18,13 +20,19 @@ The framed window starts at 25:00 and supports Start, Pause, Resume, Reset and s
 
 ## Last verified checks
 
-Clean install, typecheck, twelve unit tests, Windows x64 packaging and the extended packaged smoke test passed. All six placements, normal and maximized bounds, all four timer phases, an impossible placement and editor focus at expiry were exercised. Physical mixed-DPI, undocking, Narrator and live clock changes remain open. [Verification record](PROGRESS.md)
+Typecheck, all twelve unit tests, Windows x64 packaging and the packaged smoke passed. The smoke covers native minimize/restore and process exit from both presentations, same-profile relaunch, 100 switches, six placements, and injected display removal, placement failure and wake events. The tested app is the unpacked build under `out/Floating Pomodoro-win32-x64/`. [Commands, artifact hash and results](PROGRESS.md)
+
+Rebuilt the Windows x64 ZIP after the visual refresh. Packaged fit checks passed at 125% Windows scaling for every compact phase and the default full view. [Visual refresh evidence](PROGRESS.md#visual-refresh-and-compact-scrolling--2026-12-01)
+
+The latest packaged run also verified quiet compact reload while paused and a native restore after an injected display change while minimized. This host reports S3 standby and one active display. [Native test procedures](TEST_STRATEGY.md#t-05-native-windows-checks)
+
+TASK-008 measured 0.101% average CPU across the five-process packaged app over five minutes and a 395 ms median across five warm launches. Cold-start, Narrator and offline qualification remain open. [Qualification results](PROGRESS.md#task-008-local-qualification--2026-12-01)
 
 ## Next actions
 
-1. For TASK-007, handle display removal, work-area and DPI changes while floating. Exercise fallback, minimize/restore, sleep/resume and exit on interactive Windows.
-2. When an isolated Windows machine is available, finish TASK-003. Sample the compiled clock in packaged Electron with `ELECTRON_RUN_AS_NODE=1`. Log elapsed time and `Date.now()` before and after real sleep, then repeat for civil-time adjustments. Record build, runtime, wake interval and samples.
+1. Run the packaged app on a Windows desktop with a removable secondary monitor at a different scale. Float on that monitor, change the Windows scale and work area, then disconnect it. Verify the anchor, timer controls and Expand on the remaining monitor. Record build, scale, arrangement and artifact hash.
+2. Run one session past expiry during real sleep and a second session paused across sleep. Record the displayed result and completion count. For TASK-003, record elapsed-clock samples before and after sleep and a civil-time edit on an isolated Windows machine.
+3. Record the T-05 evidence and reconcile TASK-003 and TASK-007. Continue TASK-008 with Narrator, cold starts, scaling and the offline privacy check. [Qualification results](PROGRESS.md#task-008-local-qualification--2026-12-01)
+4. For TASK-009, choose the Windows CI host, resolve signing and distribution under Q-03 and run the staged ZIP on a clean offline standard-user machine. Match it to the SHA-256 recorded in Progress. [Archive preflight](PROGRESS.md#task-009-local-archive-preflight--2026-12-01)
 
 Pilot equipment, release signing and distribution remain open. Follow the workspace rules for verification and handoff. [AGENTS.md](../AGENTS.md) · [Roadmap](IMPLEMENTATION_PLAN.md)
-
-The final Windows x64 Forge make also produced a development ZIP. The fresh packaged clock probe passed the native uptime comparison and both simulated civil-clock shifts.

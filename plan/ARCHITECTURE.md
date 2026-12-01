@@ -1,6 +1,6 @@
 # Electron desktop architecture
 
-**Approved framework:** Electron (DEC-007). Windows 11 x64 is the approved pilot target (DEC-009). The framed window now renders a main-owned timer with versioned snapshots and named sandboxed preload actions. The frameless compact window shares the session and can occupy any of six work-area anchors. Live re-anchoring on display events belongs to TASK-007.
+Electron (DEC-007) runs the Windows 11 x64 pilot (DEC-009). The framed window renders a main-owned timer with versioned snapshots and named sandboxed preload actions. The frameless compact window shares the session and can occupy any of six work-area anchors. Main listens for display changes, system resume and restore of either window. Live Windows sleep and mixed-DPI undocking await qualification.
 
 ## Ownership and data flow
 
@@ -39,6 +39,8 @@ Use a framed BrowserWindow for the full view and lazily create a frameless compa
 2. Prepare the destination hidden. Once its preload, first snapshot and layout are ready, apply bounds and always-on-top to compact mode, switch visibility and move keyboard focus when the user initiates the switch. Serialize transitions and leave the source reachable if preparation fails.
 3. On Expand, clear compact always-on-top, restore the full window inside a current work area, restore maximized state when applicable and hide the compact window. Passive time updates and expiry never request activation.
 4. Listen for display removal and metrics changes. Re-anchor at the saved selection, retry on a remaining display once, then fall back to reachable full mode with a retry message. If a renderer reloads, hydrate from main. Closing the active presentation quits and disposes both windows, handlers and scheduler. Hiding for a switch is distinct from closing.
+
+Display addition also schedules a layout pass. Each pass reads current screens and measures compact content. Main retains the selected display ID while it exists and uses the nearest current display when it disappears. Events received during a switch request one further pass against the latest layout. A minimized timer waits for restore. An empty display list waits for the next desktop event. Passive fallback opens the full view with `showInactive()` and publishes the recovery notice through the existing snapshot stream.
 
 Use a 12 DIP preferred margin, align horizontally at left, center or right, and vertically at top or bottom. Clamp margins for tight work areas and reject rectangles too small to contain the overlay. Use signed origins. Electron window bounds and work areas share DIP units. Avoid a second scale-factor conversion. The proposed visibility guarantee covers ordinary windows in the pilot environment. Other platforms need their own qualification, particularly Wayland compositor restrictions. [Electron screen](https://www.electronjs.org/docs/latest/api/screen) · [Electron BrowserWindow](https://www.electronjs.org/docs/latest/api/browser-window)
 

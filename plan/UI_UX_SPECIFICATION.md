@@ -6,9 +6,9 @@ The [desktop mockup](../floating-pomodoro-mockup.png) is the approved visual bas
 
 | Surface | Layout and actions | Entry, exit and focus |
 |---|---|---|
-| Full window | Native title bar and system controls. Center Focus or phase label above large tabular MM:SS digits. One row contains primary action, Reset and Float. | Launch or Expand. Give primary action initial keyboard focus. Standard minimize, maximize, restore and close work through Windows. |
-| Float menu | Two rows of three labeled choices, in reading order. A monitor icon with a dot depicts each anchor. The selected choice also has a visible check or selection border. | Enter or Space on Float opens. Focus current choice. Arrows navigate cells, Enter selects, Esc or outside click dismisses. Esc returns focus to Float. |
-| Compact window | Tight horizontal group with digits, one primary action and Expand. Show Paused or Complete using text or an equally clear accessible visual label. Keep seconds aligned as digits change. | Selecting an anchor enters compact even before Start. Focus the primary action on keyboard entry. Expand restores full mode and focus to Float. Passive updates leave focus alone. |
+| Full window | Native title bar and system controls. The readout shows the phase, configured session length, large tabular digits and a segmented remaining-time bar. The action row contains the primary action, Reset and Float. | Launch or Expand. Give primary action initial keyboard focus. Standard minimize, maximize, restore and close work through Windows. |
+| Float menu | Two rows of three labeled choices above Float. A monitor icon depicts each anchor and a selected border identifies the current choice. | Enter or Space on Float opens. Focus current choice. Arrows navigate cells, Enter selects, Esc or outside click dismisses. Esc returns focus to Float. |
+| Compact window | Dark, single-row overlay with phase and digits beside two circular buttons for the primary action and Expand. All timer text and controls fit inside the viewport without scrolling in each phase. | Selecting an anchor enters compact even before Start. Focus the primary action on keyboard entry. Expand restores full mode and focus to Float. Passive updates leave focus alone. |
 
 | Phase | Full primary action | Compact primary action | Time and feedback |
 |---|---|---|---|
@@ -21,9 +21,9 @@ Reset is available in full view. To change anchor from compact, expand and reope
 
 ## Visual and adaptive behaviour
 
-Use the Windows system UI font, high-contrast digits, a light surface, dark text, indigo primary action and a visible focus outline, as suggested by the desktop mockup. Use system colour keywords and CSS forced-colors support in contrast themes. Keep shadow and rounded edges decorative. Use the same timer display and action semantics across views. Accessible names for icon buttons include Pause timer, Resume timer, Start timer and Expand timer.
+Use Segoe UI Variable with a Segoe UI fallback. The full window uses a light lavender readout and indigo primary action. The compact window uses light digits and controls on a dark surface. Use CSS forced-colors support and a visible focus outline in both. The segmented bar in full view conveys elapsed session progress visually. Remaining time is available to assistive technology through the timer text. Accessible names for icon buttons include Pause timer, Resume timer, Start timer and Expand timer.
 
-Use CSS pixels at the default zoom for renderer layout and Electron DIP for window placement. At narrow full-window widths, allow the action row to wrap before clipping labels. Size compact mode to its measured content, including the completion label. Re-anchor when measured size changes. Keep interactive targets at least 32 × 32 DIP as a proposed minimum. Fit the menu to the current work area, opening above Float if needed. Restore normal bounds inside the nearest available monitor.
+Use CSS pixels at the default zoom for renderer layout and Electron DIP for window placement. At narrow full-window widths, allow the action row to wrap. Measure the compact content at its intrinsic size, independent of the window viewport. Reserve room for the longest phase label and keep the compact dimensions stable through timer transitions. Keep interactive targets at least 32 × 32 DIP. Bound the menu to the visible full viewport. Restore normal bounds inside the nearest available monitor.
 
 ## Feedback and accessibility checks
 

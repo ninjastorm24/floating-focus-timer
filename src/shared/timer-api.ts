@@ -7,6 +7,7 @@ export type PlacementResult = { ok: true } | { ok: false; code: 'UNAVAILABLE' | 
 export interface PublishedTimerSnapshot extends TimerSnapshot {
   readonly presentation: Presentation;
   readonly selectedAnchor: Anchor;
+  readonly placementFailed: boolean;
   readonly revision: number;
 }
 

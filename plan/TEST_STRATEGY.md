@@ -28,6 +28,25 @@ Require a named passing case for every P0 criterion, every legal timer transitio
 
 ## Exit criteria
 
+Run `node tests/full-window.smoke.cjs` after packaging for Windows x64. The lifecycle cases use actual packaged renderer reloads, window minimize/restore and process exits. Time jumps, wake notifications and monitor topologies are supplied by the harness. The 100-switch check compares listener counts before and after. Physical sleep/wake, monitor unplug and changes to Windows display scaling still require desktop qualification.
+
+For compact layout, assert that the phase, digits and both buttons fit the viewport and that the client, scroll and viewport dimensions agree on both axes. The packaged smoke checks every anchor in Ready and checks fit again in Running, Paused and Complete.
+
+The packaged smoke also exercises rejection of an invalid Float anchor, Start from the hidden full renderer, Reset from compact mode and a request to open a new window. It checks the resulting view and timer state after rejected commands.
+
+### T-05 native Windows checks
+
+Run the packaged app. Record the Windows build, package hash, display arrangement and scale, and the available sleep mode from `powercfg /a`.
+
+| Case | Procedure and expected result |
+|---|---|
+| Running across sleep | Start and float. With less than a minute remaining, record the digits and time of day and put Windows to sleep through the Start menu. Wake it after the recorded remainder has elapsed. Expect Complete at 00:00 with one completion announcement and no alarm. Expand and ensure the completed state persists. |
+| Paused across sleep | Reset, start, then pause in compact mode. Record the displayed time, sleep and wake Windows, and compare the paused digits. The digits should match exactly. Resume and confirm the timer advances. |
+| Live display metrics | Float at bottom right. Change scaling on that display or toggle taskbar auto-hide where supported. Verify that the timer follows the updated work area with both controls visible. Restore the test machine's original settings afterward. |
+| Live monitor removal | Move the full window to a removable secondary monitor with a different scale. Float at bottom right and disconnect that monitor. The timer should stay on the surviving display at the selected anchor. Pause or resume there, then expand and verify that the full controls are reachable. |
+
+Record the observed result for each case in [Progress](PROGRESS.md). For the shared TASK-003 sleep evidence, capture elapsed-clock and wall-clock readings before and after sleep. Track the live system-clock adjustment separately in TASK-003.
+
 1. Before packaging, pass T-01 through T-08 on the agreed matrix, resolve defects that block a P0 journey, and record actual results.
 2. Before pilot distribution, verify the exact staged archive using T-09, resolve channel and signing requirements and document recovery.
 3. After the pilot, record T-10 results, compare to PRD goals, and have the product owner record the release disposition. Deferred FR-007 and FR-008 enter regression coverage only if selected.

@@ -1,4 +1,4 @@
-import { BrowserWindow, type WebContents } from 'electron';
+import { BrowserWindow, screen, type Display, type WebContents } from 'electron';
 import { join } from 'node:path';
 import type { Anchor, Bounds, Size } from '../core/placement';
 import { compactBounds, reachableBounds } from './displays';
@@ -6,12 +6,14 @@ import type { PlacementResult, Presentation } from '../shared/timer-api';
 
 export const fullUrl = 'app://timer/index.html';
 export const compactUrl = 'app://timer/compact.html';
+type FullWindowState = { bounds: Bounds; maximized: boolean };
 
 function createWindow(compact: boolean): BrowserWindow {
   const window = new BrowserWindow({
     width: compact ? 240 : 460,
     height: compact ? 64 : 300,
     title: 'Floating Pomodoro',
+    backgroundColor: compact ? '#26243a' : '#f6f5fb',
     frame: !compact,
     resizable: !compact,
     show: false,
@@ -35,11 +37,111 @@ export class TimerWindows {
   compact?: BrowserWindow;
   presentation: Presentation = 'Full';
   selectedAnchor: Anchor = 'top-right';
+  placementFailed = false;
   switching = false;
-  private saved?: { bounds: Bounds; maximized: boolean };
+  private displayId?: number;
+  private layoutPending = false;
+  private saved?: FullWindowState;
 
-  constructor() {
-    this.full.on('closed', () => this.compact?.destroy());
+  constructor(private readonly refreshTimer: () => void, private readonly publishRecovery: () => void) {
+    screen.on('display-metrics-changed', this.requestLayout);
+    screen.on('display-added', this.requestLayout);
+    screen.on('display-removed', this.requestLayout);
+    this.full.on('restore', this.onRestore);
+    this.full.once('closed', () => {
+      screen.off('display-metrics-changed', this.requestLayout);
+      screen.off('display-added', this.requestLayout);
+      screen.off('display-removed', this.requestLayout);
+      this.full.off('restore', this.onRestore);
+      this.compact?.destroy();
+    });
+  }
+
+  readonly onRestore = () => {
+    this.refreshTimer();
+    this.requestLayout();
+  };
+
+  private readonly requestLayout = () => {
+    this.layoutPending = true;
+    if (!this.switching && !this.full.isDestroyed()) void this.recoverLayout();
+  };
+
+  private finishSwitch(): void {
+    this.switching = false;
+    if (this.layoutPending && !this.full.isDestroyed()) void this.recoverLayout();
+  }
+
+  private async recoverLayout(): Promise<void> {
+    this.layoutPending = false;
+    // A dock transition may briefly leave Windows without an attached screen.
+    if (!screen.getAllDisplays().length) return;
+    const compact = this.compact;
+    if (this.presentation === 'Full') {
+      if (!this.full.isMinimized()) this.fitFull(this.full.getNormalBounds());
+      return;
+    }
+    if (!compact || !this.saved || compact.isMinimized()) return;
+    this.switching = true;
+    try {
+      const size = await this.measure(compact);
+      if (compact.isDestroyed() || compact.isMinimized()) return;
+      const displays = screen.getAllDisplays();
+      if (!displays.length) return;
+      const first = displays.find(display => display.id === this.displayId) ?? screen.getDisplayMatching(compact.getBounds());
+      try {
+        this.positionCompact(compact, first, size, this.selectedAnchor);
+      } catch {
+        const alternative = screen.getAllDisplays().find(display => display.id !== first.id &&
+          display.workArea.width >= size.width && display.workArea.height >= size.height);
+        this.positionCompact(compact, alternative ?? screen.getPrimaryDisplay(), size, this.selectedAnchor);
+      }
+    } catch {
+      if (this.full.isDestroyed() || compact.isDestroyed() || compact.isMinimized() || !screen.getAllDisplays().length) return;
+      this.restoreFull(compact, this.saved, false);
+      this.placementFailed = true;
+      this.publishRecovery();
+    } finally {
+      this.finishSwitch();
+    }
+  }
+
+  private measure(compact: BrowserWindow): Promise<Size> {
+    return compact.webContents.executeJavaScript('timerViewReady.then(() => measureCompact())');
+  }
+
+  private positionCompact(compact: BrowserWindow, display: Display, size: Size, anchor: Anchor, show = false): void {
+    const bounds = compactBounds(display.workArea, size, anchor);
+    compact.setBounds(bounds);
+    if (show) {
+      compact.setAlwaysOnTop(true);
+      compact.show();
+    }
+    // Windows can round the outer frame at fractional DPI.
+    const actual = compact.getBounds();
+    const aligned = compactBounds(display.workArea, actual, anchor);
+    if (actual.x !== aligned.x || actual.y !== aligned.y) {
+      compact.setBounds({ ...bounds, x: bounds.x + aligned.x - actual.x, y: bounds.y + aligned.y - actual.y });
+    }
+    this.displayId = display.id;
+  }
+
+  private fitFull(saved: Bounds): void {
+    if (this.full.isMaximized()) return;
+    const bounds = reachableBounds(saved);
+    const current = this.full.getNormalBounds();
+    if (current.x !== bounds.x || current.y !== bounds.y ||
+        current.width !== bounds.width || current.height !== bounds.height) this.full.setBounds(bounds);
+  }
+
+  private restoreFull(compact: BrowserWindow, saved: FullWindowState, activate: boolean): void {
+    this.fitFull(saved.bounds);
+    if (saved.maximized && !this.full.isMaximized()) this.full.maximize();
+    if (activate) this.full.show();
+    else this.full.showInactive();
+    compact.setAlwaysOnTop(false);
+    compact.hide();
+    this.presentation = 'Full';
   }
 
   senderMode(sender: WebContents): Presentation | undefined {
@@ -54,36 +156,30 @@ export class TimerWindows {
       if (!this.compact) {
         const compact = createWindow(true);
         this.compact = compact;
-        compact.on('closed', () => {
+        compact.on('restore', this.onRestore);
+        compact.once('closed', () => {
+          compact.off('restore', this.onRestore);
           this.compact = undefined;
           if (this.presentation === 'Compact' && !this.full.isDestroyed()) this.full.close();
         });
         await compact.loadURL(compactUrl);
       }
       const compact = this.compact;
-      const size: Size = await compact.webContents.executeJavaScript('timerViewReady.then(() => measureCompact())');
-      const source = this.full.getBounds();
-      const bounds = compactBounds(source, size, anchor);
+      const size = await this.measure(compact);
+      const display = screen.getDisplayMatching(this.full.getBounds());
       this.saved = { bounds: this.full.getNormalBounds(), maximized: this.full.isMaximized() };
-      compact.setBounds(bounds);
-      compact.setAlwaysOnTop(true);
-      compact.show();
-      // Anchor the actual outer frame after Windows has applied its DPI rounding.
-      const actual = compact.getBounds();
-      const aligned = compactBounds(source, actual, anchor);
-      if (actual.x !== aligned.x || actual.y !== aligned.y) {
-        compact.setBounds({ ...bounds, x: bounds.x + aligned.x - actual.x, y: bounds.y + aligned.y - actual.y });
-      }
+      this.positionCompact(compact, display, size, anchor, true);
       this.full.hide();
       this.presentation = 'Compact';
       this.selectedAnchor = anchor;
+      this.placementFailed = false;
       return { ok: true };
     } catch {
       this.compact?.destroy();
       if (!this.full.isDestroyed()) this.full.show();
       return { ok: false, code: 'PLACEMENT_FAILED' };
     } finally {
-      this.switching = false;
+      this.finishSwitch();
     }
   }
 
@@ -97,18 +193,7 @@ export class TimerWindows {
         "timerViewReady.then(() => !document.querySelector('#session-view').hidden)",
       );
       if (!ready) throw new Error('Full timer is not ready');
-      const bounds = reachableBounds(this.saved.bounds);
-      const current = this.full.getNormalBounds();
-      // Reapplying identical DIP bounds can grow a framed window at fractional DPI.
-      if (!this.full.isMaximized() && (current.x !== bounds.x || current.y !== bounds.y ||
-          current.width !== bounds.width || current.height !== bounds.height)) {
-        this.full.setBounds(bounds);
-      }
-      if (this.saved.maximized) this.full.maximize();
-      this.full.show();
-      this.compact.setAlwaysOnTop(false);
-      this.compact.hide();
-      this.presentation = 'Full';
+      this.restoreFull(this.compact, this.saved, true);
       return { ok: true };
     } catch {
       if (this.compact && !this.compact.isDestroyed()) {
@@ -118,7 +203,7 @@ export class TimerWindows {
       }
       return { ok: false, code: 'PLACEMENT_FAILED' };
     } finally {
-      this.switching = false;
+      this.finishSwitch();
     }
   }
 }

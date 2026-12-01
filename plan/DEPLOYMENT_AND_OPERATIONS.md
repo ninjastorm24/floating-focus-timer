@@ -26,6 +26,23 @@ npm.cmd run make -- --platform=win32 --arch=x64
 
 Use npm start for the interactive development shell. Run package to verify the unpacked application during qualification. Run make in a clean release workspace to produce the candidate under out/make/. Test the exact ZIP selected for delivery. Record commit, version, host Node/npm, Electron version, target architecture, checksum and smoke results. Sign before archiving when the channel requires it. Keep any signing credentials in the release job. Build-time downloads belong to development and CI. End users need neither npm nor a separately installed Node runtime.
 
+### Local archive verification
+
+From the project root on interactive Windows, extract the archive into a new directory and point the existing smoke harness at the extracted executable. This verifies the ZIP's contents and checks relaunch and process exit. The harness uses the developer's Node installation to drive the app. The clean offline desktop run is recorded independently.
+
+```powershell
+$version = (Get-Content -Raw -LiteralPath package.json | ConvertFrom-Json).version
+$zip = "out/make/zip/win32/x64/Floating Pomodoro-win32-x64-$version.zip"
+$staging = Join-Path (Resolve-Path out).Path ([guid]::NewGuid().ToString('N'))
+Get-FileHash -Algorithm SHA256 -LiteralPath $zip
+Expand-Archive -LiteralPath $zip -DestinationPath $staging
+$exe = Join-Path $staging 'Floating Pomodoro.exe'
+Get-AuthenticodeSignature -LiteralPath $exe
+node tests/full-window.smoke.cjs $exe
+```
+
+Retain the checksum of the exact ZIP selected for the pilot. Archive checksums can differ between equivalent builds. Match the tested file by its recorded checksum before approval.
+
 ## Release and recovery
 
 - **Promotion.** CI checks every change. Stage one checksum-identified archive for the pilot. Confirm Q-03 and verify the staged artifact as a standard user before external distribution.

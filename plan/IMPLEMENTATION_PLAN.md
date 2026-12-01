@@ -107,7 +107,9 @@ The full-window workflow passed against the packaged app with a controlled elaps
 | Acceptance criteria | All FR-006 cases pass. The timer stays reachable after unplug, remains paused across sleep when appropriate and terminates on exit. |
 | Testing | T-05 with both fake time and a physical or virtual Windows desktop. Repeat transitions for T-08. |
 | Priority | High |
-| Status | Not Started |
+| Status | In Progress |
+
+Lifecycle handling is implemented. The packaged Windows checks exercise native restore, controlled wake and display events, placement retry, repeated switches, exit and relaunch. Finish T-05 on a Windows desktop with real sleep and an attached secondary display before marking this task Done. [Verification record](PROGRESS.md)
 
 ## Phase 4 · Qualify and package
 
@@ -122,7 +124,9 @@ The full-window workflow passed against the packaged app with a controlled elaps
 | Acceptance criteria | Every P0 and engineering NFR check in the test strategy passes with evidence. No unresolved defect prevents the main journey. |
 | Testing | T-01 through T-08. Document machine, build, input, observations and failing cases. |
 | Priority | Critical |
-| Status | Not Started |
+| Status | In Progress |
+
+Local qualification can begin on the packaged build. Closing TASK-008 still requires TASK-007 native lifecycle evidence and the remaining release matrix. [Verification record](PROGRESS.md)
 
 ### TASK-009 · Package and verify a release candidate
 
@@ -135,7 +139,9 @@ The full-window workflow passed against the packaged app with a controlled elaps
 | Acceptance criteria | A clean offline standard-user environment runs the staged binary. Archive size, artifact identity, smoke evidence and rollback rehearsal are recorded. |
 | Testing | T-09. Re-run P0 smoke against the extracted artifact, including second launch and exit. Compare hashes. |
 | Priority | High |
-| Status | Not Started |
+| Status | In Progress |
+
+Local artifact verification has started. Complete the clean offline standard-user run and recovery rehearsal after TASK-008. Select the CI host and resolve Q-03 before external distribution. [Delivery procedure](DEPLOYMENT_AND_OPERATIONS.md)
 
 ## Phase 5 · Pilot and release decision
 
