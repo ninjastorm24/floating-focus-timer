@@ -1,0 +1,143 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Verify tag matches package version
+        run: |
+          $version = (Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json).version
+          $expectedTag = "v$version"
+          if ($env:GITHUB_REF_NAME -ne $expectedTag) {
+            throw "Tag '$env:GITHUB_REF_NAME' does not match package.json version '$expectedTag'."
+          }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install pinned npm
+        run: |
+          $npmPackage = (Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json).packageManager
+          $npmPrefix = Join-Path $env:RUNNER_TEMP 'pomodoro-npm'
+          npm.cmd install --global --prefix $npmPrefix $npmPackage
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $npmVersion = & (Join-Path $npmPrefix 'npm.cmd') --version
+          if ($LASTEXITCODE -ne 0 -or "npm@$npmVersion" -ne $npmPackage) { throw "Expected $npmPackage" }
+          $npmPrefix | Add-Content -LiteralPath $env:GITHUB_PATH
+      - name: Install dependencies
+        run: npm.cmd ci
+      - name: Typecheck
+        run: npm.cmd run typecheck
+      - name: Unit tests
+        run: npm.cmd test
+      - name: Build Windows x64 ZIP and installer
+        run: npm.cmd run make -- --platform=win32 --arch=x64
+      - name: Stage release assets and notes
+        run: |
+          $pkg = Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json
+          $version = $pkg.version
+          $tag = $env:GITHUB_REF_NAME
+          $stageRoot = Join-Path (Resolve-Path out).Path 'release-staging'
+          $assetsDir = Join-Path $stageRoot 'assets'
+          New-Item -ItemType Directory -Path $assetsDir -Force | Out-Null
+
+          $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+          $artifacts = @(
+            @{
+              Source = "out/make/zip/win32/x64/Floating Pomodoro-win32-x64-$version.zip"
+              Target = "Floating-Pomodoro-win32-x64-$version.zip"
+            }
+            @{
+              Source = "out/make/squirrel.windows/x64/Floating Pomodoro-$version Setup.exe"
+              Target = "Floating-Pomodoro-$version-Setup.exe"
+            }
+          )
+
+          $checksumLines = @()
+          foreach ($item in $artifacts) {
+            $dest = Join-Path $assetsDir $item.Target
+            Copy-Item -LiteralPath $item.Source -Destination $dest
+            $file = Get-Item -LiteralPath $dest
+            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName).Hash.ToLowerInvariant()
+            $line = "$hash  $($file.Name)"
+            [System.IO.File]::WriteAllText("$($file.FullName).sha256", "$line`n", $utf8NoBom)
+            $checksumLines += $line
+            "Staged: $($file.Name) ($($file.Length) bytes)"
+            "SHA-256: $hash"
+          }
+
+          $notes = @(
+            "## Floating Pomodoro $tag"
+            ""
+            "Windows 11 x64 desktop focus timer built with Electron and TypeScript. Start a 25-minute countdown and float it above your work in one of six screen positions."
+            ""
+            "### Downloads (Windows 11 x64)"
+            ""
+            "- **Portable ZIP** (``Floating-Pomodoro-win32-x64-$version.zip``): Extract the entire archive to a writable folder and run ``Floating Pomodoro.exe``. No installer or Node.js runtime required."
+            "- **Windows Installer** (``Floating-Pomodoro-$version-Setup.exe``): Per-user Squirrel.Windows installer. Launch from the Start menu and uninstall via **Settings -> Apps -> Installed apps**."
+            ""
+            "> **Unsigned binaries:** Both Windows binaries are currently unsigned, so Windows SmartScreen may warn on first launch. Verify downloads against the attached ``.sha256`` checksums before running."
+            ""
+            "### SHA-256 Checksums"
+            ""
+            '```text'
+            ($checksumLines -join "`n")
+            '```'
+            ""
+            "- Commit: ``$env:GITHUB_SHA``"
+            "- Toolchain: Electron ``$($pkg.devDependencies.electron)``, Node ``$($pkg.engines.node)``, npm ``$($pkg.engines.npm)``"
+          ) -join "`n"
+
+          [System.IO.File]::WriteAllText((Join-Path $stageRoot 'release-notes.md'), "$notes`n", $utf8NoBom)
+      - name: Upload release staging bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-staging-${{ github.ref_name }}
+          path: out/release-staging/
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download release staging bundle
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: release-staging-${{ github.ref_name }}
+          path: release-staging
+      - name: Verify staged checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-staging/assets
+          sha256sum -c ./*.sha256
+      - name: Create GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" \
+            release-staging/assets/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Floating Pomodoro $GITHUB_REF_NAME" \
+            --notes-file release-staging/release-notes.md \
+            --verify-tag

@@ -32,9 +32,9 @@ The packaged smoke passed with HTTP and HTTPS blocked in its Electron session. N
 
 ## Next actions
 
-1. Review the local contributor and licensing updates before pushing. The owner removed screenshots and discovery images from the current tree. Older commits retain the previously tracked images. [Contributor guide](../CONTRIBUTING.md)
+1. Tag and publish `v0.1.0` via `.github/workflows/release.yml` (DEC-021) and verify the attached portable ZIP, Setup installer and `.sha256` checksums on GitHub Releases. [Release workflow](../.github/workflows/release.yml)
 2. For TASK-003, record elapsed-clock samples before and after sleep and a civil-time edit on an isolated Windows machine.
 3. Run the secondary-monitor unplug case when suitable equipment is available and update TASK-007. TASK-008 still has the cold-start and broader offline privacy checks. Narrator testing is paused at the owner's request. [Qualification results](PROGRESS.md#task-008-local-qualification--2026-12-01)
-4. For TASK-009, the hosted ZIP matched its SHA-256 sidecar and passed local smoke. The owner reported the offline smoke passed. Verify the installer on a disposable Windows desktop before offering it, and resolve signing and distribution under Q-03. [Installer verification](DEPLOYMENT_AND_OPERATIONS.md#installer-verification) · [GitHub Actions run](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46586551912)
+4. For TASK-009, verify the Setup installer on a disposable Windows desktop (install, Start menu launch, uninstall) and resolve signing policy under Q-03. [Installer verification](DEPLOYMENT_AND_OPERATIONS.md#installer-verification) · [GitHub Actions run](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46593570096)
 
 Pilot equipment, release signing and distribution remain open. Follow the workspace rules for verification and handoff. [AGENTS.md](../AGENTS.md) · [Roadmap](IMPLEMENTATION_PLAN.md)

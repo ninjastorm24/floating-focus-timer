@@ -47,6 +47,10 @@ Retain the checksum of the exact ZIP selected for the pilot. Archive checksums c
 
 The Windows build workflow runs for changes pushed to main, pull requests targeting main and manual dispatch. Main runs retain the portable ZIP, the standalone installer and their SHA-256 sidecars as a commit-identified workflow artifact. Verify the selected file against its sidecar before running interactive checks. [Workflow](../.github/workflows/windows-build.yml) · [GitHub artifact documentation](https://github.com/actions/upload-artifact/blob/main/README.md)
 
+### GitHub Release workflow
+
+Pushing a version tag matching `package.json` (`v<version>`) triggers `.github/workflows/release.yml`. Its `build` job runs with read-only permissions on `windows-2025`, verifies the tag matches `package.json`, runs typecheck, unit tests and Forge make, stages space-free release asset names (`Floating-Pomodoro-win32-x64-<version>.zip`, `Floating-Pomodoro-<version>-Setup.exe`) with LF-terminated `.sha256` sidecars and generated release notes. Its `publish` job verifies those checksums with `sha256sum -c` and publishes the GitHub Release using `gh release create` with `contents: write`. [Release workflow](../.github/workflows/release.yml)
+
 ### Installer verification
 
 Forge builds Squirrel.Windows output in `out/make/squirrel.windows/x64/`. The end-user asset is the versioned Setup executable. Forge also emits `RELEASES` and a full NuGet package. Those files are for the Squirrel update feed. No updater is configured. [Squirrel.Windows maker](https://www.electronforge.io/config/makers/squirrel.windows)

@@ -183,4 +183,8 @@ Validated 114 local documentation links, both issue templates and both reference
 
 Removed the two historical design images, three local screenshots and three generated previews. Removed the empty screenshot folders and a temporary download after verifying it matched the retained CI artifact byte for byte. Kept the verified Windows builds. The updated docs passed checks for 108 local links and `git diff --check`.
 
-**Next action.** Push the contributor, cleanup and installer changes when requested. Test installation and uninstall before offering Setup. [Installer verification](DEPLOYMENT_AND_OPERATIONS.md#installer-verification) · [Handoff](HANDOFF.md)
+## GitHub Release workflow
+
+Pushed commit `b2bc6fd` to `origin/main`; GitHub Actions run `46593570096` succeeded. Added `.github/workflows/release.yml` (DEC-021) to build and publish tag-triggered GitHub Releases (`v*`) with the portable ZIP, Squirrel Setup executable, matching `.sha256` sidecars, and unsigned-binary release notes. Validated the workflow YAML and PowerShell AST locally before tagging `v0.1.0`.
+
+**Next action.** Verify the published `v0.1.0` GitHub Release assets and checksums, and test Setup installation and uninstall on a disposable Windows desktop before recommending the installer. [Installer verification](DEPLOYMENT_AND_OPERATIONS.md#installer-verification) · [Handoff](HANDOFF.md)
