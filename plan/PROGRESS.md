@@ -185,6 +185,11 @@ Removed the two historical design images, three local screenshots and three gene
 
 ## GitHub Release workflow
 
-Pushed commit `b2bc6fd` to `origin/main`; GitHub Actions run `46593570096` succeeded. Added `.github/workflows/release.yml` (DEC-021) to build and publish tag-triggered GitHub Releases (`v*`) with the portable ZIP, Squirrel Setup executable, matching `.sha256` sidecars, and unsigned-binary release notes. Validated the workflow YAML and PowerShell AST locally before tagging `v0.1.0`.
+Pushed commit `b2bc6fd` to `origin/main`; GitHub Actions run `46593570096` succeeded. Added `.github/workflows/release.yml` (DEC-021) to build and publish tag-triggered GitHub Releases (`v*`) with the portable ZIP, Squirrel Setup executable, matching `.sha256` sidecars, and unsigned-binary release notes. Validated the workflow YAML, PowerShell AST, typecheck and all 12 unit tests locally before pushing `c2ed773` and tagging `v0.1.0`.
 
-**Next action.** Verify the published `v0.1.0` GitHub Release assets and checksums, and test Setup installation and uninstall on a disposable Windows desktop before recommending the installer. [Installer verification](DEPLOYMENT_AND_OPERATIONS.md#installer-verification) · [Handoff](HANDOFF.md)
+GitHub Actions Release run `46594543646` (`build` and `publish`) succeeded and published [Floating Pomodoro v0.1.0](https://github.com/ninjastorm24/floating-focus-timer/releases/tag/v0.1.0) with verified checksums:
+
+- `Floating-Pomodoro-win32-x64-0.1.0.zip` (158,494,160 bytes) — SHA-256 `26ccdb02356132dbaefc52adab1220a2c4322c17592eb76a320071e61e325f6c`
+- `Floating-Pomodoro-0.1.0-Setup.exe` (155,319,296 bytes) — SHA-256 `b2ff6eaa1c0f9ff0b93f72e05a0c6fffc6905b0d1c1a1c1deff04227aed86238`
+
+**Next action.** Test `Floating-Pomodoro-0.1.0-Setup.exe` installation, Start menu launch and uninstall on a disposable Windows desktop, and complete the remaining TASK-003, TASK-007 and TASK-008 qualification checks. [Installer verification](DEPLOYMENT_AND_OPERATIONS.md#installer-verification) · [Handoff](HANDOFF.md)
