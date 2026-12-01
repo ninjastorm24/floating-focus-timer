@@ -1,15 +1,16 @@
 # Progress · 2026-12-01
 
-**Current phase:** Initial discovery and planning delivered. TASK-002 is complete. Phase 2 starts with the timer engine and clock. The shell is verified and the timed workflow is pending.
+**Current phase:** The full timer window is implemented and verified. TASK-005 is the next implementation task. TASK-003 awaits live Windows clock qualification.
 
 | State | Work and evidence |
 |---|---|
 | [x] Completed | Planning deliverable outside the implementation backlog. Inspected both original images and the full initial inventory. Wrote 13 planning documents and revised all 13 after the owner selected Electron. See DEC-007. |
 | [x] Completed | TASK-001. The owner confirmed Windows 11 x64, the desktop reference and the first-release timer workflow. DEC-009 records the source and the deferred features. |
 | [x] Completed | TASK-002. Initialized Git, built the Electron shell and verified package launch on Windows. See DEC-010. |
-| [~] In Progress | None. |
+| [x] Completed | TASK-004. Full-window commands, timer display and keyboard workflow passed in packaged Electron. See DEC-012. |
+| [~] In Progress | TASK-003. Core, scheduler, packaged shell and Win32 adapter comparison passed. Live sleep and a system clock change are pending. |
 | [!] Blocked | None. |
-| [ ] Not Started | TASK-003 session engine, TASK-004 full UI, TASK-005 placement, TASK-006 compact mode, TASK-007 lifecycle, TASK-008 qualification, TASK-009 packaging, TASK-010 pilot. |
+| [ ] Not Started | TASK-005 placement, TASK-006 compact mode, TASK-007 lifecycle, TASK-008 qualification, TASK-009 packaging, TASK-010 pilot. |
 | [ ] Not Started · optional | TASK-011 custom duration and TASK-012 circular display await pilot prioritization. |
 
 ## Verified evidence
@@ -45,6 +46,28 @@ Added the owner's general session instructions in the root [AGENTS.md](../AGENTS
 | npm.cmd run make -- --platform=win32 --arch=x64 --skip-package | Exit 0. Created the ZIP from the verified package. SHA-256 9004B06498EDC2FDC3C8871C05B5FE2135167B8FF5EB30CC6B78B1F2AA8E166C. Forge flagged the reuse option as deprecated. The documented make command performs a fresh package. |
 | Preload and renderer review | The shell exposes one named method and enforces sender, top-level frame, exact document and argument checks in main. The full release security and privacy matrix remains planned. |
 
-**Known issues.** The release verification matrix is pending. Clock qualification, pilot equipment and the release channel remain open. [Risk register](RISKS_AND_OPEN_QUESTIONS.md)
+## TASK-003 verification
 
-**Next task.** TASK-003, implement the pure timer engine, main-owned session and Windows elapsed clock. [Roadmap](IMPLEMENTATION_PLAN.md) · [Handoff](HANDOFF.md)
+| Check | Actual result |
+|---|---|
+| `npm.cmd run typecheck` and `npm.cmd test` | Passed. Seven tests cover the default, deadline and rounding, duplicate Start, pause precision, expiry, a 90-second refresh gap, and callback cleanup. |
+| `npm.cmd run package -- --platform=win32 --arch=x64` and Windows UI Automation | Passed. The packaged window rendered the default duration through IPC and closed with exit code 0. |
+| Packaged Electron 45.5.0 clock probe on Windows 11 Pro x64 | Python waited for the Electron process and bracketed it with Win32 GetTickCount64. The adapter read 657754968 ms inside the native bracket of 657754750 to 657754984 ms. Simulated forward and backward Date.now offsets of one hour left the timer intact. An initial PowerShell probe sampled the end of the bracket too early, before the GUI-subsystem child finished. |
+| Live sleep and Windows clock adjustment | Pending. The development machine is the active host. The runtime comparison and simulated clock jump did not suspend it or change its system time. Use an isolated Windows machine for these checks. |
+
+## TASK-004 verification
+
+The owner requested TASK-004 while live clock qualification was pending. The verified timer API supplied the integration dependency. Live system clock and sleep evidence remains with TASK-003.
+
+| Check | Actual result |
+|---|---|
+| `npm.cmd run typecheck` and `npm.cmd test` | Passed, seven tests including scheduler cleanup. |
+| `npm.cmd run package -- --platform=win32 --arch=x64` | Passed, unpacked Windows x64 package. |
+| `node tests/full-window.smoke.cjs` | Passed on the Windows x64 build. Simulated time through the packaged main process while Enter, Space and Tab drove actual renderer controls. Verified start, 24:50 pause, 24:49 resume, expiry at 00:00, one live-region completion update, silent reload, restart, reset, focus, narrow layout and forced colors. |
+| OS accessibility checks | Chromium forced colors and scale emulation passed. Narrator output, physical Windows DPI and foreground focus on expiry with another app active still need release qualification. |
+
+The pre-commit rerun passed type checking, all seven unit tests, Windows x64 packaging and the packaged keyboard smoke test.
+
+**Known issues.** The release verification matrix, pilot equipment and the release channel remain open. [Risk register](RISKS_AND_OPEN_QUESTIONS.md)
+
+**Next action.** Start TASK-005 for six-position monitor placement. Finish TASK-003 live clock qualification when an isolated Windows machine is available. [Roadmap](IMPLEMENTATION_PLAN.md) · [Handoff](HANDOFF.md)

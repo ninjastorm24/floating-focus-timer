@@ -2,13 +2,25 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Floating Pomodoro</title>
+  <link rel="stylesheet" href="timer.css">
   <script src="index.js" defer></script>
 </head>
 <body>
-  <main>
-    <h1>Floating Pomodoro</h1>
-    <p id="focus-duration" role="status"></p>
+  <main class="shell">
+    <section class="timer" aria-labelledby="phase">
+      <div id="session-view" hidden>
+        <h1 id="phase"></h1>
+        <p id="remaining" class="time" role="timer" aria-label="Time remaining"></p>
+        <div class="controls">
+          <button id="primary" class="primary" type="button">Start</button>
+          <button id="reset" type="button">Reset</button>
+        </div>
+      </div>
+      <p id="status" class="visually-hidden" role="status" aria-atomic="true"></p>
+      <p id="timer-error" class="error" role="alert" hidden></p>
+    </section>
   </main>
 </body>
 </html>

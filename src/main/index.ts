@@ -1,12 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { app, BrowserWindow, ipcMain, protocol, session } from 'electron';
-import { defaultFocusSeconds } from '../core/focus';
+import { app, BrowserWindow, powerMonitor, protocol, session } from 'electron';
+import { registerTimerIpc } from './ipc';
+import { TimerSession } from './session';
 
 const shellUrl = 'app://timer/index.html';
 const assets = new Map([
   [shellUrl, { path: 'src/renderer/index.html', type: 'text/html; charset=utf-8' }],
   ['app://timer/index.js', { path: 'dist/src/renderer/index.js', type: 'text/javascript; charset=utf-8' }],
+  ['app://timer/timer.css', { path: 'src/renderer/timer.css', type: 'text/css; charset=utf-8' }],
 ]);
 
 protocol.registerSchemesAsPrivileged([
@@ -26,7 +28,7 @@ async function openShell(): Promise<void> {
     return new Response(new Uint8Array(data), {
       headers: {
         'Content-Type': asset.type,
-        'Content-Security-Policy': "default-src 'none'; script-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+        'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
       },
     });
   });
@@ -52,20 +54,18 @@ async function openShell(): Promise<void> {
   window.webContents.on('will-frame-navigate', (event) => event.preventDefault());
   window.webContents.on('will-attach-webview', (event) => event.preventDefault());
 
-  ipcMain.handle('timer:get-default-focus-seconds', (event, ...args: unknown[]) => {
-    if (
-      args.length !== 0 ||
-      event.sender !== window.webContents ||
-      event.senderFrame !== window.webContents.mainFrame ||
-      event.senderFrame?.url !== shellUrl
-    ) {
-      throw new Error('Invalid focus duration request');
-    }
+  const timerSession = new TimerSession();
+  const refreshTimer = () => { timerSession.dispatch('refresh'); };
+  powerMonitor.on('resume', refreshTimer);
+  window.on('restore', refreshTimer);
 
-    return defaultFocusSeconds;
+  const unregisterTimerIpc = registerTimerIpc(window.webContents, shellUrl, timerSession);
+
+  window.on('closed', () => {
+    powerMonitor.off('resume', refreshTimer);
+    unregisterTimerIpc();
+    timerSession.dispose();
   });
-
-  window.on('closed', () => ipcMain.removeHandler('timer:get-default-focus-seconds'));
   window.once('ready-to-show', () => window.show());
   await window.loadURL(shellUrl);
 }

@@ -1,6 +1,6 @@
 # Electron desktop architecture
 
-**Approved framework:** Electron (DEC-007). Windows 11 x64 is the approved pilot target (DEC-009). Strict TypeScript, local HTML/CSS, npm and Electron Forge are implementation choices in this plan. The Windows x64 shell opens a framed window and displays the default duration through a read-only preload method. The timer and overlay architecture below describes the next stages.
+**Approved framework:** Electron (DEC-007). Windows 11 x64 is the approved pilot target (DEC-009). The framed window now renders a main-owned timer with versioned snapshots and named sandboxed preload actions. Compact presentation and window placement are upcoming.
 
 ## Ownership and data flow
 
@@ -29,7 +29,7 @@ The main process owns the timer so a hidden, throttled or reloaded renderer cann
 
 Store a deadline in monotonic milliseconds. Pause captures the unrounded remainder. The main scheduler samples while Running, emits a snapshot when the displayed second or phase changes and stops at expiry. Refresh immediately on resume, restore and attachment. Re-read the current session at dispatch so a delayed callback after Reset is harmless.
 
-The clock adapter must count sleep and ignore user changes to civil time. Evaluate the main process monotonic clock on the pinned Windows/Electron build against real sleep in TASK-003. Suspend and resume events trigger reconciliation but do not supply a sleep duration. If the candidate clock excludes sleep, use a verified Windows boot-elapsed source behind the same adapter and package-test any native binding against the selected Electron version. Record the measured choice before accepting the clock. [Electron powerMonitor](https://www.electronjs.org/docs/latest/api/power-monitor)
+The Windows clock adapter reads Node's `os.uptime()` and converts it to integer milliseconds. The bundled Windows libuv uses `GetTickCount64`, whose elapsed time includes sleep. The adapter samples matched the Win32 counter in the packaged Electron runtime. Live sleep and system clock adjustment checks remain part of TASK-003. Electron resume triggers immediate reconciliation. [Windows interrupt time](https://learn.microsoft.com/en-us/windows/win32/sysinfo/interrupt-time) · [Bundled Node version's libuv source](https://github.com/nodejs/node/blob/v24.22.3/deps/uv/src/win/util.c) · [Electron powerMonitor](https://www.electronjs.org/docs/latest/api/power-monitor)
 
 ## Window lifecycle
 

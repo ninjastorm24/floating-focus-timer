@@ -1,6 +1,6 @@
 # Floating Pomodoro
 
-Windows desktop focus timer built with Electron and TypeScript. The current shell displays the default focus duration. The roadmap tracks delivery of the countdown and floating controls. [Project plan](plan/README.md)
+Windows desktop focus timer built with Electron and TypeScript. The full window supports a 25-minute countdown, pause, resume, reset and completion. The roadmap tracks floating controls. [Project plan](plan/README.md)
 
 ## Develop on Windows
 
@@ -14,5 +14,7 @@ npm.cmd start
 ```
 
 `npm.cmd run package -- --platform=win32 --arch=x64` creates the unpacked app under `out/`. `npm.cmd run make -- --platform=win32 --arch=x64` creates a ZIP under `out/make/`.
+
+After packaging, run `node tests/full-window.smoke.cjs` to exercise the Windows timer window with keyboard input and a controlled clock.
 
 Read [AGENTS.md](AGENTS.md) and the [handoff](plan/HANDOFF.md) before starting development.

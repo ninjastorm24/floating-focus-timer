@@ -35,15 +35,15 @@ For example, with a 1500 s duration and a clock reading of 100 s, Start produces
 
 ## IPC contract
 
-The TASK-002 shell exposes only `window.timer.getDefaultFocusSeconds()` through the fixed `timer:get-default-focus-seconds` channel. Main accepts a no-argument request from the shell’s expected top-level document and returns 1500. The methods below belong to the planned timer implementation.
+The full window exposes `getSnapshot()`, `start()`, `pause()`, `resume()`, `reset()` and `onSnapshot(callback)` through its sandboxed preload. Main checks the window, top-level frame, exact document URL and empty argument list for each invoke. These methods resolve to a versioned timer snapshot. Rejected requests surface as a retry message. Each published phase or displayed-second change advances the revision. The renderer subscribes before hydration and ignores revisions it has already applied. Float and Expand will add presentation data and placement results in TASK-006.
 
 Expose a small `window.timer` API through each preload. Map start(), pause(), resume(), reset(), float(anchor), expand() and getSnapshot() to fixed invoke channels. A renderer never supplies a clock reading, window ID, native coordinates or arbitrary channel. The optional duration and display methods ship only with their respective features. [Electron IPC](https://www.electronjs.org/docs/latest/tutorial/ipc)
 
 | Direction | Payload and result |
 |---|---|
 | Renderer → main | Timer actions have no arguments. Float takes one enum value such as `top-right`. Validate exact shape, active sender, expected local document and top-level frame. Preparing windows may request their initial snapshot. |
-| Main → caller | Successful commands resolve to `{ok: true, snapshot}`. Expected failures resolve to `{ok: false, code}` using INVALID_INPUT, UNAVAILABLE or PLACEMENT_FAILED. An unavailable timer transition from a valid active sender is an idempotent success with the current snapshot. UNAVAILABLE covers commands from inactive presentations or during a window switch. Reject untrusted senders before handling. |
-| Main → renderer | Each snapshot carries revision, phase, configuredSeconds, remainingMs, displayText, presentation and selectedAnchor. Increment revision when publishing a change. The renderer subscribes before requesting its initial snapshot and ignores older revisions. Hydration displays the current phase silently. |
+| Main → caller | Timer commands return the current versioned snapshot. An unavailable timer transition from a valid sender is idempotent. Planned placement commands return a result with a snapshot or an error code such as INVALID_INPUT, UNAVAILABLE or PLACEMENT_FAILED. Reject untrusted senders before handling. |
+| Main → renderer | Each timer snapshot carries revision, phase, configuredSeconds, remainingMs and displayText. TASK-006 adds presentation and selectedAnchor. Increment revision when publishing a change. The renderer subscribes before requesting its initial snapshot and ignores older revisions. Hydration displays the current phase silently. |
 | Subscription | onSnapshot(callback) forwards plain snapshot data and returns an unsubscribe function. The preload retains the Electron event object and listener identity internally. Clean up on unload. |
 
 ## Validation and failure contracts

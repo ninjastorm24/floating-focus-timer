@@ -49,7 +49,9 @@ The owner confirmed the desktop walkthrough and Windows 11 x64 target in DEC-009
 | Acceptance criteria | FR-001 through FR-003 and NFR-001 pass for core transitions. Record clock readings across sleep, wall-clock changes and any packaging implications. Multiple refreshes cannot duplicate completion. |
 | Testing | T-01 and T-02, including fractional pause, repeated Start and reset with a pending refresh. |
 | Priority | Critical |
-| Status | Not Started |
+| Status | In Progress |
+
+Core and scheduler tests, the Win32 clock comparison and the packaged shell smoke passed. A real sleep/resume and a system wall-clock edit on an isolated Windows test machine remain the clock acceptance checks. [Verification record](PROGRESS.md)
 
 ### TASK-004 · Build the full timer and accessible commands
 
@@ -62,7 +64,9 @@ The owner confirmed the desktop walkthrough and Windows 11 x64 target in DEC-009
 | Acceptance criteria | FR-001–003 pass through actual controls. Completion is announced once. Reset restores Ready and the UI refresh stops. |
 | Testing | T-01, T-02 and full-window subset of T-06. Verify keyboard-only operation and timer refresh disposal. |
 | Priority | High |
-| Status | Not Started |
+| Status | Done |
+
+The full-window workflow passed against the packaged app with a controlled elapsed clock. TASK-003 still tracks live sleep and system time verification. [Verification record](PROGRESS.md)
 
 ## Phase 3 · Float and recover on the desktop
 
