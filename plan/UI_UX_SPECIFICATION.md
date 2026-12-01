@@ -1,6 +1,6 @@
 # Desktop interaction specification
 
-The [desktop mockup](../floating-pomodoro-mockup.png) is the approved visual baseline. The [second reference](../Screenshot%202026-12-01%20081320.png) informs the optional duration editor and ring. The initial release uses local HTML buttons and labels in Electron windows, with native window chrome on the full view. The wallpaper, background application, badge and creator attribution in the examples are contextual imagery.
+The desktop mockup reviewed during discovery established the full and floating timer layout. The initial release uses local HTML buttons and labels in Electron windows, with native window chrome on the full view. The separate countdown reference informed the optional duration editor and ring. [Discovery baseline](README.md#discovery-baseline--2026-12-01)
 
 ## Surfaces and navigation
 

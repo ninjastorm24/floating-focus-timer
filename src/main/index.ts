@@ -12,12 +12,6 @@ const assets = new Map([
   ['app://timer/timer.css', { path: 'src/renderer/timer.css', type: 'text/css; charset=utf-8' }],
 ]);
 
-protocol.registerSchemesAsPrivileged([
-  { scheme: 'app', privileges: { standard: true, secure: true } },
-]);
-
-app.on('window-all-closed', () => app.quit());
-
 async function openShell(): Promise<void> {
   protocol.handle('app', async (request) => {
     const asset = assets.get(request.url);
@@ -53,7 +47,17 @@ async function openShell(): Promise<void> {
   await window.loadURL(fullUrl);
 }
 
-void app.whenReady().then(openShell).catch((error: unknown) => {
-  console.error('Could not open Floating Pomodoro', error);
-  app.exit(1);
-});
+const handlingSquirrelEvent = process.platform === 'win32' && Boolean(require('electron-squirrel-startup'));
+if (handlingSquirrelEvent) {
+  app.quit();
+} else {
+  if (process.platform === 'win32') app.setAppUserModelId('com.squirrel.FloatingPomodoro.FloatingPomodoro');
+  protocol.registerSchemesAsPrivileged([
+    { scheme: 'app', privileges: { standard: true, secure: true } },
+  ]);
+  app.on('window-all-closed', () => app.quit());
+  void app.whenReady().then(openShell).catch((error: unknown) => {
+    console.error('Could not open Floating Pomodoro', error);
+    app.exit(1);
+  });
+}

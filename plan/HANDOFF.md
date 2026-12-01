@@ -32,9 +32,9 @@ The packaged smoke passed with HTTP and HTTPS blocked in its Electron session. N
 
 ## Next actions
 
-1. For TASK-008, verify keyboard operation and the single completion announcement with Narrator on the laptop's primary screen. Measure five cold starts.
+1. Review the local contributor and licensing updates before pushing. The owner removed screenshots and discovery images from the current tree. Older commits retain the previously tracked images. [Contributor guide](../CONTRIBUTING.md)
 2. For TASK-003, record elapsed-clock samples before and after sleep and a civil-time edit on an isolated Windows machine.
-3. Run the secondary-monitor unplug case when suitable equipment is available and update TASK-007. Complete the broader offline privacy check for TASK-008. [Qualification results](PROGRESS.md#task-008-local-qualification--2026-12-01)
-4. For TASK-009, check the first hosted Windows build after the workflow is pushed. Verify the ZIP against its sidecar, run it on a clean offline standard-user machine and resolve signing and distribution under Q-03. [Workflow status](PROGRESS.md#task-009-windows-build-workflow)
+3. Run the secondary-monitor unplug case when suitable equipment is available and update TASK-007. TASK-008 still has the cold-start and broader offline privacy checks. Narrator testing is paused at the owner's request. [Qualification results](PROGRESS.md#task-008-local-qualification--2026-12-01)
+4. For TASK-009, the hosted ZIP matched its SHA-256 sidecar and passed local smoke. The owner reported the offline smoke passed. Verify the installer on a disposable Windows desktop before offering it, and resolve signing and distribution under Q-03. [Installer verification](DEPLOYMENT_AND_OPERATIONS.md#installer-verification) · [GitHub Actions run](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46586551912)
 
 Pilot equipment, release signing and distribution remain open. Follow the workspace rules for verification and handoff. [AGENTS.md](../AGENTS.md) · [Roadmap](IMPLEMENTATION_PLAN.md)

@@ -11,5 +11,16 @@ module.exports = {
       /^\/(?:forge\.config\.js|tsconfig\.json|\.node-version)$/,
     ],
   },
-  makers: [{ name: '@electron-forge/maker-zip', platforms: ['win32'] }],
+  makers: [
+    { name: '@electron-forge/maker-zip', platforms: ['win32'] },
+    {
+      name: '@electron-forge/maker-squirrel',
+      platforms: ['win32'],
+      config: {
+        name: 'FloatingPomodoro',
+        authors: 'Floating Pomodoro contributors',
+        noMsi: true,
+      },
+    },
+  ],
 };

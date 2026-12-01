@@ -2,7 +2,7 @@
 
 ## Current state
 
-The project has a package manifest, lockfile, Forge configuration, a verified local Windows x64 package and a Windows GitHub Actions workflow awaiting its first hosted run. The approved initial release target is Windows 11 x64. The shell pins Node 22.16.0, npm 11.8.0, TypeScript 7.0.2, Electron 45.5.0 and Forge 8.0.1. A host Node installation for developers is distinct from the Node runtime bundled inside Electron.
+The first Windows GitHub Actions build passed and uploaded its archive and checksum. The approved initial release target is Windows 11 x64. The shell pins Node 22.16.0, npm 11.8.0, TypeScript 7.0.2, Electron 45.5.0 and Forge 8.0.1. A host Node installation for developers is distinct from the Node runtime bundled inside Electron.
 
 | Environment | Proposed configuration |
 |---|---|
@@ -45,9 +45,23 @@ Retain the checksum of the exact ZIP selected for the pilot. Archive checksums c
 
 ### GitHub Actions build
 
-The Windows build workflow runs for changes pushed to main, pull requests targeting main and manual dispatch. Main runs retain the ZIP and its SHA-256 sidecar as a commit-identified workflow artifact. Download the outer GitHub artifact and verify the inner Forge ZIP against the sidecar before running interactive checks. [Workflow](../.github/workflows/windows-build.yml) · [GitHub artifact documentation](https://github.com/actions/upload-artifact/blob/main/README.md)
+The Windows build workflow runs for changes pushed to main, pull requests targeting main and manual dispatch. Main runs retain the portable ZIP, the standalone installer and their SHA-256 sidecars as a commit-identified workflow artifact. Verify the selected file against its sidecar before running interactive checks. [Workflow](../.github/workflows/windows-build.yml) · [GitHub artifact documentation](https://github.com/actions/upload-artifact/blob/main/README.md)
+
+### Installer verification
+
+Forge builds Squirrel.Windows output in `out/make/squirrel.windows/x64/`. The end-user asset is the versioned Setup executable. Forge also emits `RELEASES` and a full NuGet package. Those files are for the Squirrel update feed. No updater is configured. [Squirrel.Windows maker](https://www.electronforge.io/config/makers/squirrel.windows)
+
+Before offering Setup, verify its checksum on a disposable Windows 11 x64 machine. Run Setup as a standard user, launch the installed app from Start, exercise the timer including floating and relaunch, then uninstall from Windows Settings. Verify that the installed entry and installer-created shortcuts are removed.
 
 ## Release and recovery
+
+### Staged Windows 0.1.0 candidate
+
+Use the hosted Windows x64 ZIP from commit `0bacc22`. It is 158,471,709 bytes and has SHA-256 `e4bad1e78b2063ed4aca77cd75ae2a0027930e0bd4881eb0bfb0af78c1d930a4`. The executable is unsigned. The archive passed checksumming and a local packaged smoke test. The owner reported the requested offline workflow passed. Keep the ZIP and its checksum sidecar together. [GitHub Actions build](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46586551912)
+
+For a public release, the owner selects the channel and signing policy, reviews the open qualification items and records the release decision. If the executable is signed or rebuilt, record a new checksum and verify the exact archive created from the new executable. Keep the previous tested archive available for recovery.
+
+### Operations
 
 - **Promotion.** CI checks every change. Stage one checksum-identified archive for the pilot. Confirm Q-03 and verify the staged artifact as a standard user before external distribution.
 - **Monitoring.** Collect voluntary reports with version, Windows build, display scaling, phase and reproduction steps. Keep timer history, personal content and other windows’ titles out of routine diagnostics.

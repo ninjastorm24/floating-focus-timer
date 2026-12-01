@@ -2,14 +2,16 @@
 
 Start each session here, then read [Handoff](HANDOFF.md) and [Progress](PROGRESS.md). The exact next task is in the handoff. The roadmap owns task definitions and statuses, the PRD owns product acceptance criteria, and the decision log records changes to either baseline.
 
+New contributors can start with the [contributor guide](../CONTRIBUTING.md) and [repository map](../README.md#project-layout).
+
 **Framework decision.** The product owner selected Electron on 2026-12-01. The plan uses a TypeScript main process, a sandboxed preload bridge, local HTML/CSS views and Electron Forge packaging. The owner confirmed Windows 11 x64 and the desktop mockup for the fixed 25-minute MVP in DEC-009. The packaged full window supports start, pause, resume, reset and completion. The compact view supports six float positions, timer controls and expansion. [Decision history](DECISION_LOG.md)
 
 ## Discovery baseline · 2026-12-01
 
 | Evidence | What the next developer can rely on |
 |---|---|
-| [Desktop mockup](../floating-pomodoro-mockup.png) | A window titled Floating Pomodoro, Focus at 25:00, Start, Reset, six Float placements, and a small 24:59 overlay with pause and expand controls. Top right is highlighted. |
-| [Countdown screenshot](../Screenshot%202026-12-01%20081320.png) | A separate page titled Float Pomodoro with minute/second inputs, Start and Stop, a circular timer, Numeric and Time Timer choices, a Product Hunt badge and a creator credit. Its duration editor and circular display are follow-up references. |
+| Desktop mockup reviewed during discovery | A window titled Floating Pomodoro, Focus at 25:00, Start, Reset, six Float placements, and a small 24:59 overlay with pause and expand controls. Top right was highlighted. |
+| Countdown screenshot reviewed during discovery | A separate page titled Float Pomodoro with minute/second inputs, Start and Stop, a circular timer, Numeric and Time Timer choices, a Product Hunt badge and a creator credit. Its duration editor and circular display inform the follow-up tasks. |
 | Workspace inventory | These two PNGs were the entire workspace before planning. No hidden project files, root README, source, manifest, tests, build, deployment configuration, or Git history were found. There are no existing coding conventions or executable features to carry forward. |
 
 **Verified** means observed in the workspace or checked by an actual command. **Proposed** means specified for future implementation. **Assumed** identifies an inference used to make the plan actionable. **Open** identifies a choice with an owner and a point by which it matters. A reference image establishes appearance only. The project name follows the desktop title. The workspace directory is spelled `floating-promodoro`.

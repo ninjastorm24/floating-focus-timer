@@ -37,17 +37,23 @@ jobs:
         run: npm.cmd run typecheck
       - name: Unit tests
         run: npm.cmd test
-      - name: Build Windows x64 ZIP
+      - name: Build Windows x64 ZIP and installer
         run: npm.cmd run make -- --platform=win32 --arch=x64
-      - name: Record artifact checksum
+      - name: Record artifact checksums
         run: |
           $version = (Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json).version
-          $zip = Get-Item -LiteralPath "out/make/zip/win32/x64/Floating Pomodoro-win32-x64-$version.zip"
-          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip.FullName).Hash.ToLowerInvariant()
-          "$hash  $($zip.Name)" | Set-Content -LiteralPath "$($zip.FullName).sha256" -Encoding ascii
           "Commit: $env:GITHUB_SHA"
-          "Artifact: $($zip.Name) ($($zip.Length) bytes)"
-          "SHA-256: $hash"
+          $paths = @(
+            "out/make/zip/win32/x64/Floating Pomodoro-win32-x64-$version.zip"
+            "out/make/squirrel.windows/x64/Floating Pomodoro-$version Setup.exe"
+          )
+          foreach ($path in $paths) {
+            $file = Get-Item -LiteralPath $path
+            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName).Hash.ToLowerInvariant()
+            "$hash  $($file.Name)" | Set-Content -LiteralPath "$($file.FullName).sha256" -Encoding ascii
+            "Artifact: $($file.Name) ($($file.Length) bytes)"
+            "SHA-256: $hash"
+          }
       - name: Store build artifact
         if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -56,5 +62,7 @@ jobs:
           path: |
             out/make/zip/win32/x64/*.zip
             out/make/zip/win32/x64/*.zip.sha256
+            out/make/squirrel.windows/x64/*Setup.exe
+            out/make/squirrel.windows/x64/*Setup.exe.sha256
           if-no-files-found: error
           compression-level: 0

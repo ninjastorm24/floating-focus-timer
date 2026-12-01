@@ -1,4 +1,4 @@
-# Progress · 2026-12-01
+﻿# Progress · 2026-12-01
 
 TASK-007 desktop lifecycle handling is implemented and undergoing Windows qualification. TASK-003 also awaits live Windows clock checks.
 
@@ -13,7 +13,7 @@ TASK-007 desktop lifecycle handling is implemented and undergoing Windows qualif
 | [!] Blocked | None. |
 | [~] In Progress | TASK-007. Packaged lifecycle and native work-area checks passed. The owner reported sleep/wake and live primary-display scaling working. Mixed-DPI unplug remains open. |
 | [~] In Progress | TASK-008. Local qualification started while native lifecycle evidence remains open. |
-| [~] In Progress | TASK-009. Local ZIP preflight passed. The Windows GitHub Actions workflow awaits its first hosted run. Clean offline verification remains open. |
+| [~] In Progress | TASK-009. Hosted build and checksum passed. The owner reported the offline smoke passed. Release signing and distribution decisions remain open. |
 | [ ] Not Started | TASK-010 pilot. |
 | [ ] Not Started · optional | TASK-011 custom duration and TASK-012 circular display await pilot prioritization. |
 
@@ -157,4 +157,30 @@ On Windows 11, the packaged smoke passed with HTTP and HTTPS blocked at the Elec
 
 Added GitHub Actions configuration for Windows x64 build, typecheck and unit tests. Main runs retain the Forge ZIP with its SHA-256 sidecar. Parsed the workflow locally, verified all three upstream action refs, ran the pinned npm setup in an isolated prefix, typechecked, passed 12 tests and built and smoke-tested the package. The checksum step produced `f6591bee41452eedde7466cf88b232bc6fae64aa7d9bb4d7a0b330bd586ee4f6` for the local ZIP. The packaged ASAR excluded CI files. The workflow is local and awaits its first run on GitHub. [Delivery procedure](DEPLOYMENT_AND_OPERATIONS.md#github-actions-build)
 
-**Next action.** Run the workflow on GitHub once the changes are pushed, then verify the resulting artifact checksum. Finish the interactive TASK-008 checks and verify the release ZIP on a clean offline machine. [Test matrix](TEST_STRATEGY.md) · [Handoff](HANDOFF.md)
+The first hosted Windows build passed for commit `0bacc22`. GitHub reported successful ZIP build, checksum and artifact upload steps. Downloaded artifact `15457317706` and extracted the Windows ZIP and checksum sidecar to `out/ci-46586551912/`. The inner ZIP independently matched SHA-256 `e4bad1e78b2063ed4aca77cd75ae2a0027930e0bd4881eb0bfb0af78c1d930a4`. [GitHub Actions run](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46586551912)
+
+The packaged smoke passed against a fresh extraction of the exact hosted ZIP after rechecking its SHA-256. The run covered network requests blocked inside Electron, the six anchors, lifecycle fixtures, 100 switches, exit and relaunch. The development host has no Windows Sandbox executable, so the clean offline Windows test still needs a separate test machine or VM.
+
+The owner reported that the requested offline smoke passed. Machine build and account details were not supplied. The Windows ZIP is portable and runs from its extracted folder. An installer is optional and remains part of the distribution decision under Q-03.
+
+## Production preparation
+
+The owner paused Narrator testing and requested production preparation. TASK-008 remains In Progress. Rechecked the exact hosted candidate against its sidecar, confirmed the executable is unsigned and ran `npm.cmd audit --json` on the pinned project dependencies. npm reported zero vulnerabilities in its audit results. Added portable usage instructions and recorded the candidate's provenance for release. No binary was changed.
+
+## TASK-009 Windows installer
+
+Forge make generated both Windows x64 artifacts. The new `Floating Pomodoro-0.1.0 Setup.exe` is 155,318,272 bytes. SHA-256 is `d0c37207905f8b50603a0d90363cb9284ad42069bcea7a2c773abd9635af52e4`. Windows reported it unsigned. The Squirrel payload's app.asar matched the smoke-tested package. Typecheck, all 12 unit tests, the packaged smoke test and the `--squirrel-obsolete` exit check passed. Ran the updated CI checksum step locally for both files. The hosted installer build awaits a push.
+
+The pinned startup helper is deprecated upstream. It handles Squirrel arguments only. Reassess it on installer tooling upgrades. The Setup install, Start menu launch and uninstall still require a disposable Windows desktop. The previously verified hosted portable ZIP remains a separate candidate.
+
+## Open-source contributor preparation
+
+Added the root MIT license for project code and documentation, contributor and security reporting guides, GitHub issue and pull request templates, and a project map. Moved discovery images into `references/` and excluded them and local screenshots from packaged builds. The images retain their separate terms. DEC-019 records the structure.
+
+Validated 114 local documentation links, both issue templates and both reference hashes. Typecheck, all 12 unit tests, Windows x64 packaging and the packaged smoke passed. The app ASAR includes the project's MIT notice and excludes the reference images, planning files and GitHub configuration.
+
+## Repository cleanup
+
+Removed the two historical design images, three local screenshots and three generated previews. Removed the empty screenshot folders and a temporary download after verifying it matched the retained CI artifact byte for byte. Kept the verified Windows builds. The updated docs passed checks for 108 local links and `git diff --check`.
+
+**Next action.** Push the contributor, cleanup and installer changes when requested. Test installation and uninstall before offering Setup. [Installer verification](DEPLOYMENT_AND_OPERATIONS.md#installer-verification) · [Handoff](HANDOFF.md)

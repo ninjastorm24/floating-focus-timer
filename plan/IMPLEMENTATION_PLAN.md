@@ -137,11 +137,11 @@ Local qualification can begin on the packaged build. Closing TASK-008 still requ
 | Dependencies | TASK-008 |
 | Files/modules | CI workflow, package.json, forge.config.js, root README.md, plan/DEPLOYMENT_AND_OPERATIONS.md |
 | Acceptance criteria | A clean offline standard-user environment runs the staged binary. Archive size, artifact identity, smoke evidence and rollback rehearsal are recorded. |
-| Testing | T-09. Re-run P0 smoke against the extracted artifact, including second launch and exit. Compare hashes. |
+| Testing | T-09. Re-run P0 smoke against the extracted artifact, including second launch and exit. Compare hashes. If distributing Setup, also verify installation, installed launch and uninstall as a standard user. |
 | Priority | High |
 | Status | In Progress |
 
-Local artifact verification and recovery rehearsal passed. The Windows GitHub Actions workflow awaits its first hosted run. Complete clean offline standard-user verification after TASK-008 and resolve Q-03 before external distribution. [Delivery procedure](DEPLOYMENT_AND_OPERATIONS.md)
+The hosted portable ZIP passed checksum and local smoke checks, and the owner reported the offline smoke passed. Squirrel.Windows Setup was added alongside the ZIP. Verify the Setup installation and uninstall before offering it and resolve Q-03 for signing and distribution. [Delivery procedure](DEPLOYMENT_AND_OPERATIONS.md)
 
 ## Phase 5 · Pilot and release decision
 

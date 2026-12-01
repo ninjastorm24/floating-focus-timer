@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "A floating desktop focus timer",
+  "license": "MIT",
   "main": "dist/src/main/index.js",
   "engines": {
     "node": "22.16.0",
@@ -23,9 +24,13 @@
   },
   "devDependencies": {
     "@electron-forge/cli": "8.0.1",
+    "@electron-forge/maker-squirrel": "8.0.1",
     "@electron-forge/maker-zip": "8.0.1",
     "@types/node": "22.20.7",
     "electron": "45.5.0",
     "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "electron-squirrel-startup": "1.0.1"
   }
 }
