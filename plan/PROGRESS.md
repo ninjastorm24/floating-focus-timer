@@ -193,3 +193,15 @@ GitHub Actions Release run `46594543646` (`build` and `publish`) succeeded and p
 - `Floating-Pomodoro-0.1.0-Setup.exe` (155,319,296 bytes) — SHA-256 `b2ff6eaa1c0f9ff0b93f72e05a0c6fffc6905b0d1c1a1c1deff04227aed86238`
 
 **Next action.** Test `Floating-Pomodoro-0.1.0-Setup.exe` installation, Start menu launch and uninstall on a disposable Windows desktop, and complete the remaining TASK-003, TASK-007 and TASK-008 qualification checks. [Installer verification](DEPLOYMENT_AND_OPERATIONS.md#installer-verification) · [Handoff](HANDOFF.md)
+
+## MVP status review · 2026-12-01
+
+Verified the public GitHub release page for `v0.1.0` at `c2ed773`. The working tree was clean at the start of the review. The diff from the tag to `main` at `9b74431` contained only planning documents. `npm.cmd run typecheck` passed and `npm.cmd test` passed all 12 tests. The packaged smoke and native qualification procedures were not rerun in this status review. The fixed-duration MVP is implemented. TASK-003, TASK-007, TASK-008 and TASK-009 remain In Progress; the pilot and optional follow-ups remain Not Started.
+
+## Windows installer warning · 2026-12-01
+
+The owner reported that Windows marked the installer unsafe. The exact alert text, detection name and affected file path are pending. Reviewed the unsigned `v0.1.0` release workflow and Microsoft's guidance on SmartScreen reputation and antivirus detections. The report is unclassified until the alert details are available. TASK-009 remains In Progress. No installer was run or submitted for analysis in this review. [SmartScreen guidance](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation) · [Microsoft file submission](https://www.microsoft.com/en-us/wdsi/filesubmission)
+
+## Three-day owner trial · 2026-12-01
+
+The owner plans to use the published `v0.1.0` for three days before revisiting the installer warning. Formal TASK-010 remains Not Started. Before pushing the planning updates, `npm.cmd run typecheck` passed and `npm.cmd test` passed all 12 tests. Packaged and native checks were not rerun. [Handoff](HANDOFF.md)

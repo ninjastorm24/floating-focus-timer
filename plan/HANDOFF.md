@@ -2,6 +2,8 @@
 
 **TASK-008 qualification is underway.** The owner reported primary-screen scaling and sleep/wake working. TASK-007's mixed-DPI unplug test remains open. The tested app implementation is committed at `393d244`.
 
+The fixed-duration MVP is implemented, and GitHub hosts the unsigned `v0.1.0` Windows ZIP and Setup for `c2ed773`. The owner plans to use this release for three days before returning to the installer warning. [Owner trial](PROGRESS.md#three-day-owner-trial--2026-12-01)
+
 ## Current application
 
 The framed window starts at 25:00 and supports Start, Pause, Resume, Reset and silent completion. Float opens a six-position menu. Its frameless compact window offers a primary timer action and Expand. Both presentations use the same session. Main owns the timer and sends versioned snapshots through the sandboxed preload. The Windows package under out/ is a local development artifact.
@@ -30,9 +32,11 @@ TASK-008 measured 0.101% average CPU across the five-process packaged app over f
 
 The packaged smoke passed with HTTP and HTTPS blocked in its Electron session. No such requests were observed during the tested workflows. A clean offline Windows run remains open. [Network isolation follow-up](PROGRESS.md#task-008-network-isolation-follow-up)
 
-## Next actions
+## Next actions after the owner trial
 
 1. For TASK-009, test the published `v0.1.0` `Floating-Pomodoro-0.1.0-Setup.exe` on a disposable Windows desktop (install, Start menu launch, uninstall) and resolve signing policy under Q-03. [v0.1.0 release](https://github.com/ninjastorm24/floating-focus-timer/releases/tag/v0.1.0) · [Release run](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46594543646) · [Installer verification](DEPLOYMENT_AND_OPERATIONS.md#installer-verification)
+
+   Capture the owner's Windows warning text and any Protection History entry first. The alert determines whether to investigate reputation or submit a suspected false positive. [Warning report](PROGRESS.md#windows-installer-warning--2026-12-01)
 2. For TASK-003, record elapsed-clock samples before and after sleep and a civil-time edit on an isolated Windows machine.
 3. Run the secondary-monitor unplug case when suitable equipment is available and update TASK-007. TASK-008 still has the cold-start and broader offline privacy checks. Narrator testing is paused at the owner's request. [Qualification results](PROGRESS.md#task-008-local-qualification--2026-12-01)
 

@@ -141,7 +141,7 @@ Local qualification can begin on the packaged build. Closing TASK-008 still requ
 | Priority | High |
 | Status | In Progress |
 
-The hosted portable ZIP passed checksum and local smoke checks, and the owner reported the offline smoke passed. Squirrel.Windows Setup was added alongside the ZIP. Verify the Setup installation and uninstall before offering it and resolve Q-03 for signing and distribution. [Delivery procedure](DEPLOYMENT_AND_OPERATIONS.md)
+The staged portable ZIP passed checksum and local smoke checks, and the owner reported the offline smoke passed for that candidate. GitHub now hosts the unsigned `v0.1.0` portable ZIP and Squirrel.Windows Setup. TASK-009 remains In Progress pending verification of installation, Start menu launch and uninstall using the published Setup, and resolution of Q-03 for signing and distribution. [Delivery procedure](DEPLOYMENT_AND_OPERATIONS.md)
 
 ## Phase 5 · Pilot and release decision
 
@@ -157,6 +157,8 @@ The hosted portable ZIP passed checksum and local smoke checks, and the owner re
 | Testing | T-10. Compare observations to NFR-004 and PRD targets. Reproduce reported defects on the identified artifact. |
 | Priority | Medium |
 | Status | Not Started |
+
+The owner plans a three-day personal trial of `v0.1.0`. Formal TASK-010 still awaits TASK-009 and the T-10 usability sessions. [Owner trial](PROGRESS.md#three-day-owner-trial--2026-12-01)
 
 ## Phase 6 · Conditional follow-up
 
