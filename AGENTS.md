@@ -1,0 +1,26 @@
+# AI agent instructions
+
+`plan/` is the single source of truth for this project's product and technical documentation.
+
+## Before starting work
+
+1. Read [plan/README.md](plan/README.md).
+2. Read [plan/HANDOFF.md](plan/HANDOFF.md).
+3. Read [plan/PROGRESS.md](plan/PROGRESS.md).
+4. Read the technical documents relevant to the current task.
+
+Verify the recorded state against the repository before proceeding. Check the files and test evidence behind any work you rely on.
+
+## During development
+
+- Follow the [PRD](plan/PRD.md), [architecture](plan/ARCHITECTURE.md), and [implementation plan](plan/IMPLEMENTATION_PLAN.md).
+- Preserve approved architectural decisions. Record any new decision and its rationale in the [decision log](plan/DECISION_LOG.md).
+- Write and run tests for the affected behavior. Verify the task's acceptance criteria before marking it complete.
+- Update the relevant documentation when implementation or requirements change.
+
+## At the end of every session
+
+- Update [progress](plan/PROGRESS.md) with the work performed and actual verification results.
+- Reconcile task statuses in the [implementation plan](plan/IMPLEMENTATION_PLAN.md) with that evidence.
+- Record any new technical decisions in the [decision log](plan/DECISION_LOG.md).
+- Update the [handoff](plan/HANDOFF.md) with the current state, open issues, and the next actionable task.

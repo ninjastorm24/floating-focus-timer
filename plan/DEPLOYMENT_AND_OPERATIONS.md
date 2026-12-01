@@ -1,0 +1,37 @@
+# Electron delivery and operations
+
+## Current state
+
+Electron is approved. The project has a package manifest, lockfile, Forge configuration and verified local Windows x64 package. CI is planned for TASK-009. The approved initial release target is Windows 11 x64. The host Node and npm versions observed during planning are in [Progress](PROGRESS.md). The shell pins Node 22.16.0, npm 11.8.0, TypeScript 7.0.2, Electron 45.5.0 and Forge 8.0.1. A host Node installation for developers is distinct from the Node runtime bundled inside Electron.
+
+| Environment | Proposed configuration |
+|---|---|
+| Development | Windows interactive desktop, pinned Node and npm, committed package-lock.json, strict TypeScript. Define scripts for start, typecheck, test, package and make. |
+| CI / staging | Clean Windows x64 runner for install, typecheck, tests, packaging and checksums. A clean standard-user Windows desktop verifies the archive offline. Use real displays for mixed-DPI and sleep checks. |
+| Pilot / production | Extract the entire versioned Windows x64 ZIP and run its executable. Chromium, Electron's Node runtime, application assets and any required runtime libraries travel together. Release channel and signing are open under Q-03. |
+
+## Planned repeatable build
+
+Run these PowerShell commands from the project root. The npm lifecycle compiles main, preload and renderer code before packaging. Forge’s ZIP maker targets Windows. [Forge CLI](https://www.electronforge.io/cli) · [Forge ZIP maker](https://www.electronforge.io/config/makers/zip)
+
+```powershell
+node --version
+npm.cmd --version
+npm.cmd ci
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run package -- --platform=win32 --arch=x64
+npm.cmd run make -- --platform=win32 --arch=x64
+```
+
+Use npm start for the interactive development shell. Run package to verify the unpacked application during qualification. Run make in a clean release workspace to produce the candidate under out/make/. Test the exact ZIP selected for delivery. Record commit, version, host Node/npm, Electron version, target architecture, checksum and smoke results. Sign before archiving when the channel requires it. Keep any signing credentials in the release job. Build-time downloads belong to development and CI. End users need neither npm nor a separately installed Node runtime.
+
+## Release and recovery
+
+- **Promotion.** CI checks every change. Stage one checksum-identified archive for the pilot. Confirm Q-03 and verify the staged artifact as a standard user before external distribution.
+- **Monitoring.** Collect voluntary reports with version, Windows build, display scaling, phase and reproduction steps. Keep timer history, personal content and other windows’ titles out of routine diagnostics.
+- **Servicing.** Track Electron updates and their bundled Chromium and Node fixes. Rebuild using pinned inputs, repeat qualification and retain the last verified archive. Record any native clock binding and its ABI verification alongside the runtime.
+- **Rollback.** Withdraw the affected version, close the app, extract a prior verified archive into a fresh folder and check the hash and P0 journey. For the first release, rehearse withdrawal and removal of the extracted folder after exit.
+- **Recovery.** Preserve released archives, checksums, revisions and build records. Session data lives in main memory. Closing ends a focus block. Chromium may create runtime profile files. They are outside the session model and must contain no timer history. Database migrations and user-data restoration are inapplicable.
+
+[Release checks](TEST_STRATEGY.md) · [Security and performance](SECURITY_AND_PERFORMANCE.md) · [Distribution decision](RISKS_AND_OPEN_QUESTIONS.md)
