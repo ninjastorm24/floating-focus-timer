@@ -34,9 +34,11 @@ For compact layout, assert that the phase, digits and both buttons fit the viewp
 
 The packaged smoke also exercises rejection of an invalid Float anchor, Start from the hidden full renderer, Reset from compact mode and a request to open a new window. It checks the resulting view and timer state after rejected commands.
 
+The packaged smoke blocks HTTP and HTTPS in the isolated Electron test session, confirms the block with a loopback probe and checks for requests during the timer workflow and relaunch. T-07 still requires the separate clean offline desktop run and process-level observations.
+
 ### T-05 native Windows checks
 
-Run the packaged app. Record the Windows build, package hash, display arrangement and scale, and the available sleep mode from `powercfg /a`.
+Run the packaged app. Prioritize the laptop's primary display for the main workflow and live scale change. Record the Windows build, package hash, display arrangement and scale, and the available sleep mode from `powercfg /a`.
 
 | Case | Procedure and expected result |
 |---|---|

@@ -51,6 +51,8 @@ async function evaluate(client, expression) {
     expression,
     returnByValue: true,
     awaitPromise: true,
+  }).catch((error) => {
+    throw new Error(`Runtime evaluation failed: ${expression}`, { cause: error });
   });
   if (exceptionDetails) throw new Error(result.description);
   return result.value;
@@ -322,6 +324,23 @@ async function runPackaged(exe, profile, relaunch) {
       return pages.find(({ url }) => url === 'app://timer/index.html');
     });
     renderer = await connect(page.webSocketDebuggerUrl);
+    await waitFor(() => evaluate(renderer, "document.querySelector('#session-view')?.hidden === false"));
+
+    const probeRequests = await evaluate(mainClient, `(async () => {
+      const session = process.mainModule.require('electron').session.defaultSession;
+      globalThis.smokeNetworkRequests = [];
+      session.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] },
+        ({ url }, respond) => {
+          smokeNetworkRequests.push(url);
+          respond({ cancel: true });
+        });
+      await session.fetch('http://127.0.0.1:9/smoke-probe').catch(() => {});
+      return smokeNetworkRequests.splice(0);
+    })()`);
+    assert.deepEqual(probeRequests, ['http://127.0.0.1:9/smoke-probe']);
+    // Exercise hydration from packaged assets with external requests blocked.
+    await renderer.send('Page.reload');
+    await waitFor(() => evaluate(renderer, "document.querySelector('#session-view')?.hidden === false"));
 
     const value = (id) => evaluate(renderer, `document.getElementById('${id}')?.textContent`);
     const expectText = (id, expected) => waitFor(async () => (await value(id)) === expected);
@@ -342,6 +361,7 @@ async function runPackaged(exe, profile, relaunch) {
       assert.equal(fresh.presentation, 'Full');
       await evaluate(renderer, 'window.timer.start()');
       assert.ok((await evaluate(renderer, "window.timer.float('top-right')")).ok);
+      assert.deepEqual(await evaluate(mainClient, 'smokeNetworkRequests'), []);
       await closeActiveWindow(mainClient, exit, 'compact');
       mainClient = undefined;
       return;
@@ -393,6 +413,7 @@ async function runPackaged(exe, profile, relaunch) {
 
     await verifyFloating(mainClient, renderer);
     await verifyLifecycle(mainClient, renderer);
+    assert.deepEqual(await evaluate(mainClient, 'smokeNetworkRequests'), []);
     await renderer.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
     assert.equal(await evaluate(renderer, 'getComputedStyle(document.activeElement).outlineStyle'), 'solid');
     await renderer.send('Emulation.setDeviceMetricsOverride', { width: 220, height: 240, deviceScaleFactor: 2, mobile: false });
@@ -416,7 +437,7 @@ async function main() {
     await runPackaged(exe, profile, false);
     await rm(join(profile, 'DevToolsActivePort'), { force: true });
     await runPackaged(exe, profile, true);
-    console.log('PASS: packaged timer, six anchors, desktop lifecycle fixtures, 100 switches, both exit paths and fresh relaunch');
+    console.log('PASS: packaged timer with network requests blocked, six anchors, lifecycle fixtures, 100 switches, both exit paths and fresh relaunch');
   } finally {
     await rm(profile, { recursive: true, force: true, maxRetries: 3 });
   }

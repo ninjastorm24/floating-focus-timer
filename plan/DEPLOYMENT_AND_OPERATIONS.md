@@ -2,7 +2,7 @@
 
 ## Current state
 
-Electron is approved. The project has a package manifest, lockfile, Forge configuration and verified local Windows x64 package. CI is planned for TASK-009. The approved initial release target is Windows 11 x64. The host Node and npm versions observed during planning are in [Progress](PROGRESS.md). The shell pins Node 22.16.0, npm 11.8.0, TypeScript 7.0.2, Electron 45.5.0 and Forge 8.0.1. A host Node installation for developers is distinct from the Node runtime bundled inside Electron.
+The project has a package manifest, lockfile, Forge configuration, a verified local Windows x64 package and a Windows GitHub Actions workflow awaiting its first hosted run. The approved initial release target is Windows 11 x64. The shell pins Node 22.16.0, npm 11.8.0, TypeScript 7.0.2, Electron 45.5.0 and Forge 8.0.1. A host Node installation for developers is distinct from the Node runtime bundled inside Electron.
 
 | Environment | Proposed configuration |
 |---|---|
@@ -42,6 +42,10 @@ node tests/full-window.smoke.cjs $exe
 ```
 
 Retain the checksum of the exact ZIP selected for the pilot. Archive checksums can differ between equivalent builds. Match the tested file by its recorded checksum before approval.
+
+### GitHub Actions build
+
+The Windows build workflow runs for changes pushed to main, pull requests targeting main and manual dispatch. Main runs retain the ZIP and its SHA-256 sidecar as a commit-identified workflow artifact. Download the outer GitHub artifact and verify the inner Forge ZIP against the sidecar before running interactive checks. [Workflow](../.github/workflows/windows-build.yml) · [GitHub artifact documentation](https://github.com/actions/upload-artifact/blob/main/README.md)
 
 ## Release and recovery
 

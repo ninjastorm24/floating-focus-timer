@@ -11,9 +11,9 @@ TASK-007 desktop lifecycle handling is implemented and undergoing Windows qualif
 | [x] Completed | TASK-005 and TASK-006. Verified six-position geometry, the menu, compact controls, expansion and recovery from an impossible fit. |
 | [~] In Progress | TASK-003. Core, scheduler, packaged shell and Win32 adapter comparison passed. Live sleep and a system clock change are pending. |
 | [!] Blocked | None. |
-| [~] In Progress | TASK-007. Packaged lifecycle checks pass. Physical sleep/wake, hot-unplug and mixed-DPI checks are pending. |
+| [~] In Progress | TASK-007. Packaged lifecycle and native work-area checks passed. The owner reported sleep/wake and live primary-display scaling working. Mixed-DPI unplug remains open. |
 | [~] In Progress | TASK-008. Local qualification started while native lifecycle evidence remains open. |
-| [~] In Progress | TASK-009. Local ZIP preflight passed. Clean offline verification and CI setup remain open. |
+| [~] In Progress | TASK-009. Local ZIP preflight passed. The Windows GitHub Actions workflow awaits its first hosted run. Clean offline verification remains open. |
 | [ ] Not Started | TASK-010 pilot. |
 | [ ] Not Started · optional | TASK-011 custom duration and TASK-012 circular display await pilot prioritization. |
 
@@ -137,4 +137,24 @@ The development host runs Windows 11 Pro x64 build 26300.10075, with 12 logical 
 | Extracted P0 smoke | Ran `node tests/full-window.smoke.cjs` against the executable in a fresh extraction. Passed countdown, placement, lifecycle fixtures, both exit paths and relaunch. A separate normal launch with a System32-only PATH exposed an enabled Start button and closed with exit code 0. |
 | Local recovery rehearsal | Withdrew the extracted staging directory from its test path after exit, checked the retained ZIP against its original SHA-256, extracted it to a separate fresh directory and passed the same smoke test. Both archives carry version 0.1.0. This rehearsed recovery from a retained archive before the first release. |
 
-**Next action.** Finish the native TASK-007 and remaining TASK-008 checks. Then verify the selected ZIP offline on a clean standard-user machine without development runtimes, establish Windows CI and resolve Q-03 for distribution and signing. [Local archive verification](DEPLOYMENT_AND_OPERATIONS.md#local-archive-verification) · [Handoff](HANDOFF.md)
+## TASK-007 native work-area verification · 2026-12-01
+
+A temporary Windows desktop toolbar changed the real work area from 1536 × 816 to 1536 × 752 DIP on the active display at 125%. The packaged app responded without the synthetic display adapter. The compact timer followed the bottom-right anchor within 1 DIP, then followed the original work area after the toolbar was unregistered. Expand succeeded. Ran the full packaged smoke in the same session and it passed, including 100 switches and both exit paths. The app.asar SHA-256 matched TASK-008. [Windows desktop toolbar API](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shappbarmessage)
+
+The owner reported that sleep/wake worked after the running and paused checks were supplied. The report includes no per-case timings, completion count or elapsed-clock readings. Record this as owner-reported T-05 evidence. TASK-003 still needs measured clock evidence.
+
+The owner expects most use to be on a laptop's primary display. Verify that setup first in TASK-007 and prioritize it in the pilot. [Decision log](DECISION_LOG.md)
+
+The owner reported the primary-display scale test working after receiving the Bottom right float, live scaling to 150% and Expand procedure. The confirmation was verbal. Mixed-DPI monitor removal remains open for T-05. [Native test procedures](TEST_STRATEGY.md#t-05-native-windows-checks)
+
+## TASK-008 network isolation follow-up
+
+On Windows 11, the packaged smoke passed with HTTP and HTTPS blocked at the Electron default session. A loopback probe confirmed interception. With the probe cleared, the app reloaded packaged assets, exercised the full timer workflow, switched views 100 times and relaunched in a fresh process. The test observed zero HTTP or HTTPS requests during both workflows. The harness uses loopback debugging and only measures requests routed through the default session. A separate clean offline Windows run remains open.
+
+`npm.cmd run typecheck` and `npm.cmd test` passed, including all 12 unit tests. An initial harness reload timed out during startup. Waiting for initial renderer hydration before testing reload resolved the timeout.
+
+## TASK-009 Windows build workflow
+
+Added GitHub Actions configuration for Windows x64 build, typecheck and unit tests. Main runs retain the Forge ZIP with its SHA-256 sidecar. Parsed the workflow locally, verified all three upstream action refs, ran the pinned npm setup in an isolated prefix, typechecked, passed 12 tests and built and smoke-tested the package. The checksum step produced `f6591bee41452eedde7466cf88b232bc6fae64aa7d9bb4d7a0b330bd586ee4f6` for the local ZIP. The packaged ASAR excluded CI files. The workflow is local and awaits its first run on GitHub. [Delivery procedure](DEPLOYMENT_AND_OPERATIONS.md#github-actions-build)
+
+**Next action.** Run the workflow on GitHub once the changes are pushed, then verify the resulting artifact checksum. Finish the interactive TASK-008 checks and verify the release ZIP on a clean offline machine. [Test matrix](TEST_STRATEGY.md) · [Handoff](HANDOFF.md)

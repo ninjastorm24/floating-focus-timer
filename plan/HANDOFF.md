@@ -1,6 +1,6 @@
 # Session handoff · 2026-12-01
 
-**TASK-009 local archive preflight is underway.** The Windows x64 ZIP passed the extracted smoke test and a normal launch with system-only PATH. TASK-008 qualification and the clean offline archive test remain open. The working tree is based on `083df53`.
+**TASK-008 qualification is underway.** The owner reported primary-screen scaling and sleep/wake working. TASK-007's mixed-DPI unplug test remains open. The tested app implementation is committed at `393d244`.
 
 ## Current application
 
@@ -28,11 +28,13 @@ The latest packaged run also verified quiet compact reload while paused and a na
 
 TASK-008 measured 0.101% average CPU across the five-process packaged app over five minutes and a 395 ms median across five warm launches. Cold-start, Narrator and offline qualification remain open. [Qualification results](PROGRESS.md#task-008-local-qualification--2026-12-01)
 
+The packaged smoke passed with HTTP and HTTPS blocked in its Electron session. No such requests were observed during the tested workflows. A clean offline Windows run remains open. [Network isolation follow-up](PROGRESS.md#task-008-network-isolation-follow-up)
+
 ## Next actions
 
-1. Run the packaged app on a Windows desktop with a removable secondary monitor at a different scale. Float on that monitor, change the Windows scale and work area, then disconnect it. Verify the anchor, timer controls and Expand on the remaining monitor. Record build, scale, arrangement and artifact hash.
-2. Run one session past expiry during real sleep and a second session paused across sleep. Record the displayed result and completion count. For TASK-003, record elapsed-clock samples before and after sleep and a civil-time edit on an isolated Windows machine.
-3. Record the T-05 evidence and reconcile TASK-003 and TASK-007. Continue TASK-008 with Narrator, cold starts, scaling and the offline privacy check. [Qualification results](PROGRESS.md#task-008-local-qualification--2026-12-01)
-4. For TASK-009, choose the Windows CI host, resolve signing and distribution under Q-03 and run the staged ZIP on a clean offline standard-user machine. Match it to the SHA-256 recorded in Progress. [Archive preflight](PROGRESS.md#task-009-local-archive-preflight--2026-12-01)
+1. For TASK-008, verify keyboard operation and the single completion announcement with Narrator on the laptop's primary screen. Measure five cold starts.
+2. For TASK-003, record elapsed-clock samples before and after sleep and a civil-time edit on an isolated Windows machine.
+3. Run the secondary-monitor unplug case when suitable equipment is available and update TASK-007. Complete the broader offline privacy check for TASK-008. [Qualification results](PROGRESS.md#task-008-local-qualification--2026-12-01)
+4. For TASK-009, check the first hosted Windows build after the workflow is pushed. Verify the ZIP against its sidecar, run it on a clean offline standard-user machine and resolve signing and distribution under Q-03. [Workflow status](PROGRESS.md#task-009-windows-build-workflow)
 
 Pilot equipment, release signing and distribution remain open. Follow the workspace rules for verification and handoff. [AGENTS.md](../AGENTS.md) · [Roadmap](IMPLEMENTATION_PLAN.md)

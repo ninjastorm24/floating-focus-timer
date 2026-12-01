@@ -2,6 +2,7 @@ module.exports = {
   packagerConfig: {
     asar: true,
     ignore: [
+      /^\/\.github(?:\/|$)/,
       /^\/plan(?:\/|$)/,
       /^\/src\/(?!renderer(?:\/|$))/,
       /^\/src\/renderer\/index\.ts$/,

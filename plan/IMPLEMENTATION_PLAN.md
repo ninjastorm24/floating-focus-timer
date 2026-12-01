@@ -109,7 +109,7 @@ The full-window workflow passed against the packaged app with a controlled elaps
 | Priority | High |
 | Status | In Progress |
 
-Lifecycle handling is implemented. The packaged Windows checks exercise native restore, controlled wake and display events, placement retry, repeated switches, exit and relaunch. Finish T-05 on a Windows desktop with real sleep and an attached secondary display before marking this task Done. [Verification record](PROGRESS.md)
+Lifecycle handling is implemented. Packaged checks include native restore and work-area changes. The owner reported that real sleep/wake and live scaling on the primary display worked. Unplugging a removable secondary display remains for T-05. [Verification record](PROGRESS.md)
 
 ## Phase 4 · Qualify and package
 
@@ -141,7 +141,7 @@ Local qualification can begin on the packaged build. Closing TASK-008 still requ
 | Priority | High |
 | Status | In Progress |
 
-Local artifact verification has started. Complete the clean offline standard-user run and recovery rehearsal after TASK-008. Select the CI host and resolve Q-03 before external distribution. [Delivery procedure](DEPLOYMENT_AND_OPERATIONS.md)
+Local artifact verification and recovery rehearsal passed. The Windows GitHub Actions workflow awaits its first hosted run. Complete clean offline standard-user verification after TASK-008 and resolve Q-03 before external distribution. [Delivery procedure](DEPLOYMENT_AND_OPERATIONS.md)
 
 ## Phase 5 · Pilot and release decision
 
