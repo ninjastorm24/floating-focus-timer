@@ -83,7 +83,7 @@ jobs:
           $notes = @(
             "## Floating Pomodoro $tag"
             ""
-            "Windows 11 x64 desktop focus timer built with Electron and TypeScript. Start a 25-minute countdown and float it above your work in one of six screen positions."
+            "Windows 11 x64 desktop focus timer built with Electron and TypeScript. Plan daily tasks, choose 5–50 minute focus sessions with automatic four-session short and long breaks, review weekly focus history stored locally in SQLite, and float the compact timer above your work in one of six screen positions."
             ""
             "### Downloads (Windows 11 x64)"
             ""

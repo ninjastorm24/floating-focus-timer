@@ -156,3 +156,31 @@ Completed **TASK-019 · History & v2 acceptance journey** (`Test`):
 - `npm.cmd run typecheck` and `npm.cmd test`: exit 0, 27/27 unit tests passed.
 
 **Track status:** Dev 4/4 done (`TASK-013`–`TASK-016` Done) · Test 3/4 done (`TASK-017`–`TASK-019` Done; `TASK-020` Not Started).
+
+## TASK-020 local release preflight for v0.2.0 · 2026-12-02
+
+Committed and pushed `TASK-019` as `a22e2e5`.
+
+Started **TASK-020 · Release qualification (v1 + v2)** (`Test`, `In Progress`):
+- Bumped package version to **`0.2.0`** in [package.json](../../package.json) and [package-lock.json](../../package-lock.json) (`DEC-026`) and updated the v2 release summary in [.github/workflows/release.yml](../../.github/workflows/release.yml).
+- Added `/^\/out(?:\/|$)/` to [forge.config.js](../../forge.config.js) `packagerConfig.ignore` as defense-in-depth after an ASAR audit caught local `@electron/packager` bundling sibling `out/` entries.
+
+**Verified local evidence (`v0.2.0`):**
+- `npm.cmd run typecheck` and `npm.cmd test`: exit 0, **27/27** unit tests passed.
+- Clean Windows x64 package (`out/v0.2.0-clean/Floating Pomodoro-win32-x64/`):
+  - `app.asar`: `273,120` bytes, `74` files, top-level `[".gitignore","LICENSE","dist","node_modules","package.json","src"]` (excludes `out/`, `plan/`, `brinstorm/`, `tests/`, `.github/`), SHA-256 `2A0F6DF9E9FCAAE773177620A3D4985799ED9F9F193D59EAD2F580472C07026F`.
+  - `--squirrel-obsolete`: exit `0`.
+  - `node tests/v2-storage.smoke.cjs` (`TASK-017`): **PASS**.
+  - `node tests/v2-cycle.smoke.cjs` (`TASK-018`): **PASS**.
+  - `node tests/v2-journey.smoke.cjs` (`TASK-019`): **PASS**.
+- Dependency audit: `npm audit --omit=dev` reported **0 production vulnerabilities**. Full `npm audit` reported 1 high-severity transitive `tar` advisory in dev-only Electron Forge build tooling (not shipped in `app.asar`).
+- Local launch & resource baseline (no debugger flags, 12-core Windows 11 Pro x64 host):
+  - 5 warm launches to `ready-to-show`: `195, 306, 360, 422, 405 ms` (median **`360 ms`**).
+  - 4-process tree over `35.47 s`: `0.406` CPU seconds (**`0.095%`** of total CPU capacity against 1% target), peak summed working set `463.1 MiB`, maximum **`0`** observed TCP endpoints (`Get-NetTCPConnection`).
+
+**Remaining manual / hardware / policy checks in TASK-020:**
+- Disposable Windows desktop verification of `Floating-Pomodoro-0.2.0-Setup.exe` (install, Start menu launch, uninstall) and clean offline Windows run.
+- Owner Windows installer warning details (SmartScreen vs Defender) and signing policy decision (`Q-03`).
+- Isolated Windows machine live sleep/wake & civil-clock edit readings (`TASK-003`), mixed-DPI secondary-monitor unplug (`TASK-007`), cold-start measurement, and optional Narrator check (`TASK-008`).
+
+**Track status:** Dev 4/4 done (`TASK-013`–`TASK-016` Done) · Test 3/4 done (`TASK-017`–`TASK-019` Done; `TASK-020` In Progress).

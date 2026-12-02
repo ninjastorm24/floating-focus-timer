@@ -4,6 +4,7 @@ module.exports = {
     ignore: [
       /^\/\.github(?:\/|$)/,
       /^\/brinstorm(?:\/|$)/,
+      /^\/out(?:\/|$)/,
       /^\/plan(?:\/|$)/,
       /^\/src\/(?!renderer(?:\/|$))/,
       /^\/src\/renderer\/index\.ts$/,
