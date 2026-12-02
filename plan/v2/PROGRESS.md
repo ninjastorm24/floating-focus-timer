@@ -184,3 +184,13 @@ Started **TASK-020 · Release qualification (v1 + v2)** (`Test`, `In Progress`):
 - Isolated Windows machine live sleep/wake & civil-clock edit readings (`TASK-003`), mixed-DPI secondary-monitor unplug (`TASK-007`), cold-start measurement, and optional Narrator check (`TASK-008`).
 
 **Track status:** Dev 4/4 done (`TASK-013`–`TASK-016` Done) · Test 3/4 done (`TASK-017`–`TASK-019` Done; `TASK-020` In Progress).
+
+## Published GitHub Release v0.2.0 · 2026-12-02
+
+Pushed commit `d487216` to `origin/main` and annotated tag `v0.2.0`. Both GitHub Actions workflows succeeded:
+- **Windows build** (`main` @ `d487216`): [run `46856155568`](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46856155568) (`completed` / `success`).
+- **Release** (`v0.2.0`): [run `46856223202`](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46856223202) (`completed` / `success`), published [Floating Pomodoro v0.2.0](https://github.com/ninjastorm24/floating-focus-timer/releases/tag/v0.2.0) at `2026-12-02T10:00:26Z` with verified assets:
+  - `Floating-Pomodoro-win32-x64-0.2.0.zip` (`158,509,642` bytes) — SHA-256 `e41b342a94d2255ac058b65af554df01b2d2385d0c7aad3962bddabb682fe5d1`
+  - `Floating-Pomodoro-0.2.0-Setup.exe` (`155,334,656` bytes) — SHA-256 `e2041e00701b288bd472a599bf206d4758dafa2e80cf3b6750a6d71f03b1dc8b`
+
+All v2 **Dev** tasks (`TASK-013`–`TASK-016`) and automated packaged **Test** tasks (`TASK-017`–`TASK-019`) are **Done**. `TASK-020` remains **In Progress** strictly for the manual/hardware/signing-policy items (disposable-desktop Setup install/uninstall, SmartScreen/signing decision `Q-03`, live sleep/clock readings, mixed-DPI unplug, clean offline Windows run, and cold-start check).
