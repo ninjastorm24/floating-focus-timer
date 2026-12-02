@@ -237,3 +237,7 @@ Updated public usage, contribution and issue guidance, dashboard API documentati
 ## v0.4.0 release preflight
 
 Typecheck and all 28 unit tests passed. All three packaged Windows suites passed against `out/v0.4.0-preflight/`. The journey selected a date through the calendar, opened Add with Ctrl+N, set a five-session estimate with a preset and stepper, submitted with Ctrl+Enter and verified the persisted task. TASK-020 retains its manual installer and hardware checks.
+
+## Published v0.4.0
+
+[v0.4.0](https://github.com/ninjastorm24/floating-focus-timer/releases/tag/v0.4.0) is the latest release, tagged at `fa793cc`. The [release workflow](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46874458329) and [Windows build](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46874457705) passed. Both published SHA-256 sidecars match the GitHub asset digests.

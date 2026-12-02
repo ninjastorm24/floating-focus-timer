@@ -2,11 +2,13 @@
 
 ## Current state · 2026-12-02
 
+[v0.4.0](https://github.com/ninjastorm24/floating-focus-timer/releases/tag/v0.4.0) is the latest release, tagged at `fa793cc`. The [release workflow](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46874458329) and [Windows build](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46874457705) passed. Both published SHA-256 sidecars match the GitHub asset digests.
+
 [Floating Pomodoro v0.3.0](https://github.com/ninjastorm24/floating-focus-timer/releases/tag/v0.3.0) is published from `0bfb07d`. The [release workflow](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46866550559) and [Windows CI](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46866550352) both passed. The release includes Setup, the portable ZIP and their SHA-256 sidecars.
 
 The released build uses the new [logo and app icons](../../assets/) in the title bar, sidebar, window and Windows packaging. The portable taskbar button was visually verified with the packaged executable in `out/windows-branded/`. At the next disposable-desktop install check, confirm the Start menu shortcut and pinned taskbar icon after relaunch.
 
-**Modern sidebar dashboard UI refresh implemented and verified locally (`DEC-027`, dashboard shipped in v0.3.0, calendar and dialog updates prepared for v0.4.0):**
+**Modern sidebar dashboard UI refresh implemented and verified locally (`DEC-027`, dashboard shipped in v0.3.0, calendar and dialog updates shipped in v0.4.0):**
 - Added SQLite-backed `planner:get-dashboard` metrics (Focus Time, Completed Tasks, Current Streak, Pomodoros, yesterday deltas, and embedded `Weekly Insight` chart), slim lavender sidebar navigation, custom lavender date-picker popover and redesigned keyboard-first Add/Edit/Move task modals (stepper, quick-pick presets, live duration projection, focus trap, `Ctrl+N`), inline task checkboxes, integrated Windows `titleBarOverlay` lavender title bar, `100dvh` viewport-fit layout (zero outer scroll at default and maximized sizes), arrow-free custom translucent lavender scrollbars, custom 2-column duration popover, elevated timer card, refreshed History view, and polished dark compact pill.
 - Verified with `npm.cmd run typecheck`, `npm.cmd test` (**28/28** passed), multi-viewport visual & containment checks (`1440×860`, `1160×760`, `1080×670`, `1000×660`, `720×520`), and all three packaged Windows smoke suites (`v2-storage.smoke.cjs`, `v2-cycle.smoke.cjs`, `v2-journey.smoke.cjs`) against `out/ui-refresh-v12/`.
 
