@@ -2,13 +2,15 @@
 
 ## Current state · 2026-12-02
 
-[v0.4.0](https://github.com/ninjastorm24/floating-focus-timer/releases/tag/v0.4.0) is the latest release, tagged at `fa793cc`. The [release workflow](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46874458329) and [Windows build](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46874457705) passed. Both published SHA-256 sidecars match the GitHub asset digests.
+[v0.4.1](https://github.com/ninjastorm24/floating-focus-timer/releases/tag/v0.4.1) is the latest release, tagged at `76d9c38`. The [release workflow](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46880280774), [Windows build](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46880279984), and [Plan sync check](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46880280005) all passed. Both published SHA-256 sidecars match the GitHub asset digests.
+
+[v0.4.0](https://github.com/ninjastorm24/floating-focus-timer/releases/tag/v0.4.0) was tagged at `fa793cc`. The [release workflow](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46874458329) and [Windows build](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46874457705) passed. Both published SHA-256 sidecars match the GitHub asset digests.
 
 [Floating Pomodoro v0.3.0](https://github.com/ninjastorm24/floating-focus-timer/releases/tag/v0.3.0) is published from `0bfb07d`. The [release workflow](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46866550559) and [Windows CI](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46866550352) both passed. The release includes Setup, the portable ZIP and their SHA-256 sidecars.
 
 The released build uses the new [logo and app icons](../../assets/) in the title bar, sidebar, window and Windows packaging. The portable taskbar button was visually verified with the packaged executable in `out/windows-branded/`. At the next disposable-desktop install check, confirm the Start menu shortcut and pinned taskbar icon after relaunch.
 
-**Task deletion, icon polish, compact pill fix, and automated plan-sync workflow prepared for v0.4.1 (`DEC-032`, `DEC-033`, `DEC-034`):**
+**Task deletion, icon polish, compact pill fix, and automated plan-sync workflow shipped in v0.4.1 (`DEC-032`, `DEC-033`, `DEC-034`):**
 - Added confirmed task deletion (`#delete-task` right-aligned trash icon action + icons across task/timer/modal buttons + `Delete` key on focused task rows + `#task-dialog` delete mode) wired through Full-window-only `planner:delete-task` IPC and `window.planner.deleteTask`, SQLite schema v2 (`focus_sessions.task_title` with in-place v1→v2 migration) so deleted tasks retain their History focus minutes and titles separately from standalone focus, `TimerSession.detachTask` so deleting an active task continues the countdown as standalone focus, and fixed compact floating pill CSS cascade/sizing (`<= 260 × 68` guarded in `v2-cycle.smoke.cjs`).
 - Added automated plan-sync workflow (`scripts/check-plan-sync.mjs`, `.agents/hooks.json` `Stop` hook, `.agents/skills/sync-plan/SKILL.md`, `.github/workflows/plan-sync.yml`, and `npm run check:plan-sync`), excluded from `app.asar` in `forge.config.js`.
 - Verified with `npm.cmd run typecheck`, `npm.cmd test` (**34/34** passed), ASAR audit (`79` files, clean exclusions), and all three packaged Windows smoke suites (`v2-storage.smoke.cjs`, `v2-cycle.smoke.cjs`, `v2-journey.smoke.cjs`) against `out/v0.4.1-preflight/`.
@@ -23,7 +25,7 @@ The released build uses the new [logo and app icons](../../assets/) in the title
 - `Floating-Pomodoro-0.2.0-Setup.exe` — SHA-256 `e2041e00701b288bd472a599bf206d4758dafa2e80cf3b6750a6d71f03b1dc8b`
 
 ### Track summary
-- **Dev track (`6 / 6` Done):** `TASK-013` (`310e2d5`), `TASK-014` (`2a62dc0`), `TASK-015` (`918c247`), `TASK-016` (`50c4932`), `TASK-021` (local working tree), `TASK-022` (local working tree)
+- **Dev track (`6 / 6` Done):** `TASK-013` (`310e2d5`), `TASK-014` (`2a62dc0`), `TASK-015` (`918c247`), `TASK-016` (`50c4932`), `TASK-021` (`76d9c38`), `TASK-022` (`76d9c38`)
 - **Test track (`3 / 4` Done, `1` In Progress):**
   - `TASK-017` (`132dfc8`), `TASK-018` (`cc961cf`), `TASK-019` (`a22e2e5`) — **Done**
   - `TASK-020` — **In Progress** (all automated checks + CI release complete; only manual/hardware/signing items remain)

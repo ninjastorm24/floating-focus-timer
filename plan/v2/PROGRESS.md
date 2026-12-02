@@ -266,3 +266,9 @@ Completed **TASK-021 · Task deletion** (`Dev`, `DEC-032`) and **TASK-022 · Aut
 ## v0.4.1 release preflight · 2026-12-02
 
 Bumped package version to `0.4.1` ([package.json](../../package.json), [package-lock.json](../../package-lock.json), `DEC-034`) and updated release notes in [.github/workflows/release.yml](../../.github/workflows/release.yml). Typecheck and all 34 unit tests passed. Packaged `out/v0.4.1-preflight/` passed ASAR audit (`79` files, clean exclusions) and all three packaged Windows smoke suites (`v2-storage.smoke.cjs`, `v2-cycle.smoke.cjs` with `<= 260 × 68` compact bounds guard, and `v2-journey.smoke.cjs` including task deletion and active-run detachment). `TASK-020` retains its manual installer and hardware checks.
+
+## Published v0.4.1
+
+[v0.4.1](https://github.com/ninjastorm24/floating-focus-timer/releases/tag/v0.4.1) is the latest release, tagged at `76d9c38`. The [release workflow](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46880280774), [Windows build](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46880279984), and [Plan sync check](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46880280005) all passed. Both published SHA-256 sidecars match the GitHub asset digests:
+- `Floating-Pomodoro-0.4.1-Setup.exe` (`155,490,816` bytes) — SHA-256 `03d846b76ea4c52d732bfa16df5620fb87d34e8c4a1330308226ff62ea2230b8`
+- `Floating-Pomodoro-win32-x64-0.4.1.zip` (`158,555,435` bytes) — SHA-256 `aea1ed8283ace843688436bc7e46281e8ef234eb239d630f397508f64eed455d`
