@@ -276,3 +276,10 @@ Bumped package version to `0.4.1` ([package.json](../../package.json), [package-
 ## Automated 4-release retention policy · 2026-12-02
 
 Updated [.github/workflows/release.yml](../../.github/workflows/release.yml) (`DEC-035`) with a `prune` job (runs automatically after `publish` and on manual `workflow_dispatch`, default `keep: 4`) to retain only the latest 4 published GitHub Releases while preserving Git tags, and capped temporary release-staging artifact retention at 7 days. Verified with `npm.cmd run check:plan-sync -- --strict` and `git diff --check`.
+
+## Windows installed-app icon & Squirrel metadata fix · 2026-12-02
+
+Diagnosed why the installed Windows app still displayed Electron's default atom icon after upgrading to v0.4.1 (`DEC-036`):
+- `@electron-forge/maker-squirrel` lacked `iconUrl`, causing Squirrel to download Electron's default `electron.ico` into `%LocalAppData%\FloatingPomodoro\app.ico` (and `Uninstall\FloatingPomodoro\DisplayIcon`), while missing `win32metadata` placed Start Menu shortcuts under `GitHub, Inc.`.
+- Explorer's `iconcache_32.db` also held the pre-v0.3.0 Electron icon cached for the stable Squirrel stub launcher path (`%LocalAppData%\FloatingPomodoro\Floating Pomodoro.exe`).
+- Fixed [forge.config.js](../../forge.config.js) with `iconUrl` (verified HTTP 200, `34,375` bytes) and `win32metadata`, and updated [src/main/windows.ts](../../src/main/windows.ts) to point `appIconPath` at the versioned `process.execPath` while preserving the stable stub `relaunchCommand`. Verified with `npm.cmd run typecheck`, `npm.cmd test`, and `npm.cmd run check:plan-sync -- --strict`.

@@ -18,7 +18,7 @@ function windowsTaskbarDetails() {
   return {
     appId: installed ? 'com.squirrel.FloatingPomodoro.FloatingPomodoro'
       : app.isPackaged ? 'FloatingPomodoro.Portable' : 'FloatingPomodoro.Development',
-    appIconPath: app.isPackaged ? executable : join(app.getAppPath(), 'assets/icons/app.ico'),
+    appIconPath: app.isPackaged ? process.execPath : join(app.getAppPath(), 'assets/icons/app.ico'),
     appIconIndex: 0,
     relaunchCommand: app.isPackaged ? `"${executable}"` : `"${executable}" "${app.getAppPath()}"`,
     relaunchDisplayName: 'Floating Pomodoro',

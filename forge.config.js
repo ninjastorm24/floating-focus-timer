@@ -6,6 +6,11 @@ module.exports = {
   packagerConfig: {
     asar: true,
     icon: windowsIcon,
+    win32metadata: {
+      CompanyName: 'Floating Pomodoro',
+      ProductName: 'Floating Pomodoro',
+      FileDescription: 'Floating Pomodoro',
+    },
     ignore: [
       /^\/\.agents(?:\/|$)/,
       /^\/\.github(?:\/|$)/,
@@ -31,6 +36,7 @@ module.exports = {
         name: 'FloatingPomodoro',
         authors: 'Floating Pomodoro contributors',
         noMsi: true,
+        iconUrl: 'https://raw.githubusercontent.com/ninjastorm24/floating-focus-timer/main/assets/icons/app.ico',
         setupIcon: windowsIcon,
       },
     },

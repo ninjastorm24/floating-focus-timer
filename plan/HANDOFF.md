@@ -7,4 +7,4 @@ The v2 handoff includes the verified portable taskbar icon and its next installe
 
 Record updates in the affected version.
 
-The v0.4.1 release adds confirmed task deletion (`TASK-021`), consistent action icons, a fixed compact floating timer pill, and the automated plan-sync workflow (`TASK-022`). See the [v2 handoff](v2/HANDOFF.md) for current verification and remaining installer/hardware qualification.
+The v0.4.2 release fixes installed Windows branding (Squirrel `iconUrl`, Start Menu folder metadata, and versioned taskbar icon path) on top of v0.4.1's task deletion (`TASK-021`), compact floating pill fix, and plan-sync workflow (`TASK-022`). See the [v2 handoff](v2/HANDOFF.md) for current verification and remaining installer/hardware qualification.

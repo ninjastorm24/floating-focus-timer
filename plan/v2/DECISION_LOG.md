@@ -55,3 +55,7 @@ Ship confirmed task deletion (SQLite schema v2 migration with preserved History 
 ## DEC-035 · Keep latest 4 GitHub Releases automatically · 2026-12-02
 
 GitHub imposes no cap on total release count or bandwidth, and offers no built-in repository setting to limit the number of published releases. Per owner preference, configure `.github/workflows/release.yml` with a `prune` job that automatically retains only the 4 most recent published (non-draft) GitHub Releases after every release—and supports manual `workflow_dispatch` runs—deleting older GitHub Release entries and their binary assets while preserving Git tags in repository history. Set temporary staging artifact retention to 7 days.
+
+## DEC-036 · Windows Squirrel `iconUrl`, PE metadata, and versioned taskbar icon path · 2026-12-02
+
+Set `iconUrl` in `@electron-forge/maker-squirrel` ([forge.config.js](../../forge.config.js)) to the repository's `assets/icons/app.ico` so Squirrel no longer downloads Electron's default atom icon into `%LocalAppData%\FloatingPomodoro\app.ico` (Settings → Apps). Add `win32metadata` (`CompanyName` / `ProductName` / `FileDescription: 'Floating Pomodoro'`) so Squirrel places Start Menu shortcuts under `Floating Pomodoro` rather than Electron's default `GitHub, Inc.`. In [src/main/windows.ts](../../src/main/windows.ts), keep `relaunchCommand` on the stable Squirrel stub launcher while pointing `appIconPath` to the versioned `process.execPath` so Windows Explorer's icon cache refreshes cleanly across app upgrades.
