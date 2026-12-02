@@ -134,3 +134,25 @@ Completed **TASK-018 · Planner & cycle integration tests** (`Test`):
 - `npm.cmd run typecheck` and `npm.cmd test`: exit 0, 27/27 unit tests passed.
 
 **Track status:** Dev 4/4 done (`TASK-013`–`TASK-016` Done) · Test 2/4 done (`TASK-017`, `TASK-018` Done; `TASK-019`, `TASK-020` Not Started).
+
+## TASK-019 History & v2 acceptance journey · 2026-12-02
+
+Committed and pushed `TASK-018` as `cc961cf`.
+
+Completed **TASK-019 · History & v2 acceptance journey** (`Test`):
+- Added repeatable packaged Windows acceptance and regression suite [tests/v2-journey.smoke.cjs](../../tests/v2-journey.smoke.cjs) and ran it against `out/v2-package/Floating Pomodoro-win32-x64/Floating Pomodoro.exe` (`app.asar` SHA-256 `4F65643B39158209425F5EA1E76009D8271F1F91CE64FB823B02864A809B88B6`).
+
+**Verified evidence:**
+- `node tests/v2-journey.smoke.cjs "out/v2-package/Floating Pomodoro-win32-x64/Floating Pomodoro.exe"`: exit 0 (`PASS`).
+  - **Full v2 acceptance journey (executed on both a fresh profile and a simulated v1 profile)**:
+    - Created a 5-Pomodoro task on Monday, completed two 25-min sessions (`50 min`), reset a partial 3rd run (zero credit), moved the task to Wednesday, completed three 25-min sessions (`75 min`, including the 4th-run long break) via controlled local wall dates.
+    - Verified task read `5 of 5 Pomodoros completed`, toggled Finished → Unfinished → Finished, verified Monday retained `50 min`, empty Tuesday showed `0 min` / empty state, Wednesday showed `75 min` (`1h 15m`), previous week showed `0 min`, and returning restored `5 Pomodoros · 2h 5m`.
+    - Replayed a completion write with the same `runId` against the persisted SQLite DB and confirmed total stayed at `5`.
+    - Relaunched the packaged app and verified Wednesday task (`5 of 5`, `Finished`), next cycle position (`Focus · 2 of 4`), Monday (`50 min`) and Wednesday (`75 min`) in History, zero HTTP/HTTPS requests, and clean exit (`0`).
+  - **v1 timer, windowing, lifecycle & accessibility regressions**:
+    - Verified keyboard Float menu (`Enter`, `ArrowDown`, `Escape`), invalid anchor rejection, hidden-renderer `start()` rejection, compact `reset()` and `planner:*` rejection.
+    - Verified all 6 screen anchors within 1 DIP and restored normal bounds on Expand.
+    - Verified impossible-fit recovery + retry, maximized bounds preservation, separate editor retaining focus while topmost compact timer expired into Short break, paused timer surviving 4000s + double `powerMonitor` resume, 100 expand/float cycles with stable window count (`2`) and listener counts, forced-colors focus outline, narrow layout (`320 × 480`) without horizontal overflow, and clean exit (`0`) directly from compact view.
+- `npm.cmd run typecheck` and `npm.cmd test`: exit 0, 27/27 unit tests passed.
+
+**Track status:** Dev 4/4 done (`TASK-013`–`TASK-016` Done) · Test 3/4 done (`TASK-017`–`TASK-019` Done; `TASK-020` Not Started).
