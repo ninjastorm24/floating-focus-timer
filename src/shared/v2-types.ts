@@ -78,3 +78,11 @@ export interface WeeklyHistorySummary {
   readonly days: readonly WeekDayBar[];
   readonly selectedDay: DayHistorySummary;
 }
+
+export interface PlannerApi {
+  listTasksByDate(plannedDate: string): Promise<TaskRecord[]>;
+  createTask(input: CreateTaskInput): Promise<TaskRecord>;
+  updateTask(input: UpdateTaskInput): Promise<TaskRecord>;
+  moveTask(id: string, plannedDate: string): Promise<TaskRecord>;
+  setTaskCompleted(id: string, completed: boolean): Promise<TaskRecord>;
+}

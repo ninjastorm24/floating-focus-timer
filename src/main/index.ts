@@ -38,7 +38,7 @@ async function openShell(): Promise<void> {
     const refreshTimer = () => { timerSession.dispatch('refresh'); };
     const windows: TimerWindows = new TimerWindows(refreshTimer, () => ipc.publishPresentation());
     const window = windows.full;
-    const ipc = registerTimerIpc(windows, timerSession);
+    const ipc = registerTimerIpc(windows, timerSession, store);
     powerMonitor.on('resume', windows.onRestore);
 
     window.on('closed', () => {

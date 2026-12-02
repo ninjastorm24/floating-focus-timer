@@ -1,7 +1,9 @@
 import { ipcMain, type IpcMainInvokeEvent } from 'electron';
 import type { TimerCommand, TimerSnapshot } from '../core/timer';
 import { isAnchor } from '../core/placement';
+import { PlannerService } from './planner';
 import type { TimerSession } from './session';
+import type { FocusStore } from './storage';
 import { compactUrl, fullUrl, TimerWindows } from './windows';
 import type { Presentation } from '../shared/timer-api';
 
@@ -10,7 +12,16 @@ const commands: ReadonlyArray<readonly [string, TimerCommand]> = [
   ['timer:resume', 'resume'], ['timer:reset', 'reset'],
 ];
 
-export function registerTimerIpc(windows: TimerWindows, timer: TimerSession) {
+const plannerChannels = [
+  'planner:list-tasks',
+  'planner:create-task',
+  'planner:update-task',
+  'planner:move-task',
+  'planner:set-completed',
+] as const;
+
+export function registerTimerIpc(windows: TimerWindows, timer: TimerSession, store: FocusStore) {
+  const planner = new PlannerService(store);
   let revision = 0;
   function publishState(snapshot: TimerSnapshot) {
     return { ...snapshot, revision, presentation: windows.presentation, selectedAnchor: windows.selectedAnchor,
@@ -33,6 +44,11 @@ export function registerTimerIpc(windows: TimerWindows, timer: TimerSession) {
       throw new Error('Invalid timer sender');
     }
     return mode;
+  }
+  function authorizeFull(event: IpcMainInvokeEvent): void {
+    if (authorize(event) !== 'Full') {
+      throw new Error('Invalid planner sender');
+    }
   }
   const unsubscribe = timer.onSnapshot(broadcast);
   for (const [channel, command] of commands) {
@@ -57,11 +73,39 @@ export function registerTimerIpc(windows: TimerWindows, timer: TimerSession) {
     if (result.ok) broadcast(timer.dispatch('refresh'));
     return result;
   });
+
+  ipcMain.handle('planner:list-tasks', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 1) throw new Error('Invalid planner request');
+    return planner.listTasksByDate(args[0]);
+  });
+  ipcMain.handle('planner:create-task', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 1) throw new Error('Invalid planner request');
+    return planner.createTask(args[0]);
+  });
+  ipcMain.handle('planner:update-task', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 1) throw new Error('Invalid planner request');
+    return planner.updateTask(args[0]);
+  });
+  ipcMain.handle('planner:move-task', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 2) throw new Error('Invalid planner request');
+    return planner.moveTask(args[0], args[1]);
+  });
+  ipcMain.handle('planner:set-completed', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 2) throw new Error('Invalid planner request');
+    return planner.setTaskCompleted(args[0], args[1]);
+  });
+
   function dispose() {
     unsubscribe();
     for (const [channel] of commands) ipcMain.removeHandler(channel);
     ipcMain.removeHandler('timer:float');
     ipcMain.removeHandler('timer:expand');
+    for (const channel of plannerChannels) ipcMain.removeHandler(channel);
   }
   return { dispose, publishPresentation: () => broadcast(timer.dispatch('refresh')) };
 }

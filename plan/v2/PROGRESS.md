@@ -41,3 +41,21 @@ Completed **TASK-013 · Local storage** (`Dev`):
 - Packaged Windows x64 sanity check: packaged via `@electron/packager` using `forge.config.js` rules into `out/task013-package/` (local `out/Floating Pomodoro-win32-x64/resources/app.asar` was held locked by another Windows process), verified `app.asar` contains `dist/src/main/storage.js` and excludes `brinstorm/`, launched `Floating Pomodoro.exe` with an isolated `--user-data-dir`, and confirmed `floating-pomodoro.sqlite` initialized with `user_version = 1`, tables `['cycle_state', 'focus_sessions', 'tasks']`, and `next_cycle_position = 1`.
 
 **Track status:** Dev 1/4 done (`TASK-013` Done; `TASK-014`–`TASK-016` Not Started) · Test 0/4 done (`TASK-017`–`TASK-020` Not Started).
+
+## TASK-014 daily planner · 2026-12-02
+
+Committed and pushed `TASK-013` as `310e2d5`.
+
+Completed **TASK-014 · Daily planner** (`Dev`):
+- Added `PlannerApi` in [src/shared/v2-types.ts](../../src/shared/v2-types.ts) and implemented strict runtime IPC payload validation in `PlannerService` ([src/main/planner.ts](../../src/main/planner.ts)).
+- Registered Full-window-only planner IPC handlers (`planner:list-tasks`, `planner:create-task`, `planner:update-task`, `planner:move-task`, `planner:set-completed`) with disposal in [src/main/ipc.ts](../../src/main/ipc.ts), wired `FocusStore` in [src/main/index.ts](../../src/main/index.ts), and exposed `window.planner` in [src/preload/index.ts](../../src/preload/index.ts).
+- Built the Daily tasks workspace (day picker, prev/next/today controls, task list, selected task details with progress bar, Add/Edit/Move `<dialog>`, and reversible Finished/Unfinished toggle) in [src/renderer/index.html](../../src/renderer/index.html), [src/renderer/timer.css](../../src/renderer/timer.css), and [src/renderer/index.ts](../../src/renderer/index.ts), sized the full window in [src/main/windows.ts](../../src/main/windows.ts), and kept compact mode isolated with all planner chrome hidden.
+- Added planner unit tests in [tests/planner.test.ts](../../tests/planner.test.ts).
+
+**Verified evidence:**
+- `npm.cmd run typecheck`: exit 0.
+- `npm.cmd test`: exit 0, 22/22 unit tests passed (including 3 new planner test suites covering day navigation, unfinished tasks staying put across restarts, create/edit, reversible status, manual move retaining historical day totals, and malformed IPC payload rejection).
+- Renderer bundle check: `dist/src/renderer/index.js` contains zero CommonJS `require`/`exports` calls.
+- Live Electron UI check (isolated temp profile): verified add task, toggle Finished, edit title/estimate, move to `2026-12-15` (source day empty), Float to compact mode (`182 × 59`, planner hidden, zero X/Y overflow), and Expand back to full view.
+
+**Track status:** Dev 2/4 done (`TASK-013`, `TASK-014` Done; `TASK-015`, `TASK-016` Not Started) · Test 0/4 done (`TASK-017`–`TASK-020` Not Started).

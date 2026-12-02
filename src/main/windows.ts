@@ -10,8 +10,10 @@ type FullWindowState = { bounds: Bounds; maximized: boolean };
 
 function createWindow(compact: boolean): BrowserWindow {
   const window = new BrowserWindow({
-    width: compact ? 240 : 460,
-    height: compact ? 64 : 300,
+    width: compact ? 240 : 880,
+    height: compact ? 64 : 620,
+    minWidth: compact ? undefined : 360,
+    minHeight: compact ? undefined : 300,
     title: 'Floating Pomodoro',
     backgroundColor: compact ? '#26243a' : '#f6f5fb',
     frame: !compact,

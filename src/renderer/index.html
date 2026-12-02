@@ -9,34 +9,110 @@
 </head>
 <body>
   <main class="shell">
-    <section class="timer" aria-labelledby="phase">
-      <div id="session-view" hidden>
-        <div class="readout">
-          <header class="readout-header">
-            <h1 id="phase"></h1>
-            <span id="duration"></span>
-          </header>
-          <p id="remaining" class="time" role="timer" aria-label="Time remaining"></p>
-          <progress id="reserve" aria-hidden="true" value="1" max="1"></progress>
-        </div>
-        <div class="controls">
-          <button id="primary" class="primary" type="button">Start</button>
-          <button id="expand" hidden type="button" aria-label="Expand timer" title="Expand timer"></button>
-          <button id="reset" type="button">Reset</button>
-          <button id="float" type="button" aria-haspopup="menu" aria-expanded="false" popovertarget="positions">Float</button>
-        </div>
+    <header class="topbar full-only" id="planner-header" hidden>
+      <div class="brand">
+        <span class="brand-title">Daily focus</span>
       </div>
-      <div id="positions" popover role="menu" aria-label="Float position">
-        <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="top-left"><span aria-hidden="true"></span>Top left</button>
-        <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="top-middle"><span aria-hidden="true"></span>Top middle</button>
-        <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="top-right"><span aria-hidden="true"></span>Top right</button>
-        <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="bottom-left"><span aria-hidden="true"></span>Bottom left</button>
-        <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="bottom-middle"><span aria-hidden="true"></span>Bottom middle</button>
-        <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="bottom-right"><span aria-hidden="true"></span>Bottom right</button>
+      <nav class="day-nav" aria-label="Select day">
+        <button id="prev-day" class="icon-btn" type="button" aria-label="Previous day" title="Previous day">&larr;</button>
+        <input id="planner-day" type="date" aria-label="Selected day">
+        <button id="next-day" class="icon-btn" type="button" aria-label="Next day" title="Next day">&rarr;</button>
+        <button id="today-day" class="ghost-btn" type="button">Today</button>
+      </nav>
+    </header>
+
+    <div class="workspace">
+      <section id="planner-list-card" class="card planner-list-card full-only" aria-labelledby="planner-heading" hidden>
+        <header class="card-header">
+          <div>
+            <h2 id="planner-heading">Daily tasks</h2>
+            <p id="planner-day-label" class="card-subtitle"></p>
+          </div>
+          <button id="add-task" class="subtle-primary" type="button">+ Add task</button>
+        </header>
+        <div id="task-list" class="task-list" role="list"></div>
+      </section>
+
+      <div class="focus-column">
+        <section id="task-detail-card" class="card task-detail-card full-only" aria-labelledby="detail-heading" hidden>
+          <div id="detail-empty" class="detail-empty">
+            <h2 id="detail-heading">Task details</h2>
+            <p class="muted">Select or add a task for this day, or run standalone focus below.</p>
+          </div>
+          <div id="detail-content" hidden>
+            <div class="detail-meta">
+              <span id="detail-status" class="status-pill"></span>
+              <span id="detail-day" class="detail-day"></span>
+            </div>
+            <h2 id="detail-title" class="detail-title"></h2>
+            <p id="detail-progress" class="detail-progress"></p>
+            <progress id="detail-bar" class="detail-bar" aria-hidden="true" value="0" max="1"></progress>
+            <div class="detail-actions">
+              <button id="toggle-task-status" class="ghost-btn" type="button"></button>
+              <button id="edit-task" class="ghost-btn" type="button">Edit task</button>
+              <button id="move-task" class="ghost-btn" type="button">Move to day&hellip;</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="timer" aria-labelledby="phase">
+          <div id="session-view" hidden>
+            <div class="readout">
+              <header class="readout-header">
+                <h1 id="phase"></h1>
+                <span id="duration"></span>
+              </header>
+              <p id="remaining" class="time" role="timer" aria-label="Time remaining"></p>
+              <progress id="reserve" aria-hidden="true" value="1" max="1"></progress>
+            </div>
+            <div class="controls">
+              <button id="primary" class="primary" type="button">Start</button>
+              <button id="expand" hidden type="button" aria-label="Expand timer" title="Expand timer"></button>
+              <button id="reset" type="button">Reset</button>
+              <button id="float" type="button" aria-haspopup="menu" aria-expanded="false" popovertarget="positions">Float</button>
+            </div>
+          </div>
+          <div id="positions" popover role="menu" aria-label="Float position">
+            <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="top-left"><span aria-hidden="true"></span>Top left</button>
+            <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="top-middle"><span aria-hidden="true"></span>Top middle</button>
+            <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="top-right"><span aria-hidden="true"></span>Top right</button>
+            <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="bottom-left"><span aria-hidden="true"></span>Bottom left</button>
+            <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="bottom-middle"><span aria-hidden="true"></span>Bottom middle</button>
+            <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="bottom-right"><span aria-hidden="true"></span>Bottom right</button>
+          </div>
+          <p id="status" class="visually-hidden" role="status" aria-atomic="true"></p>
+          <p id="timer-error" class="error" role="alert" hidden></p>
+        </section>
       </div>
-      <p id="status" class="visually-hidden" role="status" aria-atomic="true"></p>
-      <p id="timer-error" class="error" role="alert" hidden></p>
-    </section>
+    </div>
+
+    <div class="planner-feedback full-only" id="planner-feedback" hidden>
+      <p id="planner-status" class="planner-status" role="status" aria-live="polite"></p>
+      <p id="planner-error" class="error" role="alert" hidden></p>
+    </div>
   </main>
+
+  <dialog id="task-dialog" class="task-dialog full-only" aria-labelledby="dialog-heading">
+    <form id="task-form" method="dialog" novalidate>
+      <h3 id="dialog-heading"></h3>
+      <label id="field-title" class="dialog-field">
+        <span>Task name</span>
+        <input id="input-title" type="text" maxlength="100" autocomplete="off">
+      </label>
+      <label id="field-estimate" class="dialog-field">
+        <span>Estimated Pomodoros</span>
+        <input id="input-estimate" type="number" min="1" max="999" step="1">
+      </label>
+      <label id="field-date" class="dialog-field">
+        <span>Move to day</span>
+        <input id="input-date" type="date">
+      </label>
+      <p id="dialog-error" class="error dialog-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button id="dialog-cancel" class="ghost-btn" type="button">Cancel</button>
+        <button id="dialog-save" class="action-primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>
