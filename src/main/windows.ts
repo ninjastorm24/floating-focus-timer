@@ -64,6 +64,12 @@ export class TimerWindows {
     this.requestLayout();
   };
 
+  syncCompactSize(): void {
+    if (this.presentation === 'Compact') {
+      this.requestLayout();
+    }
+  }
+
   private readonly requestLayout = () => {
     this.layoutPending = true;
     if (!this.switching && !this.full.isDestroyed()) void this.recoverLayout();

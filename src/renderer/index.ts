@@ -1,5 +1,6 @@
 type ViewSnapshot = import('../shared/timer-api').PublishedTimerSnapshot;
 type TimerBridge = import('../shared/timer-api').TimerApi;
+type FocusDuration = import('../core/focus').FocusDurationMinutes;
 type PlannerBridge = import('../shared/v2-types').PlannerApi;
 type PlannerTask = import('../shared/v2-types').TaskRecord;
 
@@ -40,65 +41,210 @@ function formatReadableDay(dateText: string): string {
   return parsed.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-function mountTimerView(timer: TimerBridge): Promise<void> {
+interface TimerController {
+  ready: Promise<void>;
+  setSelectedTask(task: PlannerTask | null, resetStandalone?: boolean): void;
+  startForTask(task: PlannerTask): Promise<void>;
+  onFocusCompleted(listener: (runId: string) => void): void;
+  onPhaseChange(listener: (isReady: boolean) => void): void;
+}
+
+function mountTimerView(timer: TimerBridge): TimerController {
   const view = document.querySelector<HTMLElement>('#session-view')!;
   const phaseLabel = document.querySelector<HTMLElement>('#phase')!;
   const remaining = document.querySelector<HTMLElement>('#remaining')!;
   const duration = document.querySelector<HTMLElement>('#duration')!;
   const reserve = document.querySelector<HTMLProgressElement>('#reserve')!;
   const primary = document.querySelector<HTMLButtonElement>('#primary')!;
+  const skipBreak = document.querySelector<HTMLButtonElement>('#skip-break')!;
   const reset = document.querySelector<HTMLButtonElement>('#reset')!;
   const status = document.querySelector<HTMLElement>('#status')!;
   const error = document.querySelector<HTMLElement>('#timer-error')!;
+
+  const targetLabel = document.querySelector<HTMLElement>('#focus-target-label')!;
+  const focusModeToggle = document.querySelector<HTMLButtonElement>('#focus-mode-toggle')!;
+  const durationSelect = document.querySelector<HTMLSelectElement>('#focus-duration')!;
+  const cycleStrip = document.querySelector<HTMLElement>('#cycle-strip')!;
 
   const floatButton = document.querySelector<HTMLButtonElement>('#float')!;
   const expand = document.querySelector<HTMLButtonElement>('#expand')!;
   const menu = document.querySelector<HTMLElement>('#positions')!;
   const choices = Array.from(menu.querySelectorAll<HTMLButtonElement>('button'));
-  floatButton.hidden = reset.hidden = compactMode;
+  floatButton.hidden = compactMode;
   expand.hidden = !compactMode;
   const mode = compactMode ? 'Compact' : 'Full';
 
-  const phases = {
-    Ready: { label: 'Focus', action: 'start', button: 'Start', message: 'Timer reset.' },
-    Running: { label: 'Focus', action: 'pause', button: 'Pause', message: 'Timer running.' },
-    Paused: { label: 'Paused', action: 'resume', button: 'Resume', message: 'Timer paused.' },
-    Complete: { label: 'Complete', action: 'start', button: 'Start', message: 'Focus session complete.' },
-  } as const;
   let current: ViewSnapshot | undefined;
   let pending = false;
+  let selectedTaskRef: PlannerTask | null = null;
+  let useStandalone = false;
+  const completionListeners: Array<(runId: string) => void> = [];
+  const phaseListeners: Array<(isReady: boolean) => void> = [];
+
+  function primaryActionFor(snapshot: ViewSnapshot): { action: 'start' | 'pause' | 'resume'; button: string } {
+    if (snapshot.phase === 'Ready') return { action: 'start', button: 'Start' };
+    if (snapshot.phase === 'Running') return { action: 'pause', button: 'Pause' };
+    return { action: 'resume', button: 'Resume' };
+  }
+
+  function formatPhaseLabel(snapshot: ViewSnapshot): string {
+    const slotText = compactMode ? `${snapshot.cyclePosition}/4` : `${snapshot.cyclePosition} of 4`;
+    if (snapshot.kind === 'ShortBreak') {
+      if (snapshot.phase === 'Paused') return compactMode ? `Paused · ${slotText}` : `Break paused · ${slotText}`;
+      return compactMode ? `Break · ${slotText}` : `Short break · ${slotText}`;
+    }
+    if (snapshot.kind === 'LongBreak') {
+      if (snapshot.phase === 'Paused') return compactMode ? `Paused · ${slotText}` : `Break paused · ${slotText}`;
+      return `Long break · ${slotText}`;
+    }
+    if (snapshot.phase === 'Paused') return `Paused · ${slotText}`;
+    return `Focus · ${slotText}`;
+  }
+
+  function formatDurationLabel(snapshot: ViewSnapshot): string {
+    const mins = Math.round(snapshot.configuredSeconds / 60);
+    if (snapshot.kind === 'ShortBreak') return `${mins} min short break`;
+    if (snapshot.kind === 'LongBreak') return `${mins} min long break`;
+    return `${mins} min focus`;
+  }
+
+  function announcementFor(prev: ViewSnapshot, next: ViewSnapshot): string | null {
+    if (prev.kind === 'Focus' && next.kind === 'ShortBreak') {
+      return 'Focus session complete. Short break started.';
+    }
+    if (prev.kind === 'Focus' && next.kind === 'LongBreak') {
+      return 'Focus session complete. Long break started.';
+    }
+    if (prev.kind !== 'Focus' && next.phase === 'Ready') {
+      return 'Break ended. Ready for next focus session.';
+    }
+    if (prev.phase !== next.phase) {
+      if (next.phase === 'Running') return 'Timer running.';
+      if (next.phase === 'Paused') return 'Timer paused.';
+      return 'Timer reset.';
+    }
+    return null;
+  }
+
+  function renderFocusTarget(snapshot: ViewSnapshot): void {
+    if (compactMode) return;
+    if (snapshot.kind !== 'Focus') {
+      targetLabel.textContent = snapshot.kind === 'LongBreak' ? 'Long break in progress' : 'Short break in progress';
+      focusModeToggle.hidden = true;
+      return;
+    }
+    if (snapshot.phase !== 'Ready') {
+      targetLabel.textContent = snapshot.activeTask
+        ? `Focusing on: ${snapshot.activeTask.title}`
+        : 'Standalone focus';
+      focusModeToggle.hidden = true;
+      return;
+    }
+
+    const candidate = selectedTaskRef;
+    if (candidate && !useStandalone) {
+      targetLabel.textContent = `Ready for task: ${candidate.title}`;
+      focusModeToggle.textContent = 'Use standalone';
+      focusModeToggle.hidden = false;
+    } else {
+      targetLabel.textContent = 'Standalone focus';
+      if (candidate) {
+        focusModeToggle.textContent = 'Focus on selected task';
+        focusModeToggle.hidden = false;
+      } else {
+        focusModeToggle.hidden = true;
+      }
+    }
+  }
+
+  function renderCycleStrip(snapshot: ViewSnapshot): void {
+    if (compactMode) return;
+    cycleStrip.replaceChildren();
+    const isBreak = snapshot.kind !== 'Focus';
+    for (let slot = 1; slot <= 4; slot++) {
+      const step = document.createElement('div');
+      const isCurrent = slot === snapshot.cyclePosition;
+      const isPast = slot < snapshot.cyclePosition;
+      step.className = `cycle-step${isPast ? ' is-past' : ''}${isCurrent ? (isBreak ? ' is-break' : ' is-current') : ''}`;
+      const title = document.createElement('strong');
+      title.textContent = `Focus ${slot}`;
+      const breakMinutes = (snapshot.focusMinutes / 5) * (slot === 4 ? 3 : 1);
+      const caption = document.createElement('span');
+      caption.textContent = `${breakMinutes}m ${slot === 4 ? 'long break' : 'break'}`;
+      step.append(title, caption);
+      cycleStrip.append(step);
+    }
+  }
 
   function render(snapshot: ViewSnapshot): void {
     if (current && snapshot.revision <= current.revision) return;
 
-    const phase = phases[snapshot.phase];
-    if (snapshot.phase !== current?.phase) {
-      view.dataset.phase = snapshot.phase;
-      phaseLabel.textContent = phase.label;
-      primary.textContent = compactMode ? '' : phase.button;
-      if (compactMode) {
-        primary.setAttribute('aria-label', phase.button + ' timer');
-        primary.title = phase.button + ' timer';
-      }
-      if (current && snapshot.presentation === mode && !document.hidden) status.textContent = phase.message;
+    const prev = current;
+    const isBreak = snapshot.kind !== 'Focus';
+    const primaryMeta = primaryActionFor(snapshot);
+
+    view.dataset.phase = snapshot.phase;
+    view.dataset.kind = snapshot.kind;
+    phaseLabel.textContent = formatPhaseLabel(snapshot);
+
+    primary.textContent = compactMode ? '' : primaryMeta.button;
+    if (compactMode) {
+      primary.setAttribute('aria-label', `${primaryMeta.button} timer`);
+      primary.title = `${primaryMeta.button} timer`;
     }
-    if (snapshot.displayText !== current?.displayText) {
-      remaining.textContent = snapshot.displayText;
-      reserve.value = snapshot.remainingMs / (snapshot.configuredSeconds * 1000);
+
+    skipBreak.hidden = !isBreak;
+    skipBreak.textContent = compactMode ? '' : 'Skip break';
+    if (compactMode) {
+      skipBreak.setAttribute('aria-label', 'Skip break');
+      skipBreak.title = 'Skip break';
     }
-    if (snapshot.configuredSeconds !== current?.configuredSeconds) duration.textContent = snapshot.configuredSeconds / 60 + ' min session';
-    if (current?.selectedAnchor !== snapshot.selectedAnchor) {
+    reset.hidden = compactMode || isBreak;
+
+    if (!compactMode) {
+      durationSelect.value = String(snapshot.focusMinutes);
+      durationSelect.disabled = snapshot.phase !== 'Ready';
+      renderFocusTarget(snapshot);
+      renderCycleStrip(snapshot);
+    }
+
+    if (prev && snapshot.presentation === mode && !document.hidden) {
+      const msg = announcementFor(prev, snapshot);
+      if (msg) status.textContent = msg;
+    }
+
+    remaining.textContent = snapshot.displayText;
+    reserve.value = snapshot.configuredSeconds > 0
+      ? snapshot.remainingMs / (snapshot.configuredSeconds * 1000)
+      : 0;
+    duration.textContent = formatDurationLabel(snapshot);
+
+    if (prev?.selectedAnchor !== snapshot.selectedAnchor) {
       for (const choice of choices) {
         choice.setAttribute('aria-checked', String(choice.dataset.anchor === snapshot.selectedAnchor));
       }
     }
-    if (!compactMode && snapshot.placementFailed && !current?.placementFailed) {
+    if (!compactMode && snapshot.placementFailed && !prev?.placementFailed) {
       reportError('The floating timer no longer fits this display. Choose Float to try again.');
     }
-    if (current && current.presentation !== snapshot.presentation && snapshot.presentation === mode) {
+    if (prev && prev.presentation !== snapshot.presentation && snapshot.presentation === mode) {
       (compactMode ? primary : floatButton).focus();
     }
+
     current = snapshot;
+
+    if (!prev || (prev.phase === 'Ready') !== (snapshot.phase === 'Ready')) {
+      const isReady = snapshot.phase === 'Ready';
+      for (const listener of phaseListeners) {
+        listener(isReady);
+      }
+    }
+
+    if (snapshot.lastCompletedRunId && snapshot.lastCompletedRunId !== prev?.lastCompletedRunId) {
+      for (const listener of completionListeners) {
+        listener(snapshot.lastCompletedRunId);
+      }
+    }
   }
 
   function reportError(message: string, compactMessage = 'Try again'): void {
@@ -107,12 +253,12 @@ function mountTimerView(timer: TimerBridge): Promise<void> {
     error.hidden = false;
   }
 
-  async function run(action: 'start' | 'pause' | 'resume' | 'reset'): Promise<void> {
+  async function runAction(exec: () => Promise<ViewSnapshot>): Promise<void> {
     if (pending) return;
     pending = true;
     error.hidden = true;
     try {
-      render(await timer[action]());
+      render(await exec());
     } catch {
       reportError('The timer could not complete that action. Try again.');
     } finally {
@@ -121,9 +267,35 @@ function mountTimerView(timer: TimerBridge): Promise<void> {
   }
 
   primary.addEventListener('click', () => {
-    if (current) void run(phases[current.phase].action);
+    if (!current) return;
+    const action = primaryActionFor(current).action;
+    if (action === 'start') {
+      const taskId = !compactMode && !useStandalone && selectedTaskRef
+        ? selectedTaskRef.id
+        : null;
+      void runAction(() => timer.start(taskId));
+    } else {
+      void runAction(() => timer[action]());
+    }
   });
-  reset.addEventListener('click', () => { void run('reset'); });
+
+  reset.addEventListener('click', () => {
+    void runAction(() => timer.reset());
+  });
+
+  skipBreak.addEventListener('click', () => {
+    void runAction(() => timer.skipBreak());
+  });
+
+  durationSelect.addEventListener('change', () => {
+    const minutes = Number(durationSelect.value) as FocusDuration;
+    void runAction(() => timer.setDuration(minutes));
+  });
+
+  focusModeToggle.addEventListener('click', () => {
+    useStandalone = !useStandalone;
+    if (current) renderFocusTarget(current);
+  });
 
   menu.addEventListener('toggle', () => {
     const opened = menu.matches(':popover-open');
@@ -163,14 +335,38 @@ function mountTimerView(timer: TimerBridge): Promise<void> {
 
   const unsubscribe = timer.onSnapshot(render);
   window.addEventListener('pagehide', unsubscribe, { once: true });
-  return timer.getSnapshot().then((snapshot) => {
+  const ready = timer.getSnapshot().then((snapshot) => {
     render(snapshot);
     view.hidden = false;
     primary.focus();
   }).catch(() => { reportError('Could not load the timer. Reopen the window to try again.'); });
+
+  return {
+    ready,
+    setSelectedTask(task, resetStandalone = false) {
+      selectedTaskRef = task;
+      if (resetStandalone) useStandalone = false;
+      if (current) renderFocusTarget(current);
+    },
+    async startForTask(task) {
+      selectedTaskRef = task;
+      useStandalone = false;
+      if (current) renderFocusTarget(current);
+      if (current && current.phase === 'Ready') {
+        await runAction(() => timer.start(task.id));
+      }
+    },
+    onFocusCompleted(listener) {
+      completionListeners.push(listener);
+    },
+    onPhaseChange(listener) {
+      phaseListeners.push(listener);
+      if (current) listener(current.phase === 'Ready');
+    },
+  };
 }
 
-function mountPlannerView(planner: PlannerBridge): Promise<void> {
+function mountPlannerView(planner: PlannerBridge, timerController: TimerController): Promise<void> {
   const header = document.querySelector<HTMLElement>('#planner-header')!;
   const listCard = document.querySelector<HTMLElement>('#planner-list-card')!;
   const detailCard = document.querySelector<HTMLElement>('#task-detail-card')!;
@@ -191,6 +387,7 @@ function mountPlannerView(planner: PlannerBridge): Promise<void> {
   const detailTitle = document.querySelector<HTMLElement>('#detail-title')!;
   const detailProgress = document.querySelector<HTMLElement>('#detail-progress')!;
   const detailBar = document.querySelector<HTMLProgressElement>('#detail-bar')!;
+  const focusSelectedButton = document.querySelector<HTMLButtonElement>('#focus-selected-task')!;
   const toggleStatusButton = document.querySelector<HTMLButtonElement>('#toggle-task-status')!;
   const editButton = document.querySelector<HTMLButtonElement>('#edit-task')!;
   const moveButton = document.querySelector<HTMLButtonElement>('#move-task')!;
@@ -234,7 +431,7 @@ function mountPlannerView(planner: PlannerBridge): Promise<void> {
     plannerStatus.textContent = message;
   }
 
-  function renderPlanner(): void {
+  function renderPlanner(resetStandalone = false): void {
     dayInput.value = selectedDay;
     dayLabel.textContent = formatReadableDay(selectedDay);
 
@@ -264,13 +461,15 @@ function mountPlannerView(planner: PlannerBridge): Promise<void> {
         button.addEventListener('click', () => {
           selectedTaskId = task.id;
           clearPlannerError();
-          renderPlanner();
+          renderPlanner(true);
         });
         taskList.append(button);
       }
     }
 
-    const active = selectedTask();
+    const active = selectedTask() ?? null;
+    timerController.setSelectedTask(active, resetStandalone);
+
     if (!active) {
       detailEmpty.hidden = false;
       detailContent.hidden = true;
@@ -289,7 +488,7 @@ function mountPlannerView(planner: PlannerBridge): Promise<void> {
     toggleStatusButton.textContent = active.completed ? 'Mark unfinished' : 'Mark finished';
   }
 
-  async function loadDay(date: string, preferredTaskId: string | null = null): Promise<void> {
+  async function loadDay(date: string, preferredTaskId: string | null = null, keepStandalone = false): Promise<void> {
     if (!date) return;
     const sequence = ++loadSequence;
     clearPlannerError();
@@ -305,7 +504,7 @@ function mountPlannerView(planner: PlannerBridge): Promise<void> {
       } else {
         selectedTaskId = tasks[0]?.id ?? null;
       }
-      renderPlanner();
+      renderPlanner(!keepStandalone);
     } catch {
       if (sequence === loadSequence) {
         showPlannerError('Could not load tasks for that day. Try again.');
@@ -352,6 +551,11 @@ function mountPlannerView(planner: PlannerBridge): Promise<void> {
   moveButton.addEventListener('click', () => openDialog('move'));
   dialogCancel.addEventListener('click', () => dialog.close());
 
+  focusSelectedButton.addEventListener('click', () => {
+    const active = selectedTask();
+    if (active) void timerController.startForTask(active);
+  });
+
   toggleStatusButton.addEventListener('click', async () => {
     const active = selectedTask();
     if (!active) return;
@@ -359,7 +563,7 @@ function mountPlannerView(planner: PlannerBridge): Promise<void> {
     try {
       const updated = await planner.setTaskCompleted(active.id, !active.completed);
       tasks = tasks.map((task) => (task.id === updated.id ? updated : task));
-      renderPlanner();
+      renderPlanner(false);
       announce(updated.completed ? `Marked "${updated.title}" finished.` : `Marked "${updated.title}" unfinished.`);
     } catch {
       showPlannerError('Could not update task status. Try again.');
@@ -422,13 +626,20 @@ function mountPlannerView(planner: PlannerBridge): Promise<void> {
         });
         dialog.close();
         tasks = tasks.map((task) => (task.id === updated.id ? updated : task));
-        renderPlanner();
+        renderPlanner(false);
         announce(`Updated "${updated.title}".`);
       }
     } catch {
       dialogError.textContent = 'Could not save task changes. Check your input and try again.';
       dialogError.hidden = false;
     }
+  });
+
+  timerController.onFocusCompleted(() => {
+    void loadDay(selectedDay, selectedTaskId, true);
+  });
+  timerController.onPhaseChange((isReady) => {
+    focusSelectedButton.disabled = !isReady;
   });
 
   header.hidden = false;
@@ -438,7 +649,8 @@ function mountPlannerView(planner: PlannerBridge): Promise<void> {
   return loadDay(selectedDay);
 }
 
-const timerViewReady = mountTimerView(window.timer);
+const timerController = mountTimerView(window.timer);
+const timerViewReady = timerController.ready;
 if (!compactMode && window.planner) {
-  void mountPlannerView(window.planner);
+  void mountPlannerView(window.planner, timerController);
 }

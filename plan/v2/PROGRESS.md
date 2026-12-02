@@ -59,3 +59,22 @@ Completed **TASK-014 · Daily planner** (`Dev`):
 - Live Electron UI check (isolated temp profile): verified add task, toggle Finished, edit title/estimate, move to `2026-12-15` (source day empty), Float to compact mode (`182 × 59`, planner hidden, zero X/Y overflow), and Expand back to full view.
 
 **Track status:** Dev 2/4 done (`TASK-013`, `TASK-014` Done; `TASK-015`, `TASK-016` Not Started) · Test 0/4 done (`TASK-017`–`TASK-020` Not Started).
+
+## TASK-015 task timer and break cycle · 2026-12-02
+
+Committed and pushed `TASK-014` as `2a62dc0`.
+
+Completed **TASK-015 · Task timer** (`Dev`):
+- Upgraded [src/core/timer.ts](../../src/core/timer.ts) to support 10 focus duration presets (`5`–`50` min, default `25`, locked while running), task-linked and standalone runs, unique `runId` per focus run, live active-task title syncing, automatic transitions from Focus into Short break (`1/5`) or Long break (`3/5` on run 4), pause/resume/skip-break controls, and return to Ready for manual start after break expiry or skip.
+- Wired [src/main/session.ts](../../src/main/session.ts) and [src/main/index.ts](../../src/main/index.ts) to load `nextCyclePosition` from `FocusStore` on startup and persist each focus completion + next cycle position atomically via `store.recordCompletedFocusRun`.
+- Extended [src/shared/timer-api.ts](../../src/shared/timer-api.ts), [src/main/ipc.ts](../../src/main/ipc.ts), [src/preload/index.ts](../../src/preload/index.ts), and [src/main/windows.ts](../../src/main/windows.ts) with `setDuration`, validated task-bound or standalone `start`, `skipBreak`, live task-title sync on rename, and compact window auto-resizing across Focus/Break transitions.
+- Updated [src/renderer/index.html](../../src/renderer/index.html), [src/renderer/timer.css](../../src/renderer/timer.css), and [src/renderer/index.ts](../../src/renderer/index.ts) with the duration selector, 4-session cycle preview strip, task vs standalone focus target toggle, `Start focus` action on selected tasks, break styling and `Skip break` in both full and compact views, and live planner refresh on focus completion.
+- Updated and expanded unit tests in [tests/timer.test.ts](../../tests/timer.test.ts) and [tests/session.test.ts](../../tests/session.test.ts).
+
+**Verified evidence:**
+- `npm.cmd run typecheck`: exit 0.
+- `npm.cmd test`: exit 0, 25/25 unit tests passed (covering all 10 presets, duration locking, mixed-duration 4-session breaks `1/2/5/30`, fractional-ms pause/resume in focus and break, partial-focus reset with zero credit, break skip/expiry, task title sync, atomic SQLite persistence across tasks and standalone focus, and relaunch during a live break restoring Ready at the stored next cycle position).
+- Renderer script check: `dist/src/renderer/index.js` contains zero CommonJS `require`/`exports` calls.
+- Live Electron UI check (isolated temp profile): verified `25:00` default and `50:00` preset updating cycle preview (`15m long break` → `30m long break`), starting a task-bound run locks duration and survives selecting another task, compact mode displays `Focus · 1/4` (`201 × 59`, zero overflow), Expand restores full view, Reset unlocks duration, and standalone toggle starts standalone focus.
+
+**Track status:** Dev 3/4 done (`TASK-013`, `TASK-014`, `TASK-015` Done; `TASK-016` Not Started) · Test 0/4 done (`TASK-017`–`TASK-020` Not Started).

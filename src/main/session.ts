@@ -1,6 +1,14 @@
 import { EventEmitter } from 'node:events';
-import { FocusTimer, type TimerCommand, type TimerSnapshot } from '../core/timer';
+import { formatLocalDate, type CyclePosition, type FocusDurationMinutes } from '../core/focus';
+import {
+  FocusTimer,
+  type CompletedFocusEvent,
+  type TimerCommand,
+  type TimerCommandOptions,
+  type TimerSnapshot,
+} from '../core/timer';
 import { elapsedMs } from './clock';
+import type { FocusStore } from './storage';
 
 type ScheduleRefresh = (refresh: () => void) => () => void;
 
@@ -9,11 +17,36 @@ function scheduleRefresh(refresh: () => void): () => void {
   return () => clearInterval(handle);
 }
 
+export interface TimerSessionOptions {
+  readonly store?: FocusStore;
+  readonly initialCyclePosition?: CyclePosition;
+  readonly wallNow?: () => number;
+  readonly generateRunId?: () => string;
+}
+
+function snapshotsDiffer(a: TimerSnapshot | undefined, b: TimerSnapshot): boolean {
+  if (!a) return true;
+  return (
+    a.phase !== b.phase ||
+    a.kind !== b.kind ||
+    a.focusMinutes !== b.focusMinutes ||
+    a.configuredSeconds !== b.configuredSeconds ||
+    a.displayText !== b.displayText ||
+    a.cyclePosition !== b.cyclePosition ||
+    a.nextCyclePosition !== b.nextCyclePosition ||
+    a.activeTask?.id !== b.activeTask?.id ||
+    a.activeTask?.title !== b.activeTask?.title ||
+    a.lastCompletedRunId !== b.lastCompletedRunId
+  );
+}
+
 export class TimerSession {
-  private readonly timer = new FocusTimer();
+  private readonly timer: FocusTimer;
+  private readonly store?: FocusStore;
+  private readonly wallNow: () => number;
   private readonly events = new EventEmitter<{
     snapshot: [TimerSnapshot];
-    complete: [];
+    complete: [CompletedFocusEvent];
   }>();
   private cancelRefresh?: () => void;
   private lastPublished?: TimerSnapshot;
@@ -22,23 +55,52 @@ export class TimerSession {
   constructor(
     private readonly now: () => number = elapsedMs,
     private readonly schedule: ScheduleRefresh = scheduleRefresh,
-  ) {}
+    options: TimerSessionOptions = {},
+  ) {
+    this.store = options.store;
+    this.wallNow = options.wallNow ?? (() => Date.now());
+    const initialCyclePosition = options.initialCyclePosition ?? options.store?.getCycleState().nextCyclePosition ?? 1;
+    this.timer = new FocusTimer({
+      initialCyclePosition,
+      generateRunId: options.generateRunId,
+    });
+  }
 
-  dispatch(command: TimerCommand): TimerSnapshot {
-    if (this.disposed) {
-      throw new Error('Timer session has been disposed');
+  setDuration(minutes: FocusDurationMinutes): TimerSnapshot {
+    this.assertNotDisposed();
+    const snapshot = this.timer.setDuration(minutes, this.now());
+    this.publishIfChanged(snapshot);
+    return snapshot;
+  }
+
+  syncTaskTitle(taskId: string, title: string): void {
+    if (this.disposed) return;
+    const updated = this.timer.syncTaskTitle(taskId, title, this.now());
+    if (updated) {
+      this.publishIfChanged(updated);
+    }
+  }
+
+  dispatch(command: TimerCommand, options?: TimerCommandOptions): TimerSnapshot {
+    this.assertNotDisposed();
+
+    const { snapshot, completedFocus } = this.timer.advance(command, this.now(), options);
+    if (completedFocus && this.store) {
+      const completedAt = this.wallNow();
+      this.store.recordCompletedFocusRun({
+        runId: completedFocus.runId,
+        taskId: completedFocus.taskId,
+        completedAt,
+        completionDay: formatLocalDate(new Date(completedAt)),
+        durationMinutes: completedFocus.durationMinutes,
+      });
     }
 
-    const { snapshot, completed } = this.timer.advance(command, this.now());
     this.syncRefresh(snapshot.phase === 'Running');
+    this.publishIfChanged(snapshot);
 
-    if (snapshot.phase !== this.lastPublished?.phase ||
-        snapshot.displayText !== this.lastPublished.displayText) {
-      this.lastPublished = snapshot;
-      this.events.emit('snapshot', snapshot);
-    }
-    if (completed) {
-      this.events.emit('complete');
+    if (completedFocus) {
+      this.events.emit('complete', completedFocus);
     }
     return snapshot;
   }
@@ -48,7 +110,7 @@ export class TimerSession {
     return () => { this.events.off('snapshot', listener); };
   }
 
-  onComplete(listener: () => void): () => void {
+  onComplete(listener: (event: CompletedFocusEvent) => void): () => void {
     this.events.on('complete', listener);
     return () => { this.events.off('complete', listener); };
   }
@@ -57,6 +119,19 @@ export class TimerSession {
     this.disposed = true;
     this.syncRefresh(false);
     this.events.removeAllListeners();
+  }
+
+  private assertNotDisposed(): void {
+    if (this.disposed) {
+      throw new Error('Timer session has been disposed');
+    }
+  }
+
+  private publishIfChanged(snapshot: TimerSnapshot): void {
+    if (snapshotsDiffer(this.lastPublished, snapshot)) {
+      this.lastPublished = snapshot;
+      this.events.emit('snapshot', snapshot);
+    }
   }
 
   private syncRefresh(running: boolean): void {

@@ -4,10 +4,15 @@ import type { PlannerApi } from '../shared/v2-types';
 
 const timer: TimerApi = {
   getSnapshot: () => ipcRenderer.invoke('timer:get-snapshot'),
-  start: () => ipcRenderer.invoke('timer:start'),
+  setDuration: (minutes) => ipcRenderer.invoke('timer:set-duration', minutes),
+  start: (taskId) =>
+    taskId === undefined
+      ? ipcRenderer.invoke('timer:start')
+      : ipcRenderer.invoke('timer:start', taskId),
   pause: () => ipcRenderer.invoke('timer:pause'),
   resume: () => ipcRenderer.invoke('timer:resume'),
   reset: () => ipcRenderer.invoke('timer:reset'),
+  skipBreak: () => ipcRenderer.invoke('timer:skip-break'),
   float: (anchor) => ipcRenderer.invoke('timer:float', anchor),
   expand: () => ipcRenderer.invoke('timer:expand'),
   onSnapshot(callback) {

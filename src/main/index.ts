@@ -34,7 +34,7 @@ async function openShell(): Promise<void> {
 
   const store = new FocusStore(join(app.getPath('userData'), DATABASE_FILENAME));
   try {
-    const timerSession = new TimerSession();
+    const timerSession = new TimerSession(undefined, undefined, { store });
     const refreshTimer = () => { timerSession.dispatch('refresh'); };
     const windows: TimerWindows = new TimerWindows(refreshTimer, () => ipc.publishPresentation());
     const window = windows.full;

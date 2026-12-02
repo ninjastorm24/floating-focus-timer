@@ -1,15 +1,19 @@
 import { ipcMain, type IpcMainInvokeEvent } from 'electron';
-import type { TimerCommand, TimerSnapshot } from '../core/timer';
+import { isValidFocusDurationMinutes } from '../core/focus';
 import { isAnchor } from '../core/placement';
+import type { TimerCommand, TimerSnapshot } from '../core/timer';
 import { PlannerService } from './planner';
 import type { TimerSession } from './session';
 import type { FocusStore } from './storage';
 import { compactUrl, fullUrl, TimerWindows } from './windows';
 import type { Presentation } from '../shared/timer-api';
 
-const commands: ReadonlyArray<readonly [string, TimerCommand]> = [
-  ['timer:get-snapshot', 'refresh'], ['timer:start', 'start'], ['timer:pause', 'pause'],
-  ['timer:resume', 'resume'], ['timer:reset', 'reset'],
+const simpleCommands: ReadonlyArray<readonly [string, TimerCommand]> = [
+  ['timer:get-snapshot', 'refresh'],
+  ['timer:pause', 'pause'],
+  ['timer:resume', 'resume'],
+  ['timer:reset', 'reset'],
+  ['timer:skip-break', 'skip-break'],
 ];
 
 const plannerChannels = [
@@ -23,10 +27,19 @@ const plannerChannels = [
 export function registerTimerIpc(windows: TimerWindows, timer: TimerSession, store: FocusStore) {
   const planner = new PlannerService(store);
   let revision = 0;
+  let lastCompactKind: TimerSnapshot['kind'] | undefined;
+  let lastCompactPhase: TimerSnapshot['phase'] | undefined;
+
   function publishState(snapshot: TimerSnapshot) {
-    return { ...snapshot, revision, presentation: windows.presentation, selectedAnchor: windows.selectedAnchor,
-      placementFailed: windows.placementFailed };
+    return {
+      ...snapshot,
+      revision,
+      presentation: windows.presentation,
+      selectedAnchor: windows.selectedAnchor,
+      placementFailed: windows.placementFailed,
+    };
   }
+
   function broadcast(snapshot: TimerSnapshot) {
     revision++;
     for (const window of [windows.full, windows.compact]) {
@@ -34,6 +47,17 @@ export function registerTimerIpc(windows: TimerWindows, timer: TimerSession, sto
       const contents = window.webContents;
       const url = window === windows.full ? fullUrl : compactUrl;
       if (contents.mainFrame.url === url) contents.send('timer:snapshot', publishState(snapshot));
+    }
+    if (
+      windows.presentation === 'Compact' &&
+      (snapshot.kind !== lastCompactKind || snapshot.phase !== lastCompactPhase)
+    ) {
+      lastCompactKind = snapshot.kind;
+      lastCompactPhase = snapshot.phase;
+      setTimeout(() => windows.syncCompactSize(), 20);
+    } else if (windows.presentation === 'Compact') {
+      lastCompactKind = snapshot.kind;
+      lastCompactPhase = snapshot.phase;
     }
   }
 
@@ -45,20 +69,62 @@ export function registerTimerIpc(windows: TimerWindows, timer: TimerSession, sto
     }
     return mode;
   }
+
   function authorizeFull(event: IpcMainInvokeEvent): void {
     if (authorize(event) !== 'Full') {
       throw new Error('Invalid planner sender');
     }
   }
+
   const unsubscribe = timer.onSnapshot(broadcast);
-  for (const [channel, command] of commands) {
+  for (const [channel, command] of simpleCommands) {
     ipcMain.handle(channel, (event, ...args: unknown[]) => {
       const mode = authorize(event);
-      if (args.length || (command !== 'refresh' && (windows.switching || mode !== windows.presentation ||
-          (mode === 'Compact' && command === 'reset')))) throw new Error('Invalid timer request');
+      if (
+        args.length ||
+        (command !== 'refresh' &&
+          (windows.switching ||
+            mode !== windows.presentation ||
+            (mode === 'Compact' && command === 'reset')))
+      ) {
+        throw new Error('Invalid timer request');
+      }
       return publishState(timer.dispatch(command));
     });
   }
+
+  ipcMain.handle('timer:start', (event, ...args: unknown[]) => {
+    const mode = authorize(event);
+    if (windows.switching || mode !== windows.presentation || args.length > 1) {
+      throw new Error('Invalid timer request');
+    }
+    if (args.length === 0 || args[0] === null || args[0] === undefined) {
+      return publishState(timer.dispatch('start', { task: null }));
+    }
+    if (mode !== 'Full' || typeof args[0] !== 'string' || args[0].trim().length === 0) {
+      throw new Error('Invalid timer task');
+    }
+    const task = store.getTask(args[0]);
+    if (!task) {
+      throw new Error('Task not found');
+    }
+    return publishState(timer.dispatch('start', { task: { id: task.id, title: task.title } }));
+  });
+
+  ipcMain.handle('timer:set-duration', (event, ...args: unknown[]) => {
+    const mode = authorize(event);
+    if (
+      mode !== 'Full' ||
+      windows.switching ||
+      windows.presentation !== 'Full' ||
+      args.length !== 1 ||
+      !isValidFocusDurationMinutes(args[0])
+    ) {
+      throw new Error('Invalid focus duration');
+    }
+    return publishState(timer.setDuration(args[0]));
+  });
+
   ipcMain.handle('timer:float', async (event, ...args: unknown[]) => {
     if (authorize(event) !== 'Full' || args.length !== 1 || !isAnchor(args[0])) {
       return { ok: false, code: 'INVALID_INPUT' };
@@ -67,6 +133,7 @@ export function registerTimerIpc(windows: TimerWindows, timer: TimerSession, sto
     if (result.ok) broadcast(timer.dispatch('refresh'));
     return result;
   });
+
   ipcMain.handle('timer:expand', async (event, ...args: unknown[]) => {
     if (authorize(event) !== 'Compact' || args.length) return { ok: false, code: 'INVALID_INPUT' };
     const result = await windows.expand();
@@ -79,21 +146,27 @@ export function registerTimerIpc(windows: TimerWindows, timer: TimerSession, sto
     if (args.length !== 1) throw new Error('Invalid planner request');
     return planner.listTasksByDate(args[0]);
   });
+
   ipcMain.handle('planner:create-task', (event, ...args: unknown[]) => {
     authorizeFull(event);
     if (args.length !== 1) throw new Error('Invalid planner request');
     return planner.createTask(args[0]);
   });
+
   ipcMain.handle('planner:update-task', (event, ...args: unknown[]) => {
     authorizeFull(event);
     if (args.length !== 1) throw new Error('Invalid planner request');
-    return planner.updateTask(args[0]);
+    const updated = planner.updateTask(args[0]);
+    timer.syncTaskTitle(updated.id, updated.title);
+    return updated;
   });
+
   ipcMain.handle('planner:move-task', (event, ...args: unknown[]) => {
     authorizeFull(event);
     if (args.length !== 2) throw new Error('Invalid planner request');
     return planner.moveTask(args[0], args[1]);
   });
+
   ipcMain.handle('planner:set-completed', (event, ...args: unknown[]) => {
     authorizeFull(event);
     if (args.length !== 2) throw new Error('Invalid planner request');
@@ -102,7 +175,9 @@ export function registerTimerIpc(windows: TimerWindows, timer: TimerSession, sto
 
   function dispose() {
     unsubscribe();
-    for (const [channel] of commands) ipcMain.removeHandler(channel);
+    for (const [channel] of simpleCommands) ipcMain.removeHandler(channel);
+    ipcMain.removeHandler('timer:start');
+    ipcMain.removeHandler('timer:set-duration');
     ipcMain.removeHandler('timer:float');
     ipcMain.removeHandler('timer:expand');
     for (const channel of plannerChannels) ipcMain.removeHandler(channel);

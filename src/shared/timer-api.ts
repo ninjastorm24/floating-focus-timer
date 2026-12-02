@@ -1,3 +1,4 @@
+import type { FocusDurationMinutes } from '../core/focus';
 import type { Anchor } from '../core/placement';
 import type { TimerSnapshot } from '../core/timer';
 
@@ -13,10 +14,12 @@ export interface PublishedTimerSnapshot extends TimerSnapshot {
 
 export interface TimerApi {
   getSnapshot(): Promise<PublishedTimerSnapshot>;
-  start(): Promise<PublishedTimerSnapshot>;
+  setDuration(minutes: FocusDurationMinutes): Promise<PublishedTimerSnapshot>;
+  start(taskId?: string | null): Promise<PublishedTimerSnapshot>;
   pause(): Promise<PublishedTimerSnapshot>;
   resume(): Promise<PublishedTimerSnapshot>;
   reset(): Promise<PublishedTimerSnapshot>;
+  skipBreak(): Promise<PublishedTimerSnapshot>;
   float(anchor: Anchor): Promise<PlacementResult>;
   expand(): Promise<PlacementResult>;
   onSnapshot(listener: (snapshot: PublishedTimerSnapshot) => void): () => void;

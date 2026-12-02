@@ -48,6 +48,7 @@
             <p id="detail-progress" class="detail-progress"></p>
             <progress id="detail-bar" class="detail-bar" aria-hidden="true" value="0" max="1"></progress>
             <div class="detail-actions">
+              <button id="focus-selected-task" class="subtle-primary" type="button">Start focus</button>
               <button id="toggle-task-status" class="ghost-btn" type="button"></button>
               <button id="edit-task" class="ghost-btn" type="button">Edit task</button>
               <button id="move-task" class="ghost-btn" type="button">Move to day&hellip;</button>
@@ -57,6 +58,31 @@
 
         <section class="timer" aria-labelledby="phase">
           <div id="session-view" hidden>
+            <div class="timer-setup full-only">
+              <div class="target-row">
+                <span id="focus-target-label" class="target-label">Standalone focus</span>
+                <button id="focus-mode-toggle" class="link-btn" type="button" hidden>Use standalone</button>
+              </div>
+              <div class="setup-row">
+                <label class="duration-picker" for="focus-duration">
+                  <span>Focus length</span>
+                  <select id="focus-duration" aria-label="Focus duration">
+                    <option value="5">5 min</option>
+                    <option value="10">10 min</option>
+                    <option value="15">15 min</option>
+                    <option value="20">20 min</option>
+                    <option value="25" selected>25 min</option>
+                    <option value="30">30 min</option>
+                    <option value="35">35 min</option>
+                    <option value="40">40 min</option>
+                    <option value="45">45 min</option>
+                    <option value="50">50 min</option>
+                  </select>
+                </label>
+              </div>
+              <div id="cycle-strip" class="cycle-strip" aria-label="Four-session cycle"></div>
+            </div>
+
             <div class="readout">
               <header class="readout-header">
                 <h1 id="phase"></h1>
@@ -67,6 +93,7 @@
             </div>
             <div class="controls">
               <button id="primary" class="primary" type="button">Start</button>
+              <button id="skip-break" hidden type="button">Skip break</button>
               <button id="expand" hidden type="button" aria-label="Expand timer" title="Expand timer"></button>
               <button id="reset" type="button">Reset</button>
               <button id="float" type="button" aria-haspopup="menu" aria-expanded="false" popovertarget="positions">Float</button>

@@ -4,9 +4,10 @@
 
 V2 tasks are split into **Dev** (`TASK-013`–`TASK-016`) and **Test** (`TASK-017`–`TASK-020`) tracks (DEC-024). Deferred v1 qualification items are folded into `TASK-020`.
 
-- **Dev track:** 2/4 done
+- **Dev track:** 3/4 done
   - **TASK-013 · Local storage:** Done (`310e2d5`)
-  - **TASK-014 · Daily planner:** Done (`src/main/planner.ts`, planner IPC/preload, full-window Daily tasks UI, `tests/planner.test.ts`; verified with 22/22 unit tests and live Electron UI + compact float/expand check)
+  - **TASK-014 · Daily planner:** Done (`2a62dc0`)
+  - **TASK-015 · Task timer:** Done (`src/core/timer.ts`, `src/main/session.ts`, `src/main/ipc.ts`, `src/preload/index.ts`, `src/renderer/*`, `tests/timer.test.ts`, `tests/session.test.ts`; verified with 25/25 unit tests and live Electron UI + compact check)
 - **Test track:** 0/4 done — `TASK-017` through `TASK-020` remain **Not Started**.
 
 ## Open issues / notes
@@ -16,9 +17,8 @@ V2 tasks are split into **Dev** (`TASK-013`–`TASK-016`) and **Test** (`TASK-01
 
 ## Next actionable task
 
-Start **TASK-015 · Task timer (`Dev`)**:
-- Extend the timer state machine (`src/core/timer.ts`), `TimerSession` (`src/main/session.ts`), and IPC/preload contract with:
-  - Focus duration selector (10 presets: 5–50 min in 5-min steps, default 25, locked while running).
-  - Shared 4-session focus / short-break (`1/5`) / long-break (`3/5` on run 4) cycle persisted atomically via `FocusStore.recordCompletedFocusRun` on focus expiry (keyed by unique `runId`), with Pause/Resume and Skip break returning to Ready.
-  - Task binding (focusing on a selected task or running standalone focus) reflected in both full and compact views, refreshing task counts on completion while leaving manual task status untouched (`FR-011`, `FR-014`, `FR-015`).
-- Add unit tests covering duration selection, task-linked & standalone runs, break transitions, skip/reset rules, and exactly-once completion credit.
+Start **TASK-016 · History (`Dev`)**:
+- Expose a Full-window-only history IPC query (`history:get-week`) via preload (`window.historyApi` or `window.planner.getWeeklyHistory(selectedDay)`) backed by `FocusStore.getWeeklyHistory(selectedDay)` with strict date validation.
+- Add view tabs (`Daily tasks` / `History`) in the full window so switching views preserves the active timer and cycle position.
+- Render the Monday–Sunday 7-day bar chart with week navigation (`←` / `→`, disabling future weeks), selectable day bars, daily total sessions + formatted focus minutes (excluding breaks), and per-task focus-minute breakdown (including zero-state empty days and standalone focus sessions).
+- Add unit tests covering History IPC validation, week boundaries, empty days, mixed durations, and retained historical credit after task moves (`FR-013`).
