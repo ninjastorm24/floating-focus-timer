@@ -51,3 +51,7 @@ Keep `plan/` synchronized with repository changes via a single zero-dependency a
 ## DEC-034 · Task deletion, icon polish, and compact pill release v0.4.1 · 2026-12-02
 
 Ship confirmed task deletion (SQLite schema v2 migration with preserved History titles and active-run detachment), consistent button iconography, the compact floating pill sizing fix, and the automated plan-sync workflow as patch release `0.4.1` (tag `v0.4.1`).
+
+## DEC-035 · Keep latest 4 GitHub Releases automatically · 2026-12-02
+
+GitHub imposes no cap on total release count or bandwidth, and offers no built-in repository setting to limit the number of published releases. Per owner preference, configure `.github/workflows/release.yml` with a `prune` job that automatically retains only the 4 most recent published (non-draft) GitHub Releases after every release—and supports manual `workflow_dispatch` runs—deleting older GitHub Release entries and their binary assets while preserving Git tags in repository history. Set temporary staging artifact retention to 7 days.

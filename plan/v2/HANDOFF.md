@@ -2,7 +2,7 @@
 
 ## Current state · 2026-12-02
 
-[v0.4.1](https://github.com/ninjastorm24/floating-focus-timer/releases/tag/v0.4.1) is the latest release, tagged at `76d9c38`. The [release workflow](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46880280774), [Windows build](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46880279984), and [Plan sync check](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46880280005) all passed. Both published SHA-256 sidecars match the GitHub asset digests.
+[v0.4.1](https://github.com/ninjastorm24/floating-focus-timer/releases/tag/v0.4.1) is the latest release, tagged at `76d9c38`. The [release workflow](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46880280774), [Windows build](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46880279984), and [Plan sync check](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46880280005) all passed. Both published SHA-256 sidecars match the GitHub asset digests. `.github/workflows/release.yml` now automatically retains only the latest 4 published GitHub Releases (`DEC-035`, with manual `workflow_dispatch` support).
 
 [v0.4.0](https://github.com/ninjastorm24/floating-focus-timer/releases/tag/v0.4.0) was tagged at `fa793cc`. The [release workflow](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46874458329) and [Windows build](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46874457705) passed. Both published SHA-256 sidecars match the GitHub asset digests.
 

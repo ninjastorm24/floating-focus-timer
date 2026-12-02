@@ -4,12 +4,20 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      keep:
+        description: 'Number of most recent published releases to keep'
+        required: false
+        default: '4'
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: github.event_name == 'push'
     runs-on: windows-2025
     timeout-minutes: 20
     permissions:
@@ -110,11 +118,13 @@ jobs:
         with:
           name: release-staging-${{ github.ref_name }}
           path: out/release-staging/
+          retention-days: 7
           if-no-files-found: error
           compression-level: 0
 
   publish:
     needs: build
+    if: github.event_name == 'push' && needs.build.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -143,3 +153,45 @@ jobs:
             --title "Floating Pomodoro $GITHUB_REF_NAME" \
             --notes-file release-staging/release-notes.md \
             --verify-tag
+
+  prune:
+    needs: [publish]
+    if: always() && (github.event_name == 'workflow_dispatch' || needs.publish.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Keep only the latest published releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_KEEP: ${{ inputs.keep }}
+        run: |
+          set -euo pipefail
+          KEEP="${INPUT_KEEP:-4}"
+          if ! [[ "$KEEP" =~ ^[1-9][0-9]*$ ]]; then
+            echo "Invalid keep count: $KEEP (must be a positive integer)" >&2
+            exit 1
+          fi
+          echo "Release retention policy: keeping latest $KEEP published releases (git tags preserved)."
+          mapfile -t OLD_TAGS < <(
+            gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+              | jq -rs --argjson keep "$KEEP" '
+                (add // [])
+                | map(select(.draft == false))
+                | sort_by(.published_at)
+                | reverse
+                | .[$keep:]
+                | .[].tag_name
+              '
+          )
+          if [ "${#OLD_TAGS[@]}" -eq 0 ]; then
+            echo "Nothing to prune."
+            exit 0
+          fi
+          for tag in "${OLD_TAGS[@]}"; do
+            [ -z "$tag" ] && continue
+            echo "Deleting old GitHub Release: $tag"
+            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes
+          done

@@ -49,7 +49,7 @@ The Windows build workflow runs for changes pushed to main, pull requests target
 
 ### GitHub Release workflow
 
-Pushing a version tag matching `package.json` (`v<version>`) triggers `.github/workflows/release.yml`. Its `build` job runs with read-only permissions on `windows-2025`, verifies the tag matches `package.json`, runs typecheck, unit tests and Forge make, stages space-free release asset names (`Floating-Pomodoro-win32-x64-<version>.zip`, `Floating-Pomodoro-<version>-Setup.exe`) with LF-terminated `.sha256` sidecars and generated release notes. Its `publish` job verifies those checksums with `sha256sum -c` and publishes the GitHub Release using `gh release create` with `contents: write`. [Release workflow](../../.github/workflows/release.yml)
+Pushing a version tag matching `package.json` (`v<version>`) triggers `.github/workflows/release.yml`. Its `build` job runs with read-only permissions on `windows-2025`, verifies the tag matches `package.json`, runs typecheck, unit tests and Forge make, stages space-free release asset names (`Floating-Pomodoro-win32-x64-<version>.zip`, `Floating-Pomodoro-<version>-Setup.exe`) with LF-terminated `.sha256` sidecars and generated release notes (staging artifact retention: 7 days). Its `publish` job verifies those checksums with `sha256sum -c` and publishes the GitHub Release using `gh release create` with `contents: write`. Its `prune` job automatically retains only the latest 4 published GitHub Releases (deleting older release entries and binaries while preserving git tags), and can also be triggered on demand via `workflow_dispatch`. [Release workflow](../../.github/workflows/release.yml)
 
 ### Installer verification
 
