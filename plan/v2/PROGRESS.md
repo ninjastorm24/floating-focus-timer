@@ -23,3 +23,21 @@ Added duration selection and automatic short and long breaks to the local planne
 ## Approved focus and break cycle
 
 Moved the reviewed mockup behavior into the v2 release requirements, delivery tasks, data contract, UI and acceptance cases. Verified every v2 PRD requirement maps to the roadmap and local v2 documentation links resolve. All implementation tasks remain planned. Application tests were not run for this documentation change.
+
+## Dev/Test track split and TASK-013 local storage · 2026-12-02
+
+Split v2 delivery into explicit `Dev` (`TASK-013`–`TASK-016`) and `Test` (`TASK-017`–`TASK-020`) tracks (DEC-024) so feature development and verification progress can be tracked independently, folding remaining v1 qualification into `TASK-020`.
+
+Completed **TASK-013 · Local storage** (`Dev`):
+- Selected built-in `node:sqlite` (`DatabaseSync`) after confirming Electron `45.5.0` ships Node `24.22.3` with `node:sqlite` (DEC-025).
+- Extended [src/core/focus.ts](../../src/core/focus.ts) with duration presets (5–50 min in 5-min steps), 4-session cycle helpers, break-length calculation, and timezone-safe local date/week helpers.
+- Added v2 shared contracts in [src/shared/v2-types.ts](../../src/shared/v2-types.ts) and implemented `FocusStore` in [src/main/storage.ts](../../src/main/storage.ts) with versioned schema initialization (`PRAGMA user_version = 1`), WAL mode, foreign keys, `STRICT` tables (`tasks`, `focus_sessions`, `cycle_state`), task CRUD/move/status operations, atomic completion credit + cycle-position advancement with `run_id` idempotency, and day/week History queries.
+- Wired `FocusStore` startup under `app.getPath('userData')` and shutdown cleanup in [src/main/index.ts](../../src/main/index.ts), and excluded `brinstorm/` from `app.asar` in [forge.config.js](../../forge.config.js).
+- Added unit tests in [tests/focus.test.ts](../../tests/focus.test.ts) and [tests/storage.test.ts](../../tests/storage.test.ts).
+
+**Verified evidence:**
+- `npm.cmd run typecheck`: exit 0.
+- `npm.cmd test`: exit 0, 19/19 unit tests passed (12 existing + 7 new focus/storage tests covering fresh/v1-upgrade init, CRUD/move/status/validation, atomic cycle advancement + duplicate `run_id` idempotency + FK rollback, moved-task history credit across restarts, mixed durations, and unsupported schema version guard).
+- Packaged Windows x64 sanity check: packaged via `@electron/packager` using `forge.config.js` rules into `out/task013-package/` (local `out/Floating Pomodoro-win32-x64/resources/app.asar` was held locked by another Windows process), verified `app.asar` contains `dist/src/main/storage.js` and excludes `brinstorm/`, launched `Floating Pomodoro.exe` with an isolated `--user-data-dir`, and confirmed `floating-pomodoro.sqlite` initialized with `user_version = 1`, tables `['cycle_state', 'focus_sessions', 'tasks']`, and `next_cycle_position = 1`.
+
+**Track status:** Dev 1/4 done (`TASK-013` Done; `TASK-014`–`TASK-016` Not Started) · Test 0/4 done (`TASK-017`–`TASK-020` Not Started).

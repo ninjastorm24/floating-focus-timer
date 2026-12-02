@@ -2,12 +2,22 @@
 
 ## Version 2 · Delivery sequence
 
-All five tasks are planned. The v1 qualification items keep their recorded statuses. TASK-011 and TASK-012 remain optional enhancements outside this milestone.
+Tasks are divided into **Dev** (feature implementation + unit tests) and **Test** (packaged Windows checks, integration journeys, and combined release qualification) so feature delivery and verification progress can be measured independently. See DEC-024. The v1 qualification items keep their recorded statuses and are folded into TASK-020 after v2 feature work finishes. TASK-011 and TASK-012 remain optional enhancements outside this milestone.
 
-| Task | Depends on | Work and acceptance evidence |
-|---|---|---|
-| TASK-013 · Local storage | Existing Electron main process | Verify SQLite in packaged Electron on Windows. Implement schema initialization and persistence for tasks, run durations and the shared cycle position. Test fresh install, upgrade from v1 and relaunch (FR-012, FR-015). |
-| TASK-014 · Daily planner | TASK-013 | Add day navigation, create/edit, estimates, manual move and reversible status. Verify unfinished tasks stay put across days and restarts (FR-009, FR-010). |
-| TASK-015 · Task timer | TASK-014 and existing TimerSession | Add the duration selector and shared focus/short-break/long-break transitions in full and compact views. Bind task runs to the selected task. Verify float, pause, resume, reset, expiry, and exactly-once completion. Exercise standalone focus too (FR-011, FR-014, FR-015). |
-| TASK-016 · History | TASK-015 | Add weekly bars, date selection and per-task totals using each completed run’s focus minutes. Exclude breaks. Test empty days, week boundaries and historical credit after moving a task (FR-013). |
-| TASK-017 · Qualify v2 | TASK-013 through TASK-016 | Run timer regressions and the packaged Windows v2 journey and four-session cycle checks in the test strategy. Record evidence and release disposition before tagging. |
+### Development track (`Dev`)
+
+| Task | Type | Status | Depends on | Work and acceptance evidence |
+|---|---|---|---|---|
+| TASK-013 · Local storage | Dev | Done | Existing Electron main process | Verify SQLite availability in Electron main (including packaged sanity check), implement schema initialization and persistence for tasks, completed sessions, run durations and the shared cycle position, and add unit tests (FR-012, FR-015). |
+| TASK-014 · Daily planner | Dev | Not Started | TASK-013 | Add day navigation, create/edit tasks, Pomodoro estimates, manual move and reversible status with IPC/preload wiring and unit tests (FR-009, FR-010). |
+| TASK-015 · Task timer | Dev | Not Started | TASK-014 and existing TimerSession | Add the 10 duration presets (5–50m) and shared focus/short-break/long-break transitions in full and compact views, bind task runs while keeping standalone focus, and add unit tests (FR-011, FR-014, FR-015). |
+| TASK-016 · History | Dev | Not Started | TASK-015 | Add weekly Monday–Sunday bars, date selection and per-task totals using each completed run’s focus minutes (excluding breaks) with unit tests (FR-013). |
+
+### Testing & qualification track (`Test`)
+
+| Task | Type | Status | Depends on | Work and acceptance evidence |
+|---|---|---|---|---|
+| TASK-017 · Storage & persistence tests | Test | Not Started | TASK-013 | Verify packaged Windows SQLite persistence across fresh install, upgrade from v1, atomic completion credit and cycle-position relaunch (FR-012, FR-015). |
+| TASK-018 · Planner & cycle integration tests | Test | Not Started | TASK-015 | Verify unfinished tasks stay put across days/restarts, task-linked float/pause/resume/reset/expiry, standalone focus, all 10 presets, mixed durations and 4-session break cycle recovery (FR-009, FR-010, FR-011, FR-014, FR-015). |
+| TASK-019 · History & v2 acceptance journey | Test | Not Started | TASK-016 | Run timer regressions, empty-day and week-boundary checks, moved-task historical credit checks, and the packaged Windows v2 acceptance journey (FR-013). |
+| TASK-020 · Release qualification (v1 + v2) | Test | Not Started | TASK-017 through TASK-019 | Complete deferred v1 manual/hardware/installer checks (TASK-003, TASK-007, TASK-008, TASK-009) and v2 packaged offline sign-off; record release disposition before tagging. |

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { app, powerMonitor, protocol, session } from 'electron';
 import { registerTimerIpc } from './ipc';
 import { TimerSession } from './session';
+import { DATABASE_FILENAME, FocusStore } from './storage';
 
 import { TimerWindows, fullUrl, compactUrl } from './windows';
 const assets = new Map([
@@ -31,20 +32,27 @@ async function openShell(): Promise<void> {
   session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
 
-  const timerSession = new TimerSession();
-  const refreshTimer = () => { timerSession.dispatch('refresh'); };
-  const windows: TimerWindows = new TimerWindows(refreshTimer, () => ipc.publishPresentation());
-  const window = windows.full;
-  const ipc = registerTimerIpc(windows, timerSession);
-  powerMonitor.on('resume', windows.onRestore);
+  const store = new FocusStore(join(app.getPath('userData'), DATABASE_FILENAME));
+  try {
+    const timerSession = new TimerSession();
+    const refreshTimer = () => { timerSession.dispatch('refresh'); };
+    const windows: TimerWindows = new TimerWindows(refreshTimer, () => ipc.publishPresentation());
+    const window = windows.full;
+    const ipc = registerTimerIpc(windows, timerSession);
+    powerMonitor.on('resume', windows.onRestore);
 
-  window.on('closed', () => {
-    powerMonitor.off('resume', windows.onRestore);
-    ipc.dispose();
-    timerSession.dispose();
-  });
-  window.once('ready-to-show', () => window.show());
-  await window.loadURL(fullUrl);
+    window.on('closed', () => {
+      powerMonitor.off('resume', windows.onRestore);
+      ipc.dispose();
+      timerSession.dispose();
+      store.close();
+    });
+    window.once('ready-to-show', () => window.show());
+    await window.loadURL(fullUrl);
+  } catch (error) {
+    store.close();
+    throw error;
+  }
 }
 
 const handlingSquirrelEvent = process.platform === 'win32' && Boolean(require('electron-squirrel-startup'));

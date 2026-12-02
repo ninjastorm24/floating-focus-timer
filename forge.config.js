@@ -3,6 +3,7 @@ module.exports = {
     asar: true,
     ignore: [
       /^\/\.github(?:\/|$)/,
+      /^\/brinstorm(?:\/|$)/,
       /^\/plan(?:\/|$)/,
       /^\/src\/(?!renderer(?:\/|$))/,
       /^\/src\/renderer\/index\.ts$/,

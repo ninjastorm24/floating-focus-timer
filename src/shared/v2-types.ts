@@ -1,0 +1,80 @@
+import type { CyclePosition, FocusDurationMinutes } from '../core/focus';
+
+export interface TaskRecord {
+  readonly id: string;
+  readonly title: string;
+  readonly plannedDate: string;
+  readonly estimatedPomodoros: number;
+  readonly completed: boolean;
+  readonly completedSessions: number;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+}
+
+export interface CreateTaskInput {
+  readonly title: string;
+  readonly plannedDate: string;
+  readonly estimatedPomodoros: number;
+}
+
+export interface UpdateTaskInput {
+  readonly id: string;
+  readonly title: string;
+  readonly estimatedPomodoros: number;
+}
+
+export interface CompletedFocusSession {
+  readonly runId: string;
+  readonly taskId: string | null;
+  readonly completedAt: number;
+  readonly completionDay: string;
+  readonly durationMinutes: FocusDurationMinutes;
+  readonly cyclePosition: CyclePosition;
+}
+
+export interface RecordFocusCompletionInput {
+  readonly runId: string;
+  readonly taskId: string | null;
+  readonly completedAt: number;
+  readonly completionDay: string;
+  readonly durationMinutes: FocusDurationMinutes;
+}
+
+export interface RecordFocusCompletionResult {
+  readonly recorded: boolean;
+  readonly session: CompletedFocusSession;
+  readonly completedPosition: CyclePosition;
+  readonly nextCyclePosition: CyclePosition;
+}
+
+export interface CycleState {
+  readonly nextCyclePosition: CyclePosition;
+  readonly updatedAt: number;
+}
+
+export interface DayTaskBreakdown {
+  readonly taskId: string | null;
+  readonly taskTitle: string | null;
+  readonly sessionCount: number;
+  readonly focusMinutes: number;
+}
+
+export interface DayHistorySummary {
+  readonly date: string;
+  readonly sessionCount: number;
+  readonly focusMinutes: number;
+  readonly tasks: readonly DayTaskBreakdown[];
+}
+
+export interface WeekDayBar {
+  readonly date: string;
+  readonly sessionCount: number;
+  readonly focusMinutes: number;
+}
+
+export interface WeeklyHistorySummary {
+  readonly weekStart: string;
+  readonly weekEnd: string;
+  readonly days: readonly WeekDayBar[];
+  readonly selectedDay: DayHistorySummary;
+}
