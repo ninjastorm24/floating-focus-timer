@@ -11,7 +11,7 @@ Tasks are divided into **Dev** (feature implementation + unit tests) and **Test*
 | TASK-013 · Local storage | Dev | Done | Existing Electron main process | Verify SQLite availability in Electron main (including packaged sanity check), implement schema initialization and persistence for tasks, completed sessions, run durations and the shared cycle position, and add unit tests (FR-012, FR-015). |
 | TASK-014 · Daily planner | Dev | Done | TASK-013 | Add day navigation, create/edit tasks, Pomodoro estimates, manual move and reversible status with IPC/preload wiring and unit tests (FR-009, FR-010). |
 | TASK-015 · Task timer | Dev | Done | TASK-014 and existing TimerSession | Add the 10 duration presets (5–50m) and shared focus/short-break/long-break transitions in full and compact views, bind task runs while keeping standalone focus, and add unit tests (FR-011, FR-014, FR-015). |
-| TASK-016 · History | Dev | Not Started | TASK-015 | Add weekly Monday–Sunday bars, date selection and per-task totals using each completed run’s focus minutes (excluding breaks) with unit tests (FR-013). |
+| TASK-016 · History | Dev | Done | TASK-015 | Add weekly Monday–Sunday bars, date selection and per-task totals using each completed run’s focus minutes (excluding breaks) with unit tests (FR-013). |
 
 ### Testing & qualification track (`Test`)
 

@@ -34,10 +34,60 @@ body, h1, h2, h3, p { margin: 0; }
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
 }
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
 .brand-title {
   font-size: 20px;
   font-weight: 650;
   letter-spacing: -0.02em;
+}
+.view-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+}
+.tab-btn {
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.tab-btn[aria-pressed="true"] {
+  background: var(--violet);
+  color: #fff;
+}
+.tab-btn[aria-pressed="true"]:hover {
+  background: #4635a4;
+}
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.active-timer-pill {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border-color: #cfc6f2;
+  background: var(--violet-soft);
+  color: var(--violet);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.active-timer-pill.is-break {
+  border-color: #b4ded9;
+  background: var(--rest-soft);
+  color: var(--rest);
 }
 .day-nav {
   display: flex;
@@ -225,6 +275,124 @@ select:disabled { opacity: 0.6; cursor: not-allowed; }
 }
 .planner-feedback {
   min-height: 20px;
+}
+.history-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.history-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.week-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.week-range {
+  font-size: 13px;
+  font-weight: 650;
+  min-width: 155px;
+  text-align: center;
+}
+.history-bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+}
+.history-bar-btn {
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: 136px;
+  padding: 10px 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fcfbfe;
+}
+.history-bar-btn:hover {
+  background: #f3f0fc;
+  border-color: #c8bfe8;
+}
+.history-bar-btn[aria-pressed="true"] {
+  background: var(--violet-soft);
+  border-color: var(--violet);
+}
+.history-bar-count {
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.history-bar-track {
+  width: 100%;
+  height: 70px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.history-bar-fill {
+  width: 44%;
+  max-width: 28px;
+  min-height: 4px;
+  border-radius: 5px 5px 3px 3px;
+  background: #cfc6f2;
+  transition: height 120ms ease;
+}
+.history-bar-btn.has-work .history-bar-fill {
+  background: #7c6ccf;
+}
+.history-bar-btn[aria-pressed="true"] .history-bar-fill {
+  background: var(--violet);
+}
+.history-bar-day {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.history-bar-date {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.history-breakdown-card h3 {
+  font-size: 17px;
+  font-weight: 650;
+}
+.history-day-total {
+  margin: 6px 0 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.history-records {
+  display: flex;
+  flex-direction: column;
+}
+.history-record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.history-record-title {
+  font-weight: 600;
+  color: var(--ink);
+  word-break: break-word;
+}
+.history-record-stats {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .planner-status {
   color: var(--muted);
@@ -627,5 +795,5 @@ button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
   button, input, select { border-color: ButtonText; }
   button:focus-visible, input:focus-visible, select:focus-visible, .compact button:focus-visible { outline-color: Highlight; }
   .primary::before, #positions span::after { background: ButtonText; }
-  #positions [aria-checked="true"], .task-row[aria-pressed="true"] { border: 2px solid Highlight; }
+  #positions [aria-checked="true"], .task-row[aria-pressed="true"], .history-bar-btn[aria-pressed="true"], .tab-btn[aria-pressed="true"] { border: 2px solid Highlight; }
 }

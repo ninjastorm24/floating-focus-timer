@@ -3,6 +3,7 @@ type TimerBridge = import('../shared/timer-api').TimerApi;
 type FocusDuration = import('../core/focus').FocusDurationMinutes;
 type PlannerBridge = import('../shared/v2-types').PlannerApi;
 type PlannerTask = import('../shared/v2-types').TaskRecord;
+type WeeklyHistory = import('../shared/v2-types').WeeklyHistorySummary;
 
 interface Window {
   timer: TimerBridge;
@@ -41,12 +42,35 @@ function formatReadableDay(dateText: string): string {
   return parsed.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+function formatShortMonthDay(dateText: string, includeYear = false): string {
+  const parsed = new Date(`${dateText}T12:00:00`);
+  if (Number.isNaN(parsed.getTime())) return dateText;
+  return parsed.toLocaleDateString(
+    undefined,
+    includeYear ? { month: 'short', day: 'numeric', year: 'numeric' } : { month: 'short', day: 'numeric' },
+  );
+}
+
+function formatWeekdayShort(dateText: string): string {
+  const parsed = new Date(`${dateText}T12:00:00`);
+  if (Number.isNaN(parsed.getTime())) return dateText;
+  return parsed.toLocaleDateString(undefined, { weekday: 'short' });
+}
+
+function formatFocusMinutes(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rem = minutes % 60;
+  return rem ? `${hours}h ${rem}m` : `${hours}h`;
+}
+
 interface TimerController {
   ready: Promise<void>;
   setSelectedTask(task: PlannerTask | null, resetStandalone?: boolean): void;
   startForTask(task: PlannerTask): Promise<void>;
   onFocusCompleted(listener: (runId: string) => void): void;
   onPhaseChange(listener: (isReady: boolean) => void): void;
+  onSnapshotUpdate(listener: (snapshot: ViewSnapshot) => void): void;
 }
 
 function mountTimerView(timer: TimerBridge): TimerController {
@@ -80,6 +104,7 @@ function mountTimerView(timer: TimerBridge): TimerController {
   let useStandalone = false;
   const completionListeners: Array<(runId: string) => void> = [];
   const phaseListeners: Array<(isReady: boolean) => void> = [];
+  const snapshotListeners: Array<(snapshot: ViewSnapshot) => void> = [];
 
   function primaryActionFor(snapshot: ViewSnapshot): { action: 'start' | 'pause' | 'resume'; button: string } {
     if (snapshot.phase === 'Ready') return { action: 'start', button: 'Start' };
@@ -233,6 +258,10 @@ function mountTimerView(timer: TimerBridge): TimerController {
 
     current = snapshot;
 
+    for (const listener of snapshotListeners) {
+      listener(snapshot);
+    }
+
     if (!prev || (prev.phase === 'Ready') !== (snapshot.phase === 'Ready')) {
       const isReady = snapshot.phase === 'Ready';
       for (const listener of phaseListeners) {
@@ -363,14 +392,34 @@ function mountTimerView(timer: TimerBridge): TimerController {
       phaseListeners.push(listener);
       if (current) listener(current.phase === 'Ready');
     },
+    onSnapshotUpdate(listener) {
+      snapshotListeners.push(listener);
+      if (current) listener(current);
+    },
   };
 }
 
 function mountPlannerView(planner: PlannerBridge, timerController: TimerController): Promise<void> {
   const header = document.querySelector<HTMLElement>('#planner-header')!;
+  const plannerWorkspace = document.querySelector<HTMLElement>('#planner-workspace')!;
+  const dayNav = document.querySelector<HTMLElement>('#day-nav')!;
+  const tabPlanner = document.querySelector<HTMLButtonElement>('#tab-planner')!;
+  const tabHistory = document.querySelector<HTMLButtonElement>('#tab-history')!;
+  const activeTimerPill = document.querySelector<HTMLButtonElement>('#active-timer-pill')!;
+
   const listCard = document.querySelector<HTMLElement>('#planner-list-card')!;
   const detailCard = document.querySelector<HTMLElement>('#task-detail-card')!;
   const feedback = document.querySelector<HTMLElement>('#planner-feedback')!;
+
+  const historyView = document.querySelector<HTMLElement>('#history-view')!;
+  const prevWeekButton = document.querySelector<HTMLButtonElement>('#prev-week')!;
+  const nextWeekButton = document.querySelector<HTMLButtonElement>('#next-week')!;
+  const weekRangeLabel = document.querySelector<HTMLElement>('#week-range')!;
+  const weekTotalsLabel = document.querySelector<HTMLElement>('#week-totals')!;
+  const historyBars = document.querySelector<HTMLElement>('#history-bars')!;
+  const historyDayHeading = document.querySelector<HTMLElement>('#history-day-heading')!;
+  const historyDayTotal = document.querySelector<HTMLElement>('#history-day-total')!;
+  const historyRecords = document.querySelector<HTMLElement>('#history-records')!;
 
   const prevDay = document.querySelector<HTMLButtonElement>('#prev-day')!;
   const nextDay = document.querySelector<HTMLButtonElement>('#next-day')!;
@@ -408,10 +457,14 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const dialogCancel = document.querySelector<HTMLButtonElement>('#dialog-cancel')!;
 
   let selectedDay = formatTodayLocal();
+  let historyDay = selectedDay;
+  let activeTab: 'planner' | 'history' = 'planner';
+  let latestSnapshot: ViewSnapshot | null = null;
   let tasks: PlannerTask[] = [];
   let selectedTaskId: string | null = null;
   let dialogMode: 'add' | 'edit' | 'move' = 'add';
   let loadSequence = 0;
+  let historySequence = 0;
 
   function selectedTask(): PlannerTask | undefined {
     return tasks.find((task) => task.id === selectedTaskId);
@@ -635,11 +688,164 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     }
   });
 
+  function updateActiveTimerPill(): void {
+    const showPill = activeTab === 'history' && latestSnapshot !== null && latestSnapshot.phase !== 'Ready';
+    activeTimerPill.hidden = !showPill;
+    if (!showPill || !latestSnapshot) return;
+    const isBreak = latestSnapshot.kind !== 'Focus';
+    activeTimerPill.classList.toggle('is-break', isBreak);
+    const kindText = latestSnapshot.kind === 'LongBreak'
+      ? 'Long break'
+      : latestSnapshot.kind === 'ShortBreak'
+        ? 'Short break'
+        : latestSnapshot.phase === 'Paused'
+          ? 'Paused'
+          : 'Focus';
+    activeTimerPill.textContent = `${kindText} · ${latestSnapshot.displayText}`;
+    activeTimerPill.title = 'Return to timer';
+  }
+
+  function renderHistory(summary: WeeklyHistory, focusDayIndex: number | null = null): void {
+    const today = formatTodayLocal();
+    weekRangeLabel.textContent = `${formatShortMonthDay(summary.weekStart)} – ${formatShortMonthDay(summary.weekEnd, true)}`;
+    nextWeekButton.disabled = summary.weekEnd >= today;
+
+    let weekSessions = 0;
+    let weekMinutes = 0;
+    for (const day of summary.days) {
+      weekSessions += day.sessionCount;
+      weekMinutes += day.focusMinutes;
+    }
+    weekTotalsLabel.textContent = `${weekSessions} Pomodoro${weekSessions === 1 ? '' : 's'} · ${formatFocusMinutes(weekMinutes)} focus time this week`;
+
+    const maxCount = Math.max(...summary.days.map((d) => d.sessionCount), 1);
+    historyBars.replaceChildren();
+    summary.days.forEach((day, index) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `history-bar-btn${day.sessionCount > 0 ? ' has-work' : ''}`;
+      btn.dataset.date = day.date;
+      btn.dataset.minutes = String(day.focusMinutes);
+      btn.setAttribute('aria-pressed', String(day.date === summary.selectedDay.date));
+      btn.setAttribute(
+        'aria-label',
+        `${formatReadableDay(day.date)}, ${day.sessionCount} completed Pomodoro${day.sessionCount === 1 ? '' : 's'}, ${day.focusMinutes} minutes`,
+      );
+
+      const count = document.createElement('span');
+      count.className = 'history-bar-count';
+      count.textContent = String(day.sessionCount);
+
+      const track = document.createElement('span');
+      track.className = 'history-bar-track';
+      track.setAttribute('aria-hidden', 'true');
+      const fill = document.createElement('span');
+      fill.className = 'history-bar-fill';
+      fill.style.height = day.sessionCount === 0 ? '4px' : `${Math.max(10, Math.round((day.sessionCount / maxCount) * 66))}px`;
+      track.append(fill);
+
+      const weekday = document.createElement('span');
+      weekday.className = 'history-bar-day';
+      weekday.textContent = formatWeekdayShort(day.date);
+
+      const dateNum = document.createElement('span');
+      dateNum.className = 'history-bar-date';
+      dateNum.textContent = String(Number(day.date.slice(8, 10)));
+
+      btn.append(count, track, weekday, dateNum);
+      btn.addEventListener('click', () => {
+        historyDay = day.date;
+        void loadHistory(day.date, index);
+      });
+      historyBars.append(btn);
+    });
+
+    const selected = summary.selectedDay;
+    historyDayHeading.textContent = formatReadableDay(selected.date);
+    historyDayTotal.textContent = `${selected.sessionCount} Pomodoro${selected.sessionCount === 1 ? '' : 's'} · ${formatFocusMinutes(selected.focusMinutes)} focus time`;
+    historyDayTotal.dataset.minutes = String(selected.focusMinutes);
+
+    historyRecords.replaceChildren();
+    if (selected.tasks.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'empty-state';
+      empty.textContent = 'No completed sessions on this day.';
+      historyRecords.append(empty);
+    } else {
+      for (const entry of selected.tasks) {
+        const row = document.createElement('div');
+        row.className = 'history-record';
+        const title = document.createElement('span');
+        title.className = 'history-record-title';
+        title.textContent = entry.taskTitle ?? 'Standalone focus';
+        const stats = document.createElement('span');
+        stats.className = 'history-record-stats';
+        stats.dataset.minutes = String(entry.focusMinutes);
+        stats.textContent = `${entry.sessionCount} session${entry.sessionCount === 1 ? '' : 's'} · ${formatFocusMinutes(entry.focusMinutes)}`;
+        row.append(title, stats);
+        historyRecords.append(row);
+      }
+    }
+
+    if (focusDayIndex !== null) {
+      const target = historyBars.children[focusDayIndex] as HTMLButtonElement | undefined;
+      target?.focus();
+    }
+  }
+
+  async function loadHistory(day: string, focusDayIndex: number | null = null): Promise<void> {
+    const sequence = ++historySequence;
+    clearPlannerError();
+    try {
+      const summary = await planner.getWeeklyHistory(day);
+      if (sequence !== historySequence) return;
+      historyDay = summary.selectedDay.date;
+      renderHistory(summary, focusDayIndex);
+    } catch {
+      if (sequence === historySequence) {
+        showPlannerError('Could not load focus history. Try again.');
+      }
+    }
+  }
+
+  function switchTab(nextTab: 'planner' | 'history'): void {
+    activeTab = nextTab;
+    const showingHistory = nextTab === 'history';
+    tabPlanner.setAttribute('aria-pressed', String(!showingHistory));
+    tabHistory.setAttribute('aria-pressed', String(showingHistory));
+    plannerWorkspace.hidden = showingHistory;
+    dayNav.hidden = showingHistory;
+    historyView.hidden = !showingHistory;
+    updateActiveTimerPill();
+    if (showingHistory) {
+      void loadHistory(historyDay);
+    }
+  }
+
+  tabPlanner.addEventListener('click', () => switchTab('planner'));
+  tabHistory.addEventListener('click', () => switchTab('history'));
+  activeTimerPill.addEventListener('click', () => switchTab('planner'));
+  prevWeekButton.addEventListener('click', () => {
+    void loadHistory(shiftLocalDate(historyDay, -7));
+  });
+  nextWeekButton.addEventListener('click', () => {
+    const today = formatTodayLocal();
+    const candidate = shiftLocalDate(historyDay, 7);
+    void loadHistory(candidate > today ? today : candidate);
+  });
+
   timerController.onFocusCompleted(() => {
     void loadDay(selectedDay, selectedTaskId, true);
+    if (activeTab === 'history') {
+      void loadHistory(historyDay);
+    }
   });
   timerController.onPhaseChange((isReady) => {
     focusSelectedButton.disabled = !isReady;
+  });
+  timerController.onSnapshotUpdate((snapshot) => {
+    latestSnapshot = snapshot;
+    updateActiveTimerPill();
   });
 
   header.hidden = false;

@@ -10,18 +10,25 @@
 <body>
   <main class="shell">
     <header class="topbar full-only" id="planner-header" hidden>
-      <div class="brand">
+      <div class="brand-group">
         <span class="brand-title">Daily focus</span>
+        <nav class="view-tabs" aria-label="Views">
+          <button id="tab-planner" class="tab-btn" type="button" aria-pressed="true">Daily tasks</button>
+          <button id="tab-history" class="tab-btn" type="button" aria-pressed="false">History</button>
+        </nav>
       </div>
-      <nav class="day-nav" aria-label="Select day">
-        <button id="prev-day" class="icon-btn" type="button" aria-label="Previous day" title="Previous day">&larr;</button>
-        <input id="planner-day" type="date" aria-label="Selected day">
-        <button id="next-day" class="icon-btn" type="button" aria-label="Next day" title="Next day">&rarr;</button>
-        <button id="today-day" class="ghost-btn" type="button">Today</button>
-      </nav>
+      <div class="topbar-right">
+        <button id="active-timer-pill" class="active-timer-pill" type="button" hidden></button>
+        <nav id="day-nav" class="day-nav" aria-label="Select day">
+          <button id="prev-day" class="icon-btn" type="button" aria-label="Previous day" title="Previous day">&larr;</button>
+          <input id="planner-day" type="date" aria-label="Selected day">
+          <button id="next-day" class="icon-btn" type="button" aria-label="Next day" title="Next day">&rarr;</button>
+          <button id="today-day" class="ghost-btn" type="button">Today</button>
+        </nav>
+      </div>
     </header>
 
-    <div class="workspace">
+    <div id="planner-workspace" class="workspace">
       <section id="planner-list-card" class="card planner-list-card full-only" aria-labelledby="planner-heading" hidden>
         <header class="card-header">
           <div>
@@ -112,6 +119,29 @@
         </section>
       </div>
     </div>
+
+    <section id="history-view" class="history-view full-only" aria-labelledby="history-heading" hidden>
+      <div class="card history-chart-card">
+        <header class="history-header">
+          <div>
+            <h2 id="history-heading">Focus history</h2>
+            <p id="week-totals" class="card-subtitle"></p>
+          </div>
+          <nav class="week-nav" aria-label="Browse weeks">
+            <button id="prev-week" class="icon-btn" type="button" aria-label="Previous week" title="Previous week">&larr;</button>
+            <strong id="week-range" class="week-range"></strong>
+            <button id="next-week" class="icon-btn" type="button" aria-label="Next week" title="Next week">&rarr;</button>
+          </nav>
+        </header>
+        <div id="history-bars" class="history-bars" aria-label="Completed Pomodoros by day"></div>
+      </div>
+
+      <div class="card history-breakdown-card">
+        <h3 id="history-day-heading"></h3>
+        <p id="history-day-total" class="history-day-total"></p>
+        <div id="history-records" class="history-records"></div>
+      </div>
+    </section>
 
     <div class="planner-feedback full-only" id="planner-feedback" hidden>
       <p id="planner-status" class="planner-status" role="status" aria-live="polite"></p>

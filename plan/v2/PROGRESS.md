@@ -78,3 +78,20 @@ Completed **TASK-015 · Task timer** (`Dev`):
 - Live Electron UI check (isolated temp profile): verified `25:00` default and `50:00` preset updating cycle preview (`15m long break` → `30m long break`), starting a task-bound run locks duration and survives selecting another task, compact mode displays `Focus · 1/4` (`201 × 59`, zero overflow), Expand restores full view, Reset unlocks duration, and standalone toggle starts standalone focus.
 
 **Track status:** Dev 3/4 done (`TASK-013`, `TASK-014`, `TASK-015` Done; `TASK-016` Not Started) · Test 0/4 done (`TASK-017`–`TASK-020` Not Started).
+
+## TASK-016 focus history · 2026-12-02
+
+Committed and pushed `TASK-015` as `918c247`.
+
+Completed **TASK-016 · History** (`Dev`):
+- Extended `PlannerApi` ([src/shared/v2-types.ts](../../src/shared/v2-types.ts)), `PlannerService` ([src/main/planner.ts](../../src/main/planner.ts)), Full-window-only IPC (`history:get-week` in [src/main/ipc.ts](../../src/main/ipc.ts)), and preload ([src/preload/index.ts](../../src/preload/index.ts)) with validated weekly History queries backed by `FocusStore.getWeeklyHistory`.
+- Added view tabs (`Daily tasks` / `History`), a live active-timer pill in the topbar when browsing History during an active session, a Monday–Sunday 7-day bar chart with week navigation (`←` / `→`, disabling future weeks), selectable day bars, daily Pomodoro and focus-minute totals (excluding breaks), and per-task breakdown (including standalone focus and zero-state empty days) in [src/renderer/index.html](../../src/renderer/index.html), [src/renderer/timer.css](../../src/renderer/timer.css), and [src/renderer/index.ts](../../src/renderer/index.ts).
+- Added History unit tests in [tests/history.test.ts](../../tests/history.test.ts).
+
+**Verified evidence:**
+- `npm.cmd run typecheck`: exit 0.
+- `npm.cmd test`: exit 0, 27/27 unit tests passed (including 2 new History test suites covering empty weeks, year-rollover Mon–Sun boundaries, mixed durations, excluding short/long break time, standalone focus, and retaining Monday/Wednesday focus minutes after moving and toggling task status).
+- Renderer script check: `dist/src/renderer/index.js` contains zero CommonJS `require`/`exports` calls.
+- Live Electron UI check (isolated temp profile seeded with 50 min on Monday and 75 min on Wednesday for a moved, finished task): verified starting timer → switching to History shows live `Focus · 25:00` pill, 7 Mon–Sun bars, `5 Pomodoros · 2h 5m focus time this week`, Monday `50 min`, Tuesday `0 min` empty state, Wednesday `75 min` (`1h 15m`), previous week `0 min`, and clicking the timer pill returns to Daily tasks with the timer still running.
+
+**Track status:** Dev 4/4 done (`TASK-013`–`TASK-016` Done) · Test 0/4 done (`TASK-017`–`TASK-020` Not Started).

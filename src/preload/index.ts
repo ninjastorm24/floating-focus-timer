@@ -28,6 +28,7 @@ const planner: PlannerApi = {
   updateTask: (input) => ipcRenderer.invoke('planner:update-task', input),
   moveTask: (id, plannedDate) => ipcRenderer.invoke('planner:move-task', id, plannedDate),
   setTaskCompleted: (id, completed) => ipcRenderer.invoke('planner:set-completed', id, completed),
+  getWeeklyHistory: (selectedDay) => ipcRenderer.invoke('history:get-week', selectedDay),
 };
 
 contextBridge.exposeInMainWorld('timer', timer);
