@@ -226,3 +226,10 @@ Added the horizontal sidebar logo and explicit Windows taskbar details for both 
 ## v0.3.0 release preflight · 2026-12-02
 
 Updated public usage, contribution and issue guidance, dashboard API documentation and Windows release notes. The v0.3.0 package passed typecheck, all 28 unit tests and the three packaged Windows suites (storage, cycle, journey) against `out/v0.3.0-preflight/`. The manual installer, offline and hardware checks in TASK-020 remain open.
+
+## Published v0.3.0
+
+[Floating Pomodoro v0.3.0](https://github.com/ninjastorm24/floating-focus-timer/releases/tag/v0.3.0) is published from `0bfb07d`. The [release workflow](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46866550559) and [Windows CI](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46866550352) both passed. The release includes Setup, the portable ZIP and their SHA-256 sidecars. Published checksums follow.
+
+- `Floating-Pomodoro-0.3.0-Setup.exe` SHA-256 `54df9a1f38d467581c41a6381d26daf3ba9f2d4efda8d1211435261e68ca2dbb`
+- `Floating-Pomodoro-win32-x64-0.3.0.zip` SHA-256 `c7c9a54bb491a1835ca918627cf47ad5cff2a54f24a14174d60d5ac52019bac5`

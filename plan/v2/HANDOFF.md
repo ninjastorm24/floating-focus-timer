@@ -2,9 +2,11 @@
 
 ## Current state · 2026-12-02
 
-The local build uses the new [logo and app icons](../../assets/) in the title bar, sidebar, window and Windows packaging. The portable taskbar button was visually verified with the packaged executable in `out/windows-branded/`. At the next disposable-desktop install check, confirm the Start menu shortcut and pinned taskbar icon after relaunch.
+[Floating Pomodoro v0.3.0](https://github.com/ninjastorm24/floating-focus-timer/releases/tag/v0.3.0) is published from `0bfb07d`. The [release workflow](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46866550559) and [Windows CI](https://github.com/ninjastorm24/floating-focus-timer/actions/runs/46866550352) both passed. The release includes Setup, the portable ZIP and their SHA-256 sidecars.
 
-**Modern sidebar dashboard UI refresh implemented and verified locally (`DEC-027`, included in the v0.3.0 release candidate):**
+The released build uses the new [logo and app icons](../../assets/) in the title bar, sidebar, window and Windows packaging. The portable taskbar button was visually verified with the packaged executable in `out/windows-branded/`. At the next disposable-desktop install check, confirm the Start menu shortcut and pinned taskbar icon after relaunch.
+
+**Modern sidebar dashboard UI refresh implemented and verified locally (`DEC-027`, shipped in v0.3.0):**
 - Added SQLite-backed `planner:get-dashboard` metrics (Focus Time, Completed Tasks, Current Streak, Pomodoros, yesterday deltas, and embedded `Weekly Insight` chart), slim lavender sidebar navigation, inline task checkboxes, integrated Windows `titleBarOverlay` lavender title bar, `100dvh` viewport-fit layout (zero outer scroll at default and maximized sizes), arrow-free custom translucent lavender scrollbars, custom 2-column duration popover, elevated timer card, refreshed History view, and polished dark compact pill.
 - Verified with `npm.cmd run typecheck`, `npm.cmd test` (**28/28** passed), live Electron screenshot inspection, and all three packaged Windows smoke suites (`v2-storage.smoke.cjs`, `v2-cycle.smoke.cjs`, `v2-journey.smoke.cjs`) against `out/ui-refresh-v7/`.
 
