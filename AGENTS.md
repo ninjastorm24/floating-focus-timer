@@ -20,6 +20,7 @@ Verify the recorded state against the repository before proceeding. Check the fi
 
 ## At the end of every session
 
+- Run `npm.cmd run check:plan-sync` (or follow `.agents/skills/sync-plan/SKILL.md`; Antigravity also runs this automatically via the `Stop` hook in `.agents/hooks.json`) to verify every changed code, test, asset, or workflow area has its corresponding `plan/` documents updated if necessary.
 - Update [progress](plan/PROGRESS.md) with the work performed and actual verification results.
 - Reconcile task statuses in the implementation plan for the affected version ([v1](plan/v1/IMPLEMENTATION_PLAN.md), [v2](plan/v2/IMPLEMENTATION_PLAN.md)) with that evidence.
 - Record any new technical decisions in the decision log for the affected version ([v1](plan/v1/DECISION_LOG.md), [v2](plan/v2/DECISION_LOG.md)).

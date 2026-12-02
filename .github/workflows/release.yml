@@ -85,7 +85,7 @@ jobs:
             ""
             "An offline Pomodoro timer that floats above your work. Plan daily tasks, choose 5–50 minute focus sessions with automatic four-session short and long breaks, track focus minutes, finished tasks and streaks on the dashboard, review weekly focus history stored locally in SQLite, and float the compact timer above your work in one of six screen positions."
             ""
-            "New in this release: pick a day from the dashboard calendar, use quick estimates and live duration previews in the redesigned task dialogs, and move tasks with an inline calendar. Press Ctrl+N to add a task and Ctrl+Enter to save."
+            "New in this release: delete tasks with confirmation (preserving past focus sessions and titles in History while seamlessly continuing any active timer as standalone focus), consistent icons across task, timer, and dialog buttons with a right-aligned Delete icon, and a refined ultra-compact floating timer pill."
             ""
             "### Downloads (Windows 11 x64)"
             ""

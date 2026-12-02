@@ -31,7 +31,7 @@ import type {
 } from '../shared/v2-types';
 
 export const DATABASE_FILENAME = 'floating-pomodoro.sqlite';
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 type Row = Record<string, SQLOutputValue>;
 
@@ -310,6 +310,27 @@ export class FocusStore {
     return updated;
   }
 
+  deleteTask(id: string): TaskRecord {
+    const validId = assertNonEmptyId(id, 'Task id');
+    return this.inTransaction(() => {
+      const existing = this.getTask(validId);
+      if (!existing) {
+        throw new Error(`Task not found: ${validId}`);
+      }
+      this.db
+        .prepare(`
+          UPDATE focus_sessions
+          SET task_id = NULL, task_title = ?
+          WHERE task_id = ?
+        `)
+        .run(existing.title, validId);
+      this.db
+        .prepare('DELETE FROM tasks WHERE id = ?')
+        .run(validId);
+      return existing;
+    });
+  }
+
   recordCompletedFocusRun(input: RecordFocusCompletionInput): RecordFocusCompletionResult {
     const runId = assertNonEmptyId(input.runId, 'runId');
     const taskId = input.taskId === null ? null : assertNonEmptyId(input.taskId, 'taskId');
@@ -402,14 +423,14 @@ export class FocusStore {
       .prepare(`
         SELECT
           fs.task_id,
-          t.title AS task_title,
+          COALESCE(t.title, fs.task_title) AS task_title,
           COUNT(fs.run_id) AS session_count,
           SUM(fs.duration_minutes) AS focus_minutes,
           MIN(fs.completed_at) AS first_completed_at
         FROM focus_sessions fs
         LEFT JOIN tasks t ON t.id = fs.task_id
         WHERE fs.completion_day = ?
-        GROUP BY fs.task_id
+        GROUP BY fs.task_id, COALESCE(t.title, fs.task_title)
         ORDER BY first_completed_at ASC
       `)
       .all(validDay);
@@ -600,6 +621,7 @@ export class FocusStore {
           CREATE TABLE IF NOT EXISTS focus_sessions (
             run_id TEXT PRIMARY KEY,
             task_id TEXT NULL REFERENCES tasks(id),
+            task_title TEXT NULL,
             completed_at INTEGER NOT NULL,
             completion_day TEXT NOT NULL CHECK(length(completion_day) = 10),
             duration_minutes INTEGER NOT NULL CHECK(duration_minutes IN (5, 10, 15, 20, 25, 30, 35, 40, 45, 50)),
@@ -626,6 +648,11 @@ export class FocusStore {
           `)
           .run(initializedAt);
 
+        this.db.exec(`PRAGMA user_version = ${CURRENT_SCHEMA_VERSION}`);
+      });
+    } else if (existingVersion < 2) {
+      this.inTransaction(() => {
+        this.db.exec('ALTER TABLE focus_sessions ADD COLUMN task_title TEXT NULL');
         this.db.exec(`PRAGMA user_version = ${CURRENT_SCHEMA_VERSION}`);
       });
     }

@@ -81,6 +81,14 @@ export class TimerSession {
     }
   }
 
+  detachTask(taskId: string): void {
+    if (this.disposed) return;
+    const updated = this.timer.detachTask(taskId, this.now());
+    if (updated) {
+      this.publishIfChanged(updated);
+    }
+  }
+
   dispatch(command: TimerCommand, options?: TimerCommandOptions): TimerSnapshot {
     this.assertNotDisposed();
 

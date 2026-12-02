@@ -7,10 +7,12 @@ module.exports = {
     asar: true,
     icon: windowsIcon,
     ignore: [
+      /^\/\.agents(?:\/|$)/,
       /^\/\.github(?:\/|$)/,
       /^\/(?:brinstorm|referance)(?:\/|$)/,
       /^\/out(?:\/|$)/,
       /^\/plan(?:\/|$)/,
+      /^\/scripts(?:\/|$)/,
       /^\/src\/(?!renderer(?:\/|$))/,
       /^\/src\/renderer\/index\.ts$/,
       /^\/(?:tests|dist\/tests)(?:\/|$)/,

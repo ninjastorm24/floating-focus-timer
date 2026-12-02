@@ -312,6 +312,124 @@ test('preserves historical day totals and per-task focus minutes after moving a 
   });
 });
 
+test('deletes a task while preserving completed focus history, captured title, and standalone separation across restarts', () => {
+  withTempDir((dir) => {
+    const dbPath = join(dir, DATABASE_FILENAME);
+    const store = new FocusStore(dbPath, () => 30_000);
+    try {
+      const task = store.createTask({
+        title: 'Audit release notes',
+        plannedDate: '2026-12-07',
+        estimatedPomodoros: 3,
+      });
+      const keepTask = store.createTask({
+        title: 'Keep me',
+        plannedDate: '2026-12-07',
+        estimatedPomodoros: 1,
+      });
+
+      store.recordCompletedFocusRun({
+        runId: 'del-run-1',
+        taskId: task.id,
+        completedAt: 31_000,
+        completionDay: '2026-12-07',
+        durationMinutes: 25,
+      });
+      store.recordCompletedFocusRun({
+        runId: 'del-run-2',
+        taskId: null,
+        completedAt: 32_000,
+        completionDay: '2026-12-07',
+        durationMinutes: 15,
+      });
+      store.setTaskCompleted(task.id, true);
+
+      const deleted = store.deleteTask(task.id);
+      strictEqual(deleted.id, task.id);
+      strictEqual(deleted.title, 'Audit release notes');
+      strictEqual(deleted.completedSessions, 1);
+      strictEqual(store.getTask(task.id), null);
+      deepStrictEqual(store.listTasksByDate('2026-12-07').map((t) => t.id), [keepTask.id]);
+      throws(() => store.deleteTask(task.id), /Task not found/);
+      throws(() => store.deleteTask('   '));
+    } finally {
+      store.close();
+    }
+
+    const reopened = new FocusStore(dbPath);
+    try {
+      const day = reopened.getDayHistory('2026-12-07');
+      strictEqual(day.sessionCount, 2);
+      strictEqual(day.focusMinutes, 40);
+      deepStrictEqual(day.tasks, [
+        { taskId: null, taskTitle: 'Audit release notes', sessionCount: 1, focusMinutes: 25 },
+        { taskId: null, taskTitle: null, sessionCount: 1, focusMinutes: 15 },
+      ]);
+
+      const metrics = reopened.getDashboardMetrics('2026-12-07');
+      strictEqual(metrics.focusMinutes, 40);
+      strictEqual(metrics.sessionCount, 2);
+      strictEqual(metrics.totalTasks, 1);
+      strictEqual(metrics.completedTasks, 0);
+      strictEqual(metrics.currentStreakDays, 1);
+    } finally {
+      reopened.close();
+    }
+  });
+});
+
+test('migrates a schema v1 database cleanly to v2 and preserves deleted task titles in History', () => {
+  withTempDir((dir) => {
+    const dbPath = join(dir, DATABASE_FILENAME);
+    const v1Db = new DatabaseSync(dbPath);
+    v1Db.exec(`
+      PRAGMA foreign_keys = ON;
+      CREATE TABLE tasks (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        planned_date TEXT NOT NULL,
+        estimated_pomodoros INTEGER NOT NULL,
+        completed INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      ) STRICT;
+      CREATE TABLE focus_sessions (
+        run_id TEXT PRIMARY KEY,
+        task_id TEXT NULL REFERENCES tasks(id),
+        completed_at INTEGER NOT NULL,
+        completion_day TEXT NOT NULL,
+        duration_minutes INTEGER NOT NULL,
+        cycle_position INTEGER NOT NULL
+      ) STRICT;
+      CREATE TABLE cycle_state (
+        id INTEGER PRIMARY KEY CHECK(id = 1),
+        next_cycle_position INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      ) STRICT;
+      INSERT INTO tasks VALUES ('t-v1', 'Legacy task', '2026-12-01', 2, 0, 100, 100);
+      INSERT INTO focus_sessions VALUES ('r-v1', 't-v1', 200, '2026-12-01', 25, 1);
+      INSERT INTO cycle_state VALUES (1, 2, 200);
+      PRAGMA user_version = 1;
+    `);
+    v1Db.close();
+
+    const store = new FocusStore(dbPath);
+    try {
+      strictEqual(store.getSchemaVersion(), CURRENT_SCHEMA_VERSION);
+      strictEqual(store.getTask('t-v1')?.completedSessions, 1);
+      store.deleteTask('t-v1');
+      strictEqual(store.getTask('t-v1'), null);
+      const history = store.getDayHistory('2026-12-01');
+      strictEqual(history.focusMinutes, 25);
+      deepStrictEqual(history.tasks, [
+        { taskId: null, taskTitle: 'Legacy task', sessionCount: 1, focusMinutes: 25 },
+      ]);
+    } finally {
+      store.close();
+    }
+  });
+});
+
 test('refuses to open a database created by a newer unsupported schema version', () => {
   withTempDir((dir) => {
     const dbPath = join(dir, DATABASE_FILENAME);

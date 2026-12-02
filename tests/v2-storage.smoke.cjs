@@ -157,7 +157,7 @@ async function verifyFreshInstall(exe) {
     assert.equal(await evaluate(app.renderer, "window.open('about:blank') === null"), true);
     assert.equal(
       await evaluate(app.renderer, 'Object.keys(window.planner).sort().join(",")'),
-      'createTask,getDashboardMetrics,getWeeklyHistory,listTasksByDate,moveTask,setTaskCompleted,updateTask',
+      'createTask,deleteTask,getDashboardMetrics,getWeeklyHistory,listTasksByDate,moveTask,setTaskCompleted,updateTask',
     );
     assert.equal(await evaluate(app.renderer, "document.getElementById('phase').textContent"), 'Focus · 1 of 4');
     assert.equal(await evaluate(app.renderer, "document.getElementById('remaining').textContent"), '25:00');
@@ -168,7 +168,7 @@ async function verifyFreshInstall(exe) {
     const dbPath = join(profile, DATABASE_FILENAME);
     const db = new DatabaseSync(dbPath);
     try {
-      assert.equal(db.prepare('PRAGMA user_version').get().user_version, 1);
+      assert.equal(db.prepare('PRAGMA user_version').get().user_version, 2);
       const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map((r) => r.name);
       assert.deepEqual(tables, ['cycle_state', 'focus_sessions', 'tasks']);
       assert.equal(db.prepare('SELECT next_cycle_position FROM cycle_state WHERE id = 1').get().next_cycle_position, 1);

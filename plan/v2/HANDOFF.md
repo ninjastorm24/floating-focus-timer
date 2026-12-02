@@ -8,6 +8,11 @@
 
 The released build uses the new [logo and app icons](../../assets/) in the title bar, sidebar, window and Windows packaging. The portable taskbar button was visually verified with the packaged executable in `out/windows-branded/`. At the next disposable-desktop install check, confirm the Start menu shortcut and pinned taskbar icon after relaunch.
 
+**Task deletion, icon polish, compact pill fix, and automated plan-sync workflow prepared for v0.4.1 (`DEC-032`, `DEC-033`, `DEC-034`):**
+- Added confirmed task deletion (`#delete-task` right-aligned trash icon action + icons across task/timer/modal buttons + `Delete` key on focused task rows + `#task-dialog` delete mode) wired through Full-window-only `planner:delete-task` IPC and `window.planner.deleteTask`, SQLite schema v2 (`focus_sessions.task_title` with in-place v1→v2 migration) so deleted tasks retain their History focus minutes and titles separately from standalone focus, `TimerSession.detachTask` so deleting an active task continues the countdown as standalone focus, and fixed compact floating pill CSS cascade/sizing (`<= 260 × 68` guarded in `v2-cycle.smoke.cjs`).
+- Added automated plan-sync workflow (`scripts/check-plan-sync.mjs`, `.agents/hooks.json` `Stop` hook, `.agents/skills/sync-plan/SKILL.md`, `.github/workflows/plan-sync.yml`, and `npm run check:plan-sync`), excluded from `app.asar` in `forge.config.js`.
+- Verified with `npm.cmd run typecheck`, `npm.cmd test` (**34/34** passed), ASAR audit (`79` files, clean exclusions), and all three packaged Windows smoke suites (`v2-storage.smoke.cjs`, `v2-cycle.smoke.cjs`, `v2-journey.smoke.cjs`) against `out/v0.4.1-preflight/`.
+
 **Modern sidebar dashboard UI refresh implemented and verified locally (`DEC-027`, dashboard shipped in v0.3.0, calendar and dialog updates shipped in v0.4.0):**
 - Added SQLite-backed `planner:get-dashboard` metrics (Focus Time, Completed Tasks, Current Streak, Pomodoros, yesterday deltas, and embedded `Weekly Insight` chart), slim lavender sidebar navigation, custom lavender date-picker popover and redesigned keyboard-first Add/Edit/Move task modals (stepper, quick-pick presets, live duration projection, focus trap, `Ctrl+N`), inline task checkboxes, integrated Windows `titleBarOverlay` lavender title bar, `100dvh` viewport-fit layout (zero outer scroll at default and maximized sizes), arrow-free custom translucent lavender scrollbars, custom 2-column duration popover, elevated timer card, refreshed History view, and polished dark compact pill.
 - Verified with `npm.cmd run typecheck`, `npm.cmd test` (**28/28** passed), multi-viewport visual & containment checks (`1440×860`, `1160×760`, `1080×670`, `1000×660`, `720×520`), and all three packaged Windows smoke suites (`v2-storage.smoke.cjs`, `v2-cycle.smoke.cjs`, `v2-journey.smoke.cjs`) against `out/ui-refresh-v12/`.
@@ -18,7 +23,7 @@ The released build uses the new [logo and app icons](../../assets/) in the title
 - `Floating-Pomodoro-0.2.0-Setup.exe` — SHA-256 `e2041e00701b288bd472a599bf206d4758dafa2e80cf3b6750a6d71f03b1dc8b`
 
 ### Track summary
-- **Dev track (`4 / 4` Done):** `TASK-013` (`310e2d5`), `TASK-014` (`2a62dc0`), `TASK-015` (`918c247`), `TASK-016` (`50c4932`)
+- **Dev track (`6 / 6` Done):** `TASK-013` (`310e2d5`), `TASK-014` (`2a62dc0`), `TASK-015` (`918c247`), `TASK-016` (`50c4932`), `TASK-021` (local working tree), `TASK-022` (local working tree)
 - **Test track (`3 / 4` Done, `1` In Progress):**
   - `TASK-017` (`132dfc8`), `TASK-018` (`cc961cf`), `TASK-019` (`a22e2e5`) — **Done**
   - `TASK-020` — **In Progress** (all automated checks + CI release complete; only manual/hardware/signing items remain)

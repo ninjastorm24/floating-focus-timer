@@ -22,6 +22,7 @@ const plannerChannels = [
   'planner:update-task',
   'planner:move-task',
   'planner:set-completed',
+  'planner:delete-task',
   'history:get-week',
   'planner:get-dashboard',
 ] as const;
@@ -173,6 +174,13 @@ export function registerTimerIpc(windows: TimerWindows, timer: TimerSession, sto
     authorizeFull(event);
     if (args.length !== 2) throw new Error('Invalid planner request');
     return planner.setTaskCompleted(args[0], args[1]);
+  });
+
+  ipcMain.handle('planner:delete-task', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 1) throw new Error('Invalid planner request');
+    const deleted = planner.deleteTask(args[0]);
+    timer.detachTask(deleted.id);
   });
 
   ipcMain.handle('history:get-week', (event, ...args: unknown[]) => {

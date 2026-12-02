@@ -29,13 +29,13 @@ export const taskbarDetails = process.platform === 'win32' ? windowsTaskbarDetai
 
 function createWindow(compact: boolean): BrowserWindow {
   const window = new BrowserWindow({
-    width: compact ? 240 : 1160,
-    height: compact ? 64 : 760,
+    width: compact ? 200 : 1160,
+    height: compact ? 58 : 760,
     minWidth: compact ? undefined : 360,
     minHeight: compact ? undefined : 300,
     title: 'Floating Pomodoro',
     icon: join(app.getAppPath(), 'assets/icons/app-256.png'),
-    backgroundColor: compact ? '#221f35' : '#f5f3fb',
+    backgroundColor: compact ? '#1f1b33' : '#f5f3fb',
     frame: !compact,
     titleBarStyle: compact ? undefined : 'hidden',
     titleBarOverlay: compact

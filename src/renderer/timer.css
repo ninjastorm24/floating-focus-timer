@@ -835,13 +835,38 @@ select:disabled { opacity: 0.6; cursor: not-allowed; }
 .detail-bar.is-done::-webkit-progress-value { background: var(--done); }
 .detail-actions {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 6px;
 }
 .detail-actions button {
   min-height: 30px;
   padding: 0 10px;
+  gap: 5px;
   font-size: 12px;
+}
+.detail-actions .detail-delete-btn {
+  margin-left: auto;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0;
+  gap: 0;
+}
+.btn-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.btn-icon-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.btn-icon-slot svg {
+  width: 14px;
+  height: 14px;
 }
 
 /* Buttons */
@@ -877,6 +902,26 @@ button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
   color: var(--ink);
 }
 .ghost-btn:hover { background: var(--violet-soft); border-color: var(--violet-border); }
+
+.danger-btn {
+  color: #b43e25;
+  border-color: #f3d2c8;
+  background: #fff9f7;
+}
+.danger-btn:hover {
+  background: var(--coral-soft);
+  border-color: #eab5a4;
+  color: #962f18;
+}
+
+.action-danger {
+  color: #fff;
+  background: linear-gradient(135deg, #df5c3e 0%, #c44125 100%);
+  box-shadow: 0 4px 12px rgba(196, 65, 37, 0.24);
+}
+.action-danger:hover {
+  background: linear-gradient(135deg, #ce4d30 0%, #b1361c 100%);
+}
 
 .subtle-primary {
   min-height: 32px;
@@ -1276,12 +1321,12 @@ button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
   color: var(--ink);
 }
 #float:hover, #float[aria-expanded="true"] { background: var(--violet-soft); border-color: var(--violet-border); color: var(--violet); }
-#reset::before, #expand::before, .compact #skip-break::before {
+#reset::before, #expand::before, #skip-break::before {
   font: 15px/1 "Segoe MDL2 Assets";
 }
 #reset::before { content: "\e72c" / ""; }
 #expand::before { content: "\e740" / ""; }
-.compact #skip-break::before { content: "\e893" / ""; }
+#skip-break::before { content: "\e893" / ""; }
 #float::before, #positions span {
   position: relative;
   border: 1.5px solid currentColor;
@@ -1819,6 +1864,26 @@ button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
   color: var(--violet);
   box-shadow: 0 2px 6px rgba(98, 70, 212, 0.14);
 }
+.delete-confirm-box {
+  padding: 13px 14px;
+  border: 1px solid #f4d6cd;
+  border-radius: 13px;
+  background: #fff9f7;
+  gap: 6px;
+}
+.delete-confirm-text {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink);
+  word-break: break-word;
+}
+.delete-confirm-note {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--muted);
+}
 .dialog-error {
   margin: 0 0 12px;
   padding: 8px 11px;
@@ -1869,138 +1934,6 @@ button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
   padding: 0 16px;
   border-radius: 10px;
 }
-
-/* Compact Floating Dark Pill (Polished) */
-.compact, .compact body {
-  height: auto;
-  min-height: 0;
-  overflow: clip;
-  background: #221f35;
-  color: #faf9ff;
-}
-.compact body { display: block; }
-.compact .full-only { display: none !important; }
-.compact .app-frame {
-  flex: none;
-  display: block;
-  min-height: 0;
-  overflow: visible;
-}
-.compact .shell {
-  width: max-content;
-  height: auto;
-  max-width: none;
-  margin: 0;
-  min-height: 0;
-  display: block;
-  gap: 0;
-  padding: 8px 10px;
-  overflow: visible;
-}
-.compact .workspace, .compact .focus-column {
-  display: block;
-  gap: 0;
-}
-.compact .timer {
-  width: auto;
-  height: auto;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  overflow: visible;
-}
-.compact .timer > #session-view {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-}
-.compact .readout {
-  flex: none;
-  overflow: visible;
-  min-width: 96px;
-  padding: 0;
-  gap: 0;
-  background: none;
-}
-.compact #phase {
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  color: #dfd8ff;
-  font-size: 11px;
-  line-height: 15px;
-  gap: 5px;
-  white-space: nowrap;
-}
-.compact #phase::before { width: 6px; height: 6px; }
-.compact [data-phase="Paused"] #phase { color: #ffd991; background: transparent; }
-.compact [data-kind="ShortBreak"] #phase,
-.compact [data-kind="LongBreak"] #phase { color: #9de8de; background: transparent; }
-.compact [data-kind="ShortBreak"][data-phase="Paused"] #phase,
-.compact [data-kind="LongBreak"][data-phase="Paused"] #phase { color: #ffd991; background: transparent; }
-.compact #duration, .compact #reserve { display: none; }
-.compact .time {
-  margin: 0;
-  font-size: 26px;
-  line-height: 28px;
-  text-align: left;
-  letter-spacing: -0.03em;
-  color: #faf9ff;
-}
-.compact .controls {
-  flex-wrap: nowrap;
-  gap: 5px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-.compact button {
-  width: 34px;
-  min-width: 34px;
-  height: 34px;
-  min-height: 34px;
-  padding: 0;
-  border-radius: 50%;
-}
-.compact .primary {
-  color: #271b48;
-  background: #d8cbff;
-  box-shadow: none;
-}
-.compact .primary:hover { background: #eae1ff; }
-.compact [data-kind="ShortBreak"] .primary,
-.compact [data-kind="LongBreak"] .primary {
-  color: #143a36;
-  background: #9ce8de;
-  box-shadow: none;
-}
-.compact [data-kind="ShortBreak"] .primary:hover,
-.compact [data-kind="LongBreak"] .primary:hover { background: #bcf3ec; }
-.compact #skip-break {
-  color: #f4f0ff;
-  border-color: #544e6b;
-  background: transparent;
-}
-.compact #skip-break:hover { background: #3b3652; }
-.compact #expand {
-  color: #f4f0ff;
-  border-color: #544e6b;
-  background: transparent;
-}
-.compact #expand:hover { background: #3b3652; }
-.compact button:focus-visible { outline-color: #dfd5ff; }
-.compact .error {
-  position: absolute;
-  inset: 0 auto auto 0;
-  margin: 0;
-  background: #221f35;
-  color: #ffdbab;
-  font-size: 11px;
-  line-height: 15px;
-}
-.compact .timer:has(.error:not([hidden])) #phase { visibility: hidden; }
 
 /* Responsive Breakpoints (Clean across 4K, 1080p, 150% laptops, tablets, and 320px!) */
 @media (max-height: 720px) {
@@ -2102,6 +2035,166 @@ button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
   .insight-callout { display: none; }
   .day-nav .date-trigger { max-width: 175px; padding-inline: 8px; font-size: 12px; }
 }
+
+/* Compact Floating Dark Pill (Placed after responsive breakpoints so full-window media queries never bloat compact mode) */
+.compact, .compact body {
+  height: auto;
+  min-height: 0;
+  overflow: clip;
+  background: #1f1b33;
+  color: #faf9ff;
+}
+.compact body { display: block; }
+.compact .full-only { display: none !important; }
+.compact .app-frame {
+  flex: none;
+  display: block;
+  min-height: 0;
+  overflow: visible;
+}
+.compact .shell {
+  width: max-content;
+  height: auto;
+  max-width: none;
+  margin: 0;
+  min-height: 0;
+  display: block;
+  gap: 0;
+  padding: 8px 11px;
+  overflow: visible;
+  background: linear-gradient(135deg, #25203c 0%, #1b172d 100%);
+  box-shadow: inset 0 0 0 1px rgba(196, 181, 253, 0.18);
+}
+.compact .shell:has([data-kind="ShortBreak"]),
+.compact .shell:has([data-kind="LongBreak"]) {
+  background: linear-gradient(135deg, #163034 0%, #102428 100%);
+  box-shadow: inset 0 0 0 1px rgba(156, 232, 222, 0.22);
+}
+.compact .workspace, .compact .focus-column {
+  display: block;
+  flex: none;
+  min-height: 0;
+  gap: 0;
+}
+.compact .timer {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.compact .timer > #session-view {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.compact .readout {
+  flex: none;
+  overflow: visible;
+  min-width: 84px;
+  min-height: 0;
+  padding: 0;
+  gap: 1px;
+  background: none;
+}
+.compact #phase {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #d8ceff;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 14px;
+  gap: 5px;
+  white-space: nowrap;
+}
+.compact #phase::before { width: 6px; height: 6px; }
+.compact [data-phase="Paused"] #phase { color: #ffd991; background: transparent; }
+.compact [data-kind="ShortBreak"] #phase,
+.compact [data-kind="LongBreak"] #phase { color: #9de8de; background: transparent; }
+.compact [data-kind="ShortBreak"][data-phase="Paused"] #phase,
+.compact [data-kind="LongBreak"][data-phase="Paused"] #phase { color: #ffd991; background: transparent; }
+.compact #duration, .compact #reserve { display: none; }
+.compact .time {
+  margin: 0;
+  font-size: 24px;
+  line-height: 26px;
+  text-align: left;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+.compact .controls {
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 0 0 0 10px;
+  border: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.11);
+  background: transparent;
+}
+.compact .controls button,
+.compact .controls .primary,
+.compact .controls #skip-break,
+.compact .controls #expand {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 50%;
+}
+.compact .primary::before {
+  width: 10px;
+  height: 11px;
+}
+.compact .controls .primary {
+  color: #211640;
+  background: linear-gradient(135deg, #dfd4ff 0%, #c6b3ff 100%);
+  box-shadow: 0 2px 8px rgba(155, 130, 248, 0.3);
+}
+.compact .controls .primary:hover {
+  background: linear-gradient(135deg, #ece5ff 0%, #d8cbff 100%);
+}
+.compact [data-kind="ShortBreak"] .controls .primary,
+.compact [data-kind="LongBreak"] .controls .primary {
+  color: #10322e;
+  background: linear-gradient(135deg, #aef0e7 0%, #86ded3 100%);
+  box-shadow: 0 2px 8px rgba(134, 222, 211, 0.28);
+}
+.compact [data-kind="ShortBreak"] .controls .primary:hover,
+.compact [data-kind="LongBreak"] .controls .primary:hover {
+  background: linear-gradient(135deg, #c6f7f0 0%, #9ee8df 100%);
+}
+.compact .controls #skip-break,
+.compact .controls #expand {
+  color: #f4f0ff;
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+}
+.compact .controls #skip-break:hover,
+.compact .controls #expand:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.compact .controls #skip-break::before,
+.compact .controls #expand::before {
+  font-size: 13px;
+}
+.compact button:focus-visible { outline-color: #dfd5ff; }
+.compact .error {
+  position: absolute;
+  inset: 0 auto auto 0;
+  margin: 0;
+  background: #1f1b33;
+  color: #ffdbab;
+  font-size: 11px;
+  line-height: 14px;
+}
+.compact .timer:has(.error:not([hidden])) #phase { visibility: hidden; }
 
 @media (forced-colors: active) {
   button, input, select { border-color: ButtonText; }

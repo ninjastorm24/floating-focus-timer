@@ -1,0 +1,11 @@
+{
+  "plan-sync": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ../scripts/check-plan-sync.mjs --hook",
+        "timeout": 15
+      }
+    ]
+  }
+}

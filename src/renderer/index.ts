@@ -683,8 +683,12 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const detailBar = document.querySelector<HTMLProgressElement>('#detail-bar')!;
   const focusSelectedButton = document.querySelector<HTMLButtonElement>('#focus-selected-task')!;
   const toggleStatusButton = document.querySelector<HTMLButtonElement>('#toggle-task-status')!;
+  const toggleStatusLabel = document.querySelector<HTMLElement>('#toggle-task-status-label')!;
+  const toggleStatusIconDone = document.querySelector<SVGElement>('#toggle-status-icon-done')!;
+  const toggleStatusIconReopen = document.querySelector<SVGElement>('#toggle-status-icon-reopen')!;
   const editButton = document.querySelector<HTMLButtonElement>('#edit-task')!;
   const moveButton = document.querySelector<HTMLButtonElement>('#move-task')!;
+  const deleteButton = document.querySelector<HTMLButtonElement>('#delete-task')!;
 
   const plannerStatus = document.querySelector<HTMLElement>('#planner-status')!;
   const plannerError = document.querySelector<HTMLElement>('#planner-error')!;
@@ -698,6 +702,10 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const fieldTitle = document.querySelector<HTMLElement>('#field-title')!;
   const fieldEstimate = document.querySelector<HTMLElement>('#field-estimate')!;
   const fieldDate = document.querySelector<HTMLElement>('#field-date')!;
+  const fieldDelete = document.querySelector<HTMLElement>('#field-delete')!;
+  const deleteConfirmText = document.querySelector<HTMLElement>('#delete-confirm-text')!;
+  const deleteConfirmNote = document.querySelector<HTMLElement>('#delete-confirm-note')!;
+  const dialogKbdHints = document.querySelector<HTMLElement>('#dialog-kbd-hints')!;
   const inputTitle = document.querySelector<HTMLInputElement>('#input-title')!;
   const titleCharCount = document.querySelector<HTMLElement>('#title-char-count')!;
   const inputEstimate = document.querySelector<HTMLInputElement>('#input-estimate')!;
@@ -710,6 +718,8 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const dialogError = document.querySelector<HTMLElement>('#dialog-error')!;
   const dialogCancel = document.querySelector<HTMLButtonElement>('#dialog-cancel')!;
   const dialogSave = document.querySelector<HTMLButtonElement>('#dialog-save')!;
+  const dialogSaveIcon = document.querySelector<HTMLElement>('#dialog-save-icon')!;
+  const dialogSaveLabel = document.querySelector<HTMLElement>('#dialog-save-label')!;
   let dialogOpener: HTMLElement | null = null;
 
   let selectedDay = formatTodayLocal();
@@ -718,7 +728,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   let latestSnapshot: ViewSnapshot | null = null;
   let tasks: PlannerTask[] = [];
   let selectedTaskId: string | null = null;
-  let dialogMode: 'add' | 'edit' | 'move' = 'add';
+  let dialogMode: 'add' | 'edit' | 'move' | 'delete' = 'add';
   let loadSequence = 0;
   let historySequence = 0;
   let dashboardSequence = 0;
@@ -984,6 +994,12 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
             selectedTaskId = task.id;
             clearPlannerError();
             renderPlanner(true);
+          } else if (event.target === row && event.key === 'Delete') {
+            event.preventDefault();
+            selectedTaskId = task.id;
+            clearPlannerError();
+            renderPlanner(false);
+            openDialog('delete', row);
           }
         });
         taskList.append(row);
@@ -1008,7 +1024,9 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     detailProgress.textContent = `${active.completedSessions} of ${active.estimatedPomodoros} Pomodoro${active.estimatedPomodoros === 1 ? '' : 's'} completed`;
     detailBar.value = Math.min(1, active.completedSessions / active.estimatedPomodoros);
     detailBar.classList.toggle('is-done', active.completed);
-    toggleStatusButton.textContent = active.completed ? 'Mark unfinished' : 'Mark finished';
+    toggleStatusLabel.textContent = active.completed ? 'Mark unfinished' : 'Mark finished';
+    toggleStatusIconDone.toggleAttribute('hidden', active.completed);
+    toggleStatusIconReopen.toggleAttribute('hidden', !active.completed);
   }
 
   async function loadDay(date: string, preferredTaskId: string | null = null, keepStandalone = false): Promise<void> {
@@ -1036,7 +1054,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     }
   }
 
-  function setDialogModeIcon(mode: 'add' | 'edit' | 'move'): void {
+  function setDialogModeIcon(mode: 'add' | 'edit' | 'move' | 'delete'): void {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '0 0 20 20');
@@ -1046,11 +1064,16 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     path.setAttribute('stroke-width', '1.7');
     path.setAttribute('stroke-linecap', 'round');
     path.setAttribute('stroke-linejoin', 'round');
+    dialogIcon.classList.toggle('icon-badge-coral', mode === 'delete');
+    dialogIcon.classList.toggle('icon-badge-violet', mode !== 'delete');
     if (mode === 'add') {
       path.setAttribute('d', 'M10 4.5v11M4.5 10h11');
       svg.append(path);
     } else if (mode === 'edit') {
       path.setAttribute('d', 'M13.8 3.7a1.8 1.8 0 0 1 2.5 2.5L7.6 14.9l-3.6 1 1-3.6 8.8-8.6Z');
+      svg.append(path);
+    } else if (mode === 'delete') {
+      path.setAttribute('d', 'M4.5 6h11M8 6V4.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V6m-6 0 .7 9.2a1.5 1.5 0 0 0 1.5 1.3h3.6a1.5 1.5 0 0 0 1.5-1.3L14 6');
       svg.append(path);
     } else {
       const rect = document.createElementNS(ns, 'rect');
@@ -1098,7 +1121,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     if (restoreFocus) dialogOpener?.focus();
   }
 
-  function openDialog(mode: 'add' | 'edit' | 'move', opener?: HTMLElement | null): void {
+  function openDialog(mode: 'add' | 'edit' | 'move' | 'delete', opener?: HTMLElement | null): void {
     const active = selectedTask();
     if (mode !== 'add' && !active) return;
     dialogMode = mode;
@@ -1107,18 +1130,38 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     dialogError.textContent = '';
 
     const isMove = mode === 'move';
+    const isDelete = mode === 'delete';
     setDialogModeIcon(mode);
-    dialogHeading.textContent = mode === 'add' ? 'Add task' : mode === 'edit' ? 'Edit task' : 'Move task';
+    dialogHeading.textContent =
+      mode === 'add' ? 'Add task' : mode === 'edit' ? 'Edit task' : mode === 'move' ? 'Move task' : 'Delete task';
     dialogSubtitle.textContent =
       mode === 'add'
         ? `Planned for ${formatReadableDay(selectedDay)}`
         : mode === 'edit'
           ? 'Update task name or Pomodoro target'
-          : `Move "${active?.title ?? ''}" with all completed sessions`;
-    dialogSave.textContent = mode === 'add' ? 'Add task' : mode === 'edit' ? 'Save changes' : 'Move task';
-    fieldTitle.hidden = isMove;
-    fieldEstimate.hidden = isMove;
+          : mode === 'move'
+            ? `Move "${active?.title ?? ''}" with all completed sessions`
+            : 'Remove this task from your daily planner';
+    dialogSaveLabel.textContent =
+      mode === 'add' ? 'Add task' : mode === 'edit' ? 'Save changes' : mode === 'move' ? 'Move task' : 'Delete task';
+    dialogSaveIcon.replaceChildren(dialogIcon.firstElementChild ? dialogIcon.firstElementChild.cloneNode(true) : '');
+    dialogSave.classList.toggle('action-danger', isDelete);
+    dialogSave.classList.toggle('action-primary', !isDelete);
+    dialogKbdHints.replaceChildren();
+    const primaryHint = document.createElement('span');
+    const primaryKbd = document.createElement('kbd');
+    primaryKbd.textContent = isDelete ? 'Ctrl+Enter' : 'Enter';
+    primaryHint.append(primaryKbd, isDelete ? ' Delete' : ' Save');
+    const escHint = document.createElement('span');
+    const escKbd = document.createElement('kbd');
+    escKbd.textContent = 'Esc';
+    escHint.append(escKbd, ' Cancel');
+    dialogKbdHints.append(primaryHint, escHint);
+
+    fieldTitle.hidden = isMove || isDelete;
+    fieldEstimate.hidden = isMove || isDelete;
     fieldDate.hidden = !isMove;
+    fieldDelete.hidden = !isDelete;
 
     if (mode === 'add') {
       inputTitle.value = '';
@@ -1133,10 +1176,30 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     } else if (mode === 'move' && active) {
       inputDate.value = active.plannedDate;
       moveCalendar.setSelected(active.plannedDate, true);
+    } else if (mode === 'delete' && active) {
+      deleteConfirmText.textContent = `Delete "${active.title}"? This removes the task from ${formatReadableDay(active.plannedDate)} and cannot be undone.`;
+      const notes: string[] = [];
+      if (active.completedSessions > 0) {
+        notes.push(
+          `${active.completedSessions} completed Pomodoro${active.completedSessions === 1 ? '' : 's'} will stay recorded in History.`,
+        );
+      }
+      if (
+        latestSnapshot &&
+        latestSnapshot.kind === 'Focus' &&
+        latestSnapshot.phase !== 'Ready' &&
+        latestSnapshot.activeTask?.id === active.id
+      ) {
+        notes.push('The active focus countdown will continue as standalone focus.');
+      }
+      deleteConfirmNote.textContent = notes.join(' ');
+      deleteConfirmNote.hidden = notes.length === 0;
     }
 
     dialog.showModal();
-    if (isMove) {
+    if (isDelete) {
+      dialogCancel.focus();
+    } else if (isMove) {
       moveCalendar.focusSelected();
     } else {
       inputTitle.focus();
@@ -1153,6 +1216,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   addButton.addEventListener('click', () => openDialog('add', addButton));
   editButton.addEventListener('click', () => openDialog('edit', editButton));
   moveButton.addEventListener('click', () => openDialog('move', moveButton));
+  deleteButton.addEventListener('click', () => openDialog('delete', deleteButton));
   dialogCancel.addEventListener('click', () => closeTaskDialog(true));
   dialogClose.addEventListener('click', () => closeTaskDialog(true));
   dialog.addEventListener('cancel', () => {
@@ -1263,6 +1327,21 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     dialogError.textContent = '';
 
     try {
+      if (dialogMode === 'delete') {
+        const active = selectedTask();
+        if (!active) return;
+        const currentIndex = tasks.findIndex((task) => task.id === active.id);
+        const nextTaskId = tasks[currentIndex + 1]?.id ?? tasks[currentIndex - 1]?.id ?? null;
+        await planner.deleteTask(active.id);
+        dialog.close();
+        await loadDay(selectedDay, nextTaskId);
+        announce(`Deleted "${active.title}".`);
+        if (tasks.length === 0) {
+          addButton.focus();
+        }
+        return;
+      }
+
       if (dialogMode === 'move') {
         const active = selectedTask();
         if (!active) return;
@@ -1317,7 +1396,10 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
         announce(`Updated "${updated.title}".`);
       }
     } catch {
-      dialogError.textContent = 'Could not save task changes. Check your input and try again.';
+      dialogError.textContent =
+        dialogMode === 'delete'
+          ? 'Could not delete the task. Try again.'
+          : 'Could not save task changes. Check your input and try again.';
       dialogError.hidden = false;
     }
   });

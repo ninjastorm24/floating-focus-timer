@@ -1,7 +1,7 @@
 {
   "name": "floating-pomodoro",
   "productName": "Floating Pomodoro",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "A floating desktop focus timer",
   "license": "MIT",
@@ -15,6 +15,7 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node --test \"dist/tests/**/*.test.js\"",
+    "check:plan-sync": "node scripts/check-plan-sync.mjs --check",
     "prestart": "npm run build",
     "start": "electron-forge start",
     "prepackage": "npm run build",

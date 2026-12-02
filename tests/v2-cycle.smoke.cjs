@@ -145,6 +145,8 @@ async function launchPackaged(exe, profile) {
       })()`);
       return (
         layout.controlsFit &&
+        layout.width <= 260 &&
+        layout.height <= 68 &&
         layout.width === layout.scrollWidth &&
         layout.height === layout.scrollHeight &&
         layout.width === layout.viewportWidth &&

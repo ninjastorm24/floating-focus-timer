@@ -28,6 +28,6 @@ For brand changes, use [mark.svg](assets/mark.svg) for the title bar and [logo.s
    ```
 
    Each suite accepts the packaged executable path as its first argument for custom output directories. For Windows icon changes, check the running taskbar button and identify whether you launched the portable, installed or development build. Record the Windows version and display scale.
-3. Open a pull request describing the user-facing change and what you verified. Update the relevant plan section if requirements or behavior change. Record a major product or architecture decision in the decision log for the affected version ([v1](plan/v1/DECISION_LOG.md), [v2](plan/v2/DECISION_LOG.md)).
+3. Open a pull request describing the user-facing change and what you verified. Run `npm.cmd run check:plan-sync` to see which `plan/` documents correspond to your changes (GitHub Actions also runs `.github/workflows/plan-sync.yml` automatically on PRs and pushes). Update the relevant plan section if requirements or behavior change, and record any major product or architecture decision in the decision log for the affected version ([v1](plan/v1/DECISION_LOG.md), [v2](plan/v2/DECISION_LOG.md)).
 
 Keep discussions respectful and feedback focused on the work. Share screenshots only when you have permission and remove private information first. Report security concerns privately using the [security policy](SECURITY.md). Contributions to the project code and documentation are distributed under the [MIT license](LICENSE).

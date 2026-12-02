@@ -177,6 +177,13 @@ test('strictly validates planner IPC payloads and rejects malformed input', () =
     throws(() => planner.moveTask(task.id, 'not-a-date'));
     throws(() => planner.setTaskCompleted(task.id, 'yes'));
     throws(() => planner.setTaskCompleted('unknown', true));
+    throws(() => planner.deleteTask(''));
+    throws(() => planner.deleteTask(123));
+    throws(() => planner.deleteTask('unknown'));
+
+    const deleted = planner.deleteTask(task.id);
+    strictEqual(deleted.id, task.id);
+    deepStrictEqual(planner.listTasksByDate('2026-12-07'), []);
   } finally {
     store.close();
   }

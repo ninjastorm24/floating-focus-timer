@@ -151,6 +151,22 @@ export class FocusTimer {
     return null;
   }
 
+  detachTask(taskId: string, nowMs: number): TimerSnapshot | null {
+    if (
+      this.state.kind === 'Focus' &&
+      this.state.phase !== 'Ready' &&
+      this.state.activeTask &&
+      this.state.activeTask.id === taskId
+    ) {
+      this.state = {
+        ...this.state,
+        activeTask: null,
+      };
+      return this.snapshot(nowMs);
+    }
+    return null;
+  }
+
   advance(command: TimerCommand, nowMs: number, options: TimerCommandOptions = {}): TimerAdvanceResult {
     let completedFocus: CompletedFocusEvent | null = null;
     let breakCompleted = false;

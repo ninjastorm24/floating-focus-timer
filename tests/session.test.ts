@@ -172,3 +172,55 @@ test('persists task and standalone completions atomically with cycle position ac
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('detaches an active task run when the task is deleted so completion commits cleanly as standalone focus', () => {
+  const store = new FocusStore(':memory:', () => 1_000);
+  const scheduler = fakeSchedule();
+  let elapsed = 0;
+  const wallTime = new Date(2026, 11, 7, 11, 0, 0).getTime();
+  const session = new TimerSession(() => elapsed, scheduler.schedule, {
+    store,
+    wallNow: () => wallTime + elapsed,
+  });
+  try {
+    const task = store.createTask({
+      title: 'Temporary task',
+      plannedDate: '2026-12-07',
+      estimatedPomodoros: 2,
+    });
+
+    // Complete 1 session on the task first
+    session.setDuration(5);
+    session.dispatch('start', { task: { id: task.id, title: task.title } });
+    elapsed += 5 * 60_000;
+    session.dispatch('refresh');
+    session.dispatch('skip-break');
+
+    // Start a 2nd session on the same task, then delete the task mid-run
+    session.dispatch('start', { task: { id: task.id, title: task.title } });
+    elapsed += 60_000;
+    store.deleteTask(task.id);
+    session.detachTask(task.id);
+
+    const midRun = session.dispatch('refresh');
+    strictEqual(midRun.phase, 'Running');
+    strictEqual(midRun.activeTask, null);
+
+    // Let the detached run finish -> commits cleanly as standalone focus with no FK error
+    elapsed += 4 * 60_000;
+    const afterExpiry = session.dispatch('refresh');
+    strictEqual(afterExpiry.kind, 'ShortBreak');
+    strictEqual(store.getCycleState().nextCyclePosition, 3);
+
+    const history = store.getDayHistory('2026-12-07');
+    strictEqual(history.sessionCount, 2);
+    strictEqual(history.focusMinutes, 10);
+    deepStrictEqual(history.tasks, [
+      { taskId: null, taskTitle: 'Temporary task', sessionCount: 1, focusMinutes: 5 },
+      { taskId: null, taskTitle: null, sessionCount: 1, focusMinutes: 5 },
+    ]);
+  } finally {
+    session.dispose();
+    store.close();
+  }
+});

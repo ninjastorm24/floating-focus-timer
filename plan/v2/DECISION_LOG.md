@@ -39,3 +39,15 @@ Ship the new dashboard metrics, refreshed UI and Windows taskbar branding as a m
 ## DEC-031 · Calendar and task-dialog release v0.4.0 · 2026-12-02
 
 Use a minor release for the new calendar and keyboard-first task workflows. Keep product copy platform-neutral and identify the supported platform on each download.
+
+## DEC-032 · Task deletion with preserved history and active-run detachment · 2026-12-02
+
+Add confirmed task deletion to the Daily Tasks workflow without erasing historical focus metrics or interrupting an active timer. Bump the SQLite schema to version 2 by adding a nullable `task_title` column to `focus_sessions` (migrated in-place via `ALTER TABLE` from v1 databases). Inside the deletion transaction, snapshot the task's title onto linked `focus_sessions` and clear `task_id` before deleting the `tasks` row so History keeps both earned focus minutes and the deleted task's name distinct from standalone focus. If the deleted task is attached to a live running or paused focus session, detach the timer cleanly to standalone focus via `TimerSession.detachTask` so expiry commits without a foreign-key violation.
+
+## DEC-033 · Automated plan-sync workflow · 2026-12-02
+
+Keep `plan/` synchronized with repository changes via a single zero-dependency analyzer ([scripts/check-plan-sync.mjs](../../scripts/check-plan-sync.mjs)) wired into three surfaces: (1) an Antigravity `Stop` lifecycle hook ([.agents/hooks.json](../../.agents/hooks.json)) paired with the [sync-plan skill](../../.agents/skills/sync-plan/SKILL.md) that automatically prompts once per turn when code/test/packaging files change without `plan/` updates, (2) a GitHub Actions workflow ([.github/workflows/plan-sync.yml](../../.github/workflows/plan-sync.yml)) that posts a step summary and advisory warning on PRs and pushes when `plan/` was not touched, and (3) `npm run check:plan-sync` for manual checks. Exclude `.agents/` and `scripts/` from `app.asar` in [forge.config.js](../../forge.config.js).
+
+## DEC-034 · Task deletion, icon polish, and compact pill release v0.4.1 · 2026-12-02
+
+Ship confirmed task deletion (SQLite schema v2 migration with preserved History titles and active-run detachment), consistent button iconography, the compact floating pill sizing fix, and the automated plan-sync workflow as patch release `0.4.1` (tag `v0.4.1`).

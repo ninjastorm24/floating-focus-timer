@@ -28,6 +28,7 @@ const planner: PlannerApi = {
   updateTask: (input) => ipcRenderer.invoke('planner:update-task', input),
   moveTask: (id, plannedDate) => ipcRenderer.invoke('planner:move-task', id, plannedDate),
   setTaskCompleted: (id, completed) => ipcRenderer.invoke('planner:set-completed', id, completed),
+  deleteTask: (id) => ipcRenderer.invoke('planner:delete-task', id),
   getWeeklyHistory: (selectedDay) => ipcRenderer.invoke('history:get-week', selectedDay),
   getDashboardMetrics: (selectedDay) => ipcRenderer.invoke('planner:get-dashboard', selectedDay),
 };

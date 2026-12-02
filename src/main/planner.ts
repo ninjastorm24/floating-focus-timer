@@ -108,6 +108,10 @@ export class PlannerService {
     return this.store.setTaskCompleted(parseTaskId(rawId), parseCompleted(rawCompleted));
   }
 
+  deleteTask(rawId: unknown): TaskRecord {
+    return this.store.deleteTask(parseTaskId(rawId));
+  }
+
   getWeeklyHistory(rawDate: unknown): WeeklyHistorySummary {
     return this.store.getWeeklyHistory(parseLocalDate(rawDate, 'selectedDay'));
   }

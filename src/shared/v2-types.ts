@@ -99,6 +99,7 @@ export interface PlannerApi {
   updateTask(input: UpdateTaskInput): Promise<TaskRecord>;
   moveTask(id: string, plannedDate: string): Promise<TaskRecord>;
   setTaskCompleted(id: string, completed: boolean): Promise<TaskRecord>;
+  deleteTask(id: string): Promise<void>;
   getWeeklyHistory(selectedDay: string): Promise<WeeklyHistorySummary>;
   getDashboardMetrics(selectedDay: string): Promise<DashboardMetrics>;
 }

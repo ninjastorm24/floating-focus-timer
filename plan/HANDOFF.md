@@ -7,4 +7,4 @@ The v2 handoff includes the verified portable taskbar icon and its next installe
 
 Record updates in the affected version.
 
-The calendar and task-dialog release uses package version 0.4.0. See the [v2 handoff](v2/HANDOFF.md) for installer and hardware qualification.
+The v0.4.1 release adds confirmed task deletion (`TASK-021`), consistent action icons, a fixed compact floating timer pill, and the automated plan-sync workflow (`TASK-022`). See the [v2 handoff](v2/HANDOFF.md) for current verification and remaining installer/hardware qualification.

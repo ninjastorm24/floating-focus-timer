@@ -213,7 +213,12 @@
                   <p id="planner-day-label" class="card-subtitle"></p>
                 </div>
               </div>
-              <button id="add-task" class="subtle-primary" type="button">+ Add Task</button>
+              <button id="add-task" class="subtle-primary" type="button">
+                <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M8 3.25v9.5M3.25 8h9.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                </svg>
+                <span>Add Task</span>
+              </button>
             </header>
 
             <div id="task-list" class="task-list" role="list"></div>
@@ -236,10 +241,41 @@
                 </div>
                 <progress id="detail-bar" class="detail-bar" aria-hidden="true" value="0" max="1"></progress>
                 <div class="detail-actions">
-                  <button id="focus-selected-task" class="subtle-primary" type="button">Start focus</button>
-                  <button id="toggle-task-status" class="ghost-btn" type="button"></button>
-                  <button id="edit-task" class="ghost-btn" type="button">Edit task</button>
-                  <button id="move-task" class="ghost-btn" type="button">Move to day&hellip;</button>
+                  <button id="focus-selected-task" class="subtle-primary" type="button">
+                    <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path d="M5 3.6 12.2 8 5 12.4V3.6Z" fill="currentColor"/>
+                    </svg>
+                    <span>Start focus</span>
+                  </button>
+                  <button id="toggle-task-status" class="ghost-btn" type="button">
+                    <svg id="toggle-status-icon-done" class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <circle cx="8" cy="8" r="5.75" stroke="currentColor" stroke-width="1.5"/>
+                      <path d="m5.5 8.1 1.7 1.7 3.3-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <svg id="toggle-status-icon-reopen" class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true" hidden>
+                      <path d="M3.5 6.5A4.75 4.75 0 1 1 4.1 10.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                      <path d="M3.25 3.5v3.25H6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span id="toggle-task-status-label">Mark finished</span>
+                  </button>
+                  <button id="edit-task" class="ghost-btn" type="button" title="Edit task">
+                    <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path d="M11.2 2.9a1.45 1.45 0 0 1 2.05 2.05L6.1 12.1 3.2 12.9l.8-2.9 7.2-7.1Z" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>Edit</span>
+                  </button>
+                  <button id="move-task" class="ghost-btn" type="button" title="Move task to another day">
+                    <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <rect x="2.5" y="3.5" width="11" height="10" rx="2" stroke="currentColor" stroke-width="1.45"/>
+                      <path d="M5.5 2.2v2.4M10.5 2.2v2.4M2.5 6.8h11" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>
+                    </svg>
+                    <span>Move</span>
+                  </button>
+                  <button id="delete-task" class="ghost-btn danger-btn detail-delete-btn" type="button" aria-label="Delete task" title="Delete task">
+                    <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path d="M3.25 4.5h9.5M6.25 4.5V3.4a.9.9 0 0 1 .9-.9h1.7a.9.9 0 0 1 .9.9v1.1m-5.1 0 .58 7.55a1.25 1.25 0 0 0 1.24 1.15h3.06a1.25 1.25 0 0 0 1.24-1.15l.58-7.55" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </button>
                 </div>
               </div>
             </div>
@@ -395,7 +431,12 @@
             </div>
           </div>
 
-          <button id="open-full-history" class="link-btn insight-link" type="button">Open full history &rarr;</button>
+          <button id="open-full-history" class="link-btn insight-link" type="button">
+            <span>Open full history</span>
+            <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
         </div>
 
         <div class="insight-chart-wrap">
@@ -540,6 +581,11 @@
         </div>
       </div>
 
+      <div id="field-delete" class="dialog-field delete-confirm-box" hidden>
+        <p id="delete-confirm-text" class="delete-confirm-text"></p>
+        <p id="delete-confirm-note" class="delete-confirm-note" hidden></p>
+      </div>
+
       <p id="dialog-error" class="error dialog-error" role="alert" hidden></p>
 
       <footer class="dialog-footer">
@@ -548,8 +594,16 @@
           <span><kbd>Esc</kbd> Cancel</span>
         </div>
         <div class="dialog-actions">
-          <button id="dialog-cancel" class="ghost-btn" type="button">Cancel</button>
-          <button id="dialog-save" class="action-primary" type="submit">Save</button>
+          <button id="dialog-cancel" class="ghost-btn" type="button">
+            <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="m4.5 4.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <span>Cancel</span>
+          </button>
+          <button id="dialog-save" class="action-primary" type="submit">
+            <span id="dialog-save-icon" class="btn-icon-slot" aria-hidden="true"></span>
+            <span id="dialog-save-label">Save</span>
+          </button>
         </div>
       </footer>
     </form>

@@ -338,6 +338,41 @@ async function verifyV2AcceptanceJourney(exe, seedV1Profile) {
     await evaluate(app.renderer, "document.querySelectorAll('.history-bar-btn')[2].click(); true");
     await waitFor(() => evaluate(app.renderer, "document.getElementById('history-day-total').dataset.minutes === '75'"), 'relaunch Wednesday 75m');
 
+    // Delete the completed task from Wednesday -> task disappears from planner, History retains 50m + 75m with title
+    await evaluate(app.renderer, "document.getElementById('tab-planner').click(); true");
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('detail-title').textContent === 'Launch v2 milestone'"), 'back to Wednesday task');
+    await evaluate(app.renderer, "document.getElementById('delete-task').click(); true");
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('task-dialog').open && document.getElementById('delete-confirm-note').textContent.includes('5 completed Pomodoros')"), 'delete confirm dialog');
+    await evaluate(app.renderer, "document.getElementById('task-form').requestSubmit(); true");
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('detail-content').hidden === true && document.getElementById('task-list').textContent.includes('No tasks planned')"), 'task deleted');
+
+    await evaluate(app.renderer, "document.getElementById('tab-history').click(); true");
+    await waitFor(() => evaluate(app.renderer, "document.querySelectorAll('.history-bar-btn').length === 7"), 'history after delete');
+    await evaluate(app.renderer, "document.querySelectorAll('.history-bar-btn')[0].click(); true");
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('history-day-total').dataset.minutes === '50'"), 'Monday 50m retained after delete');
+    assert.equal(await evaluate(app.renderer, "document.querySelector('.history-record-title').textContent"), 'Launch v2 milestone');
+    await evaluate(app.renderer, "document.querySelectorAll('.history-bar-btn')[2].click(); true");
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('history-day-total').dataset.minutes === '75'"), 'Wednesday 75m retained after delete');
+    assert.equal(await evaluate(app.renderer, "document.querySelector('.history-record-title').textContent"), 'Launch v2 milestone');
+
+    // Deleting a task while actively focusing on it detaches to Standalone focus without stopping the countdown
+    await evaluate(app.renderer, "document.getElementById('tab-planner').click(); true");
+    await evaluate(app.renderer, `(() => {
+      document.getElementById('add-task').click();
+      document.getElementById('input-title').value = 'Active delete check';
+      document.getElementById('task-form').requestSubmit();
+      return true;
+    })()`);
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('detail-title').textContent === 'Active delete check'"), 'active delete task created');
+    await evaluate(app.renderer, "document.getElementById('focus-selected-task').click(); true");
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('focus-target-label').textContent === 'Focusing on: Active delete check'"), 'focusing on active task');
+    await evaluate(app.renderer, "document.getElementById('delete-task').click(); true");
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('task-dialog').open && document.getElementById('delete-confirm-note').textContent.includes('standalone focus')"), 'active delete warning');
+    await evaluate(app.renderer, "document.getElementById('task-form').requestSubmit(); true");
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('focus-target-label').textContent === 'Standalone focus' && document.getElementById('session-view').dataset.phase === 'Running'"), 'detached to standalone running');
+    await evaluate(app.renderer, "document.getElementById('reset').click(); true");
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('session-view').dataset.phase === 'Ready'"), 'reset after active delete');
+
     await app.closeActiveWindow('index');
     app = null;
   } finally {
@@ -394,6 +429,7 @@ async function verifyV1TimerAndWindowRegressions(exe) {
           assert.match(await full("window.timer.start().catch(err => err.message)"), /Invalid timer request/);
           assert.match(await compact("window.timer.reset().catch(err => err.message)"), /Invalid timer request/);
           assert.match(await compact("window.planner.listTasksByDate('2026-12-07').catch(err => err.message)"), /Invalid planner sender/);
+          assert.match(await compact("window.planner.deleteTask('any-id').catch(err => err.message)"), /Invalid planner sender/);
         }
         await expand();
         assert.deepEqual(await main('fullWindow.getNormalBounds()'), originalBounds);

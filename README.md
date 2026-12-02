@@ -13,7 +13,7 @@ Use the Windows x64 ZIP for Windows 11. Extract the entire archive to a folder y
 3. A completed session starts a break. Every fourth completion starts a longer break. Mark a task finished when its work is done.
 4. Review focus minutes, completed tasks, streak and session count on the dashboard. Open **History** to see the week or select a day for its breakdown.
 
-Tasks, completed sessions and the next cycle position are saved locally in SQLite. Closing the app ends the active countdown. Moving a task preserves the days on which you earned its focus time.
+Tasks, completed sessions and the next cycle position are saved locally in SQLite. Closing the app ends the active countdown. Moving or deleting a task preserves the days on which you earned its focus time, and deleting an active task continues the live countdown as standalone focus.
 
 ## Install on Windows
 

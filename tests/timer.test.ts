@@ -139,3 +139,22 @@ test('syncs renamed active task title without disturbing the running countdown',
   strictEqual(updated?.remainingMs, 1_495_000);
   strictEqual(timer.syncTaskTitle('other-task', 'Ignored', 6_000), null);
 });
+
+test('detaches a deleted active task to standalone focus without disturbing the countdown', () => {
+  const timer = new FocusTimer();
+  timer.advance('start', 0, { task: { id: 'task-1', title: 'To delete' } });
+  strictEqual(timer.detachTask('other-task', 4_000), null);
+  const detached = timer.detachTask('task-1', 5_000);
+  strictEqual(detached?.activeTask, null);
+  strictEqual(detached?.phase, 'Running');
+  strictEqual(detached?.remainingMs, 1_495_000);
+
+  // Also works while paused
+  timer.advance('reset', 6_000);
+  timer.advance('start', 10_000, { task: { id: 'task-2', title: 'Paused task' } });
+  timer.advance('pause', 20_000);
+  const pausedDetached = timer.detachTask('task-2', 25_000);
+  strictEqual(pausedDetached?.activeTask, null);
+  strictEqual(pausedDetached?.phase, 'Paused');
+  strictEqual(pausedDetached?.remainingMs, 1_490_000);
+});
