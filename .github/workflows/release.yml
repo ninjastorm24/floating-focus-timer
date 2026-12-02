@@ -83,7 +83,9 @@ jobs:
           $notes = @(
             "## Floating Pomodoro $tag"
             ""
-            "Windows 11 x64 desktop focus timer built with Electron and TypeScript. Plan daily tasks, choose 5–50 minute focus sessions with automatic four-session short and long breaks, review weekly focus history stored locally in SQLite, and float the compact timer above your work in one of six screen positions."
+            "Windows 11 x64 desktop focus timer built with Electron and TypeScript. Plan daily tasks, choose 5–50 minute focus sessions with automatic four-session short and long breaks, track focus minutes, finished tasks and streaks on the dashboard, review weekly focus history stored locally in SQLite, and float the compact timer above your work in one of six screen positions."
+            ""
+            "The full window includes a branded sidebar and title bar, a redesigned duration picker and Weekly Insight. The portable executable, installer and running taskbar button use the orbit-clock icon."
             ""
             "### Downloads (Windows 11 x64)"
             ""

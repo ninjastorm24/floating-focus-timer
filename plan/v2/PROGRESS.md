@@ -194,3 +194,35 @@ Pushed commit `d487216` to `origin/main` and annotated tag `v0.2.0`. Both GitHub
   - `Floating-Pomodoro-0.2.0-Setup.exe` (`155,334,656` bytes) — SHA-256 `e2041e00701b288bd472a599bf206d4758dafa2e80cf3b6750a6d71f03b1dc8b`
 
 All v2 **Dev** tasks (`TASK-013`–`TASK-016`) and automated packaged **Test** tasks (`TASK-017`–`TASK-019`) are **Done**. `TASK-020` remains **In Progress** strictly for the manual/hardware/signing-policy items (disposable-desktop Setup install/uninstall, SmartScreen/signing decision `Q-03`, live sleep/clock readings, mixed-DPI unplug, clean offline Windows run, and cold-start check).
+
+## Modern sidebar dashboard UI refresh · 2026-12-02
+
+Modernized the full-window UI and lightly polished the ultra-compact dark floating pill (`DEC-027`) with zero new dependencies and zero SQLite schema changes:
+- Added `DashboardMetrics` in [src/shared/v2-types.ts](../../src/shared/v2-types.ts), implemented `FocusStore.getDashboardMetrics` in [src/main/storage.ts](../../src/main/storage.ts) (today vs. previous-day focus minutes, completed/total tasks, Pomodoros, consecutive-day focus streak, weekly completed tasks, and weekly bar data), validated in [src/main/planner.ts](../../src/main/planner.ts), wired Full-window-only IPC `planner:get-dashboard` in [src/main/ipc.ts](../../src/main/ipc.ts), and exposed `window.planner.getDashboardMetrics` in [src/preload/index.ts](../../src/preload/index.ts).
+- Rebuilt [src/renderer/index.html](../../src/renderer/index.html), [src/renderer/timer.css](../../src/renderer/timer.css), and [src/renderer/index.ts](../../src/renderer/index.ts) with the soft-lavender sidebar dashboard (sticky wave accent, hero greeting and date navigator, 4 KPI cards with delta badges, Daily Tasks card with inline completion checkboxes and integrated selected-task action bar, elevated timer card with a custom 2-column anchored duration popover synced to `#focus-duration` and preserving all 10 presets and 4-session break cycle, embedded interactive `Weekly Insight` chart, refreshed History view, `100dvh` full-viewport layout with zero outer page scroll at default and maximized sizes, arrow-free custom translucent lavender scrollbars, responsive collapse down to `320 × 480`, and polished dark compact pill). Enabled Windows native `titleBarStyle: 'hidden'` + light lavender `titleBarOverlay` with a draggable `36px` title bar and adjusted default full window dimensions to `1160 × 760` in [src/main/windows.ts](../../src/main/windows.ts).
+- Added unit tests for `getDashboardMetrics` (including yesterday deltas and streak carry-over/reset) in [tests/history.test.ts](../../tests/history.test.ts) and updated the preload key check in [tests/v2-storage.smoke.cjs](../../tests/v2-storage.smoke.cjs).
+
+**Verified evidence:**
+- `npm.cmd run typecheck`: exit 0.
+- `npm.cmd test`: exit 0, **28/28** unit tests passed.
+- Renderer bundle check: `dist/src/renderer/index.js` contains zero CommonJS `require`/`exports` calls.
+- Packaged Windows x64 build (`out/ui-refresh-v7/Floating Pomodoro-win32-x64/Floating Pomodoro.exe`):
+  - Default launch viewport check: `docOverflow: false`, `shellOverflow: false` (`726 / 726`), zero outer scrollbar.
+  - `node tests/v2-storage.smoke.cjs`: **PASS**
+  - `node tests/v2-cycle.smoke.cjs`: **PASS**
+  - `node tests/v2-journey.smoke.cjs`: **PASS** (including narrow `320 × 480` zero-overflow, `forced-colors` focus outline, 6-anchor float placement and exact normal-bounds restoration, compact fit across Focus/Break/Skip, and 100 expand/float cycles)
+  - Visually inspected live rendered Electron screenshots of Dashboard (full viewport), small window (`720 × 520` arrow-free custom pill scrollbar), open duration popover, integrated lavender title bar, History, and Compact views.
+
+## Windows logo and app icons (2026-12-02)
+
+Added SVG mark, SVG and PNG wordmarks, eleven transparent square PNGs (16 through 1024 px), and a nine-size Windows ICO under [assets](../../assets/). Typecheck and all 28 unit tests passed. Decoded every ICO size and matched its pixels to the corresponding PNG. The packaged journey passed with a new check that both renderer logos load. Verified the 256 px icon payload in the app and Setup executables and checked the ASAR for both runtime assets.
+
+The local Forge rebuild step exited 1. Built the Windows x64 package directly with the repository's Electron Packager config, then ran Forge makers on that package under `out/brand-assets/`. TASK-020 remains in progress for manual qualification.
+
+## Full app branding and Windows taskbar (2026-12-02)
+
+Added the horizontal sidebar logo and explicit Windows taskbar details for both timer windows (DEC-029). Built the portable ZIP and Squirrel Setup under `out/windows-branded/make/`. Confirmed embedded artwork in the archived app executable and Setup. Launched the portable build, located its running taskbar button through Windows UI Automation and visually confirmed the orbit-clock at 125% scaling (`out/windows-branded/taskbar-button.png`). Typecheck, all 28 unit tests and the packaged v2 journey passed. Installed shortcut pin/relaunch remains part of TASK-020.
+
+## v0.3.0 release preflight · 2026-12-02
+
+Updated public usage, contribution and issue guidance, dashboard API documentation and Windows release notes. The v0.3.0 package passed typecheck, all 28 unit tests and the three packaged Windows suites (storage, cycle, journey) against `out/v0.3.0-preflight/`. The manual installer, offline and hardware checks in TASK-020 remain open.

@@ -2,7 +2,13 @@
 
 ## Current state · 2026-12-02
 
-**All v2 features and automated tests are done, and `v0.2.0` is live on GitHub Releases:**
+The local build uses the new [logo and app icons](../../assets/) in the title bar, sidebar, window and Windows packaging. The portable taskbar button was visually verified with the packaged executable in `out/windows-branded/`. At the next disposable-desktop install check, confirm the Start menu shortcut and pinned taskbar icon after relaunch.
+
+**Modern sidebar dashboard UI refresh implemented and verified locally (`DEC-027`, included in the v0.3.0 release candidate):**
+- Added SQLite-backed `planner:get-dashboard` metrics (Focus Time, Completed Tasks, Current Streak, Pomodoros, yesterday deltas, and embedded `Weekly Insight` chart), slim lavender sidebar navigation, inline task checkboxes, integrated Windows `titleBarOverlay` lavender title bar, `100dvh` viewport-fit layout (zero outer scroll at default and maximized sizes), arrow-free custom translucent lavender scrollbars, custom 2-column duration popover, elevated timer card, refreshed History view, and polished dark compact pill.
+- Verified with `npm.cmd run typecheck`, `npm.cmd test` (**28/28** passed), live Electron screenshot inspection, and all three packaged Windows smoke suites (`v2-storage.smoke.cjs`, `v2-cycle.smoke.cjs`, `v2-journey.smoke.cjs`) against `out/ui-refresh-v7/`.
+
+**Previous GitHub Release (`v0.2.0`, pre-UI refresh):**
 - [Floating Pomodoro v0.2.0](https://github.com/ninjastorm24/floating-focus-timer/releases/tag/v0.2.0) (`d487216`, Release run `46856223202`, Windows build run `46856155568`)
 - `Floating-Pomodoro-win32-x64-0.2.0.zip` — SHA-256 `e41b342a94d2255ac058b65af554df01b2d2385d0c7aad3962bddabb682fe5d1`
 - `Floating-Pomodoro-0.2.0-Setup.exe` — SHA-256 `e2041e00701b288bd472a599bf206d4758dafa2e80cf3b6750a6d71f03b1dc8b`
@@ -15,6 +21,6 @@
 
 ## Remaining manual / hardware / policy items (`TASK-020`)
 
-1. Test `Floating-Pomodoro-0.2.0-Setup.exe` (install, Start menu launch, uninstall) and portable ZIP offline run on a disposable Windows desktop.
+1. Test the latest release’s Setup executable (install, Start menu launch, uninstall) and portable ZIP offline run on a disposable Windows desktop.
 2. Capture exact Windows installer warning text / Protection History entry and decide signing policy (`Q-03`).
 3. On an isolated Windows machine / dual-monitor setup: record live sleep/wake & civil-time edit clock readings (`TASK-003`), mixed-DPI secondary-monitor unplug (`TASK-007`), cold-start time, and optional Narrator check (`TASK-008`).

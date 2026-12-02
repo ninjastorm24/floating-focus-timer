@@ -1,6 +1,11 @@
+const { join } = require('node:path');
+
+const windowsIcon = join(__dirname, 'assets', 'icons', 'app.ico');
+
 module.exports = {
   packagerConfig: {
     asar: true,
+    icon: windowsIcon,
     ignore: [
       /^\/\.github(?:\/|$)/,
       /^\/brinstorm(?:\/|$)/,
@@ -9,7 +14,9 @@ module.exports = {
       /^\/src\/(?!renderer(?:\/|$))/,
       /^\/src\/renderer\/index\.ts$/,
       /^\/(?:tests|dist\/tests)(?:\/|$)/,
-      /\.(?:md|png)$/,
+      /^\/assets\/(?!(?:mark|logo)\.svg$|icons(?:$|\/app-256\.png$))/,
+      /\.md$/,
+      /^(?!\/assets\/icons\/app-256\.png$).*\.png$/,
       /^\/(?:forge\.config\.js|tsconfig\.json|\.node-version)$/,
     ],
   },
@@ -22,6 +29,7 @@ module.exports = {
         name: 'FloatingPomodoro',
         authors: 'Floating Pomodoro contributors',
         noMsi: true,
+        setupIcon: windowsIcon,
       },
     },
   ],

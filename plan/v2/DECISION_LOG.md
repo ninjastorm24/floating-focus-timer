@@ -19,3 +19,19 @@ Selected Node's built-in `node:sqlite` (`DatabaseSync`) instead of a third-party
 ## DEC-026 · v2 package version `0.2.0` · 2026-12-02
 
 The owner selected `0.2.0` (release tag `v0.2.0`) as the package version for the v2 daily tasks, focus cycle, and History release.
+
+## DEC-027 · Modern sidebar dashboard UI refresh · 2026-12-02
+
+Adopted a soft-lavender modern desktop dashboard design using pure HTML/CSS and inline SVGs (zero added dependencies, zero SQLite schema changes): an integrated Windows `titleBarOverlay` light lavender title bar and slim translucent scrollbars, a slim left sidebar (`Dashboard` / `History`) with decorative lavender wave that collapses on narrow widths, four real SQLite-backed KPI summary cards (`Today's Focus Time`, `Completed Tasks`, `Current Streak`, `Pomodoros`) plus an embedded interactive `Weekly Insight` chart exposed via Full-window-only `planner:get-dashboard` IPC, inline task checkboxes with integrated task detail actions, an elevated timer card with a custom anchored 2-column duration popover synced to `#focus-duration` (preserving all 10 presets and the 4-session automatic break cycle), and a lightly polished ultra-compact dark floating pill.
+
+## DEC-028 · Shared orbit-clock artwork · 2026-12-02
+
+Retain the dashboard's violet orbital motif and give it clock hands for recognition at small sizes. The renderer loads one local SVG for both brand placements. Windows packaging uses the multi-resolution ICO for the executable and Setup, while BrowserWindow uses its 256 px PNG export.
+
+## DEC-029 · Windows taskbar grouping · 2026-12-02
+
+Keep the installed app's Squirrel shortcut identity and stable launcher path for taskbar relaunch. Give the portable executable and development shell distinct identities so Explorer can select each build's own artwork and relaunch target when multiple copies are running. Both timer windows use the same details within each build.
+
+## DEC-030 · Dashboard release v0.3.0 · 2026-12-02
+
+Ship the new dashboard metrics, refreshed UI and Windows taskbar branding as a minor release of the v2 product. The package version distinguishes these user-facing additions from v0.2.0.

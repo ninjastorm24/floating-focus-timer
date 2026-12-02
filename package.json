@@ -1,7 +1,7 @@
 {
   "name": "floating-pomodoro",
   "productName": "Floating Pomodoro",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "A floating desktop focus timer",
   "license": "MIT",

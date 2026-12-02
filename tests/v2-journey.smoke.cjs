@@ -115,6 +115,10 @@ async function launchPackaged(exe, profile, initialWallMs) {
 
   const renderer = await connect(page.webSocketDebuggerUrl);
   await waitFor(() => evaluate(renderer, "typeof timerViewReady !== 'undefined'"), 'renderer script');
+  await waitFor(() => evaluate(renderer, `[['.titlebar-icon', 64], ['.brand-logo', 330]].every(([selector, width]) => {
+    const image = document.querySelector(selector);
+    return image?.complete && image.naturalWidth === width;
+  })`), 'packaged title bar and sidebar logos');
   await waitFor(() => evaluate(renderer, "document.querySelector('#session-view')?.hidden === false"), 'hydrated timer');
 
   await evaluate(mainClient, `(() => {

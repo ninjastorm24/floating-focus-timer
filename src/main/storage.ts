@@ -11,6 +11,7 @@ import {
   isValidFocusDurationMinutes,
   isValidLocalDate,
   nextCyclePosition,
+  offsetLocalDate,
   type CyclePosition,
   type FocusDurationMinutes,
 } from '../core/focus';
@@ -18,6 +19,7 @@ import type {
   CompletedFocusSession,
   CreateTaskInput,
   CycleState,
+  DashboardMetrics,
   DayHistorySummary,
   DayTaskBreakdown,
   RecordFocusCompletionInput,
@@ -475,6 +477,92 @@ export class FocusStore {
       weekEnd,
       days,
       selectedDay: this.getDayHistory(validDay),
+    };
+  }
+
+  getDashboardMetrics(selectedDay: string): DashboardMetrics {
+    const validDay = assertLocalDate(selectedDay, 'selectedDay');
+    const previousDay = offsetLocalDate(validDay, -1);
+    const weeklyHistory = this.getWeeklyHistory(validDay);
+
+    const sessionRow = this.db
+      .prepare(`
+        SELECT
+          COUNT(run_id) AS session_count,
+          COALESCE(SUM(duration_minutes), 0) AS focus_minutes
+        FROM focus_sessions
+        WHERE completion_day = ?
+      `)
+      .get(validDay) as Row;
+
+    const prevSessionRow = this.db
+      .prepare(`
+        SELECT
+          COUNT(run_id) AS session_count,
+          COALESCE(SUM(duration_minutes), 0) AS focus_minutes
+        FROM focus_sessions
+        WHERE completion_day = ?
+      `)
+      .get(previousDay) as Row;
+
+    const taskRow = this.db
+      .prepare(`
+        SELECT
+          COUNT(*) AS total_tasks,
+          COALESCE(SUM(completed), 0) AS completed_tasks
+        FROM tasks
+        WHERE planned_date = ?
+      `)
+      .get(validDay) as Row;
+
+    const prevTaskRow = this.db
+      .prepare(`
+        SELECT COALESCE(SUM(completed), 0) AS completed_tasks
+        FROM tasks
+        WHERE planned_date = ?
+      `)
+      .get(previousDay) as Row;
+
+    const weekTaskRow = this.db
+      .prepare(`
+        SELECT COALESCE(SUM(completed), 0) AS completed_tasks
+        FROM tasks
+        WHERE planned_date BETWEEN ? AND ?
+      `)
+      .get(weeklyHistory.weekStart, weeklyHistory.weekEnd) as Row;
+
+    const activeDayRows = this.db
+      .prepare(`
+        SELECT DISTINCT completion_day
+        FROM focus_sessions
+        WHERE completion_day <= ?
+        ORDER BY completion_day DESC
+      `)
+      .all(validDay);
+
+    const activeDays = new Set<string>(
+      activeDayRows.map((row) => asString(row.completion_day, 'completion_day')),
+    );
+
+    let streakCursor = activeDays.has(validDay) ? validDay : previousDay;
+    let currentStreakDays = 0;
+    while (activeDays.has(streakCursor)) {
+      currentStreakDays++;
+      streakCursor = offsetLocalDate(streakCursor, -1);
+    }
+
+    return {
+      date: validDay,
+      focusMinutes: asNumber(sessionRow.focus_minutes, 'focus_minutes'),
+      previousDayFocusMinutes: asNumber(prevSessionRow.focus_minutes, 'previous_day_focus_minutes'),
+      completedTasks: asNumber(taskRow.completed_tasks, 'completed_tasks'),
+      totalTasks: asNumber(taskRow.total_tasks, 'total_tasks'),
+      previousDayCompletedTasks: asNumber(prevTaskRow.completed_tasks, 'previous_day_completed_tasks'),
+      sessionCount: asNumber(sessionRow.session_count, 'session_count'),
+      previousDaySessionCount: asNumber(prevSessionRow.session_count, 'previous_day_session_count'),
+      currentStreakDays,
+      weekCompletedTasks: asNumber(weekTaskRow.completed_tasks, 'week_completed_tasks'),
+      weeklyHistory,
     };
   }
 

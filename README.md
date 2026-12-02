@@ -1,12 +1,19 @@
-# Floating Pomodoro
+# <img src="assets/mark.svg" width="36" height="36" alt=""> Floating Pomodoro
 
-Windows 11 desktop focus timer built with Electron and TypeScript. Start a 25-minute countdown and float it above your work. [Releases](https://github.com/ninjastorm24/floating-focus-timer/releases) · [Contributing](CONTRIBUTING.md) · [Project plan](plan/README.md)
+An offline focus timer and daily task planner for Windows 11. Plan work by day, float the countdown over another window, and review completed focus time in History. [Releases](https://github.com/ninjastorm24/floating-focus-timer/releases) · [Contributing](CONTRIBUTING.md) · [Project plan](plan/README.md)
 
 ## Run the portable Windows app
 
 Use the Windows x64 ZIP for Windows 11. Extract the entire archive to a folder you can write to, then open `Floating Pomodoro.exe`. Keep the extracted files together. The ZIP includes the runtime, so you can launch it without an installer or a separate Node.js or Electron installation.
 
-Select **Start** to begin a 25-minute focus session. Select **Float** to keep the timer visible while you work and **Expand** to return to the full controls. The app works offline. Closing the app ends the current session and relaunching opens a fresh timer.
+## Plan a focus session
+
+1. Open **Dashboard** and add a task with an estimate in Pomodoros, or start a standalone session.
+2. Choose a duration from 5 to 50 minutes (25 by default) and start. Use **Float** to keep the countdown above your work and **Expand** to return.
+3. A completed session starts a break. Every fourth completion starts a longer break. Mark a task finished when its work is done.
+4. Review focus minutes, completed tasks, streak and session count on the dashboard. Open **History** to see the week or select a day for its breakdown.
+
+Tasks, completed sessions and the next cycle position are saved locally in SQLite. Closing the app ends the active countdown. Moving a task preserves the days on which you earned its focus time.
 
 ## Install on Windows
 
@@ -25,7 +32,7 @@ npm.cmd start
 
 `npm.cmd run package -- --platform=win32 --arch=x64` creates the unpacked app under `out/`. `npm.cmd run make -- --platform=win32 --arch=x64` creates the portable ZIP and the Windows installer under `out/make/`.
 
-After packaging, run `node tests/full-window.smoke.cjs` to exercise the Windows timer window with keyboard input and a controlled clock.
+For the packaged storage, focus-cycle and UI checks, follow the [contributor guide](CONTRIBUTING.md#verify-and-submit-changes).
 
 ## Project layout
 
@@ -34,6 +41,7 @@ After packaging, run `node tests/full-window.smoke.cjs` to exercise the Windows 
 | [src/core/](src/core/) | Timer state and placement calculations |
 | [src/main/](src/main/) | Session ownership, windows, and IPC validation |
 | [src/preload/](src/preload/) and [src/renderer/](src/renderer/) | The restricted UI bridge and full and floating views |
+| [assets/](assets/) | SVG logos, PNG exports and the multi-size Windows icon |
 | [tests/](tests/) | Unit tests and packaged Windows smoke tests |
 | [plan/](plan/) | Product requirements, architecture, roadmap, and handoff |
 | [.github/](.github/) | Windows CI and issue and pull request templates |

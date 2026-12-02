@@ -146,3 +146,63 @@ test('reports actual focus minutes per day excluding breaks and preserves credit
     store.close();
   }
 });
+
+test('computes real SQLite dashboard metrics including yesterday deltas, active streak, and weekly totals', () => {
+  const store = new FocusStore(':memory:', () => 1_000);
+  const planner = new PlannerService(store);
+  try {
+    // Seed tasks across Dec 1 and Dec 2
+    const tPrev1 = planner.createTask({ title: 'Prev task 1', plannedDate: '2026-12-01', estimatedPomodoros: 2 });
+    const tPrev2 = planner.createTask({ title: 'Prev task 2', plannedDate: '2026-12-01', estimatedPomodoros: 1 });
+    planner.setTaskCompleted(tPrev1.id, true);
+    planner.setTaskCompleted(tPrev2.id, true);
+
+    const tToday1 = planner.createTask({ title: 'Today task 1', plannedDate: '2026-12-02', estimatedPomodoros: 2 });
+    const tToday2 = planner.createTask({ title: 'Today task 2', plannedDate: '2026-12-02', estimatedPomodoros: 2 });
+    const tToday3 = planner.createTask({ title: 'Today task 3', plannedDate: '2026-12-02', estimatedPomodoros: 1 });
+    planner.createTask({ title: 'Today task 4', plannedDate: '2026-12-02', estimatedPomodoros: 1 });
+    planner.setTaskCompleted(tToday1.id, true);
+    planner.setTaskCompleted(tToday2.id, true);
+    planner.setTaskCompleted(tToday3.id, true);
+
+    // Seed consecutive focus days: Nov 30, Dec 1 (80 min, 3 runs), Dec 2 (100 min, 4 runs)
+    store.recordCompletedFocusRun({ runId: 'r-nov30', taskId: null, completedAt: 1_000, completionDay: '2026-11-30', durationMinutes: 25 });
+    store.recordCompletedFocusRun({ runId: 'r-dec1-a', taskId: tPrev1.id, completedAt: 2_000, completionDay: '2026-12-01', durationMinutes: 30 });
+    store.recordCompletedFocusRun({ runId: 'r-dec1-b', taskId: tPrev1.id, completedAt: 3_000, completionDay: '2026-12-01', durationMinutes: 25 });
+    store.recordCompletedFocusRun({ runId: 'r-dec1-c', taskId: tPrev2.id, completedAt: 4_000, completionDay: '2026-12-01', durationMinutes: 25 });
+
+    store.recordCompletedFocusRun({ runId: 'r-dec2-a', taskId: tToday1.id, completedAt: 5_000, completionDay: '2026-12-02', durationMinutes: 25 });
+    store.recordCompletedFocusRun({ runId: 'r-dec2-b', taskId: tToday1.id, completedAt: 6_000, completionDay: '2026-12-02', durationMinutes: 25 });
+    store.recordCompletedFocusRun({ runId: 'r-dec2-c', taskId: tToday2.id, completedAt: 7_000, completionDay: '2026-12-02', durationMinutes: 25 });
+    store.recordCompletedFocusRun({ runId: 'r-dec2-d', taskId: tToday3.id, completedAt: 8_000, completionDay: '2026-12-02', durationMinutes: 25 });
+
+    const dec2 = planner.getDashboardMetrics('2026-12-02');
+    strictEqual(dec2.date, '2026-12-02');
+    strictEqual(dec2.focusMinutes, 100);
+    strictEqual(dec2.previousDayFocusMinutes, 80);
+    strictEqual(dec2.completedTasks, 3);
+    strictEqual(dec2.totalTasks, 4);
+    strictEqual(dec2.previousDayCompletedTasks, 2);
+    strictEqual(dec2.sessionCount, 4);
+    strictEqual(dec2.previousDaySessionCount, 3);
+    strictEqual(dec2.currentStreakDays, 3);
+    strictEqual(dec2.weekCompletedTasks, 5);
+    strictEqual(dec2.weeklyHistory.weekStart, '2026-11-30');
+    strictEqual(dec2.weeklyHistory.weekEnd, '2026-12-06');
+
+    // On Dec 3 before completing a session, streak from yesterday (Dec 2) still holds at 3 days
+    const dec3 = planner.getDashboardMetrics('2026-12-03');
+    strictEqual(dec3.currentStreakDays, 3);
+    strictEqual(dec3.focusMinutes, 0);
+    strictEqual(dec3.previousDayFocusMinutes, 100);
+
+    // On Dec 4 (missed Dec 3 completely), streak resets to 0
+    const dec4 = planner.getDashboardMetrics('2026-12-04');
+    strictEqual(dec4.currentStreakDays, 0);
+
+    throws(() => planner.getDashboardMetrics('invalid-date'));
+    throws(() => planner.getDashboardMetrics(123));
+  } finally {
+    store.close();
+  }
+});

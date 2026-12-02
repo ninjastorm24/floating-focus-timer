@@ -79,6 +79,20 @@ export interface WeeklyHistorySummary {
   readonly selectedDay: DayHistorySummary;
 }
 
+export interface DashboardMetrics {
+  readonly date: string;
+  readonly focusMinutes: number;
+  readonly previousDayFocusMinutes: number;
+  readonly completedTasks: number;
+  readonly totalTasks: number;
+  readonly previousDayCompletedTasks: number;
+  readonly sessionCount: number;
+  readonly previousDaySessionCount: number;
+  readonly currentStreakDays: number;
+  readonly weekCompletedTasks: number;
+  readonly weeklyHistory: WeeklyHistorySummary;
+}
+
 export interface PlannerApi {
   listTasksByDate(plannedDate: string): Promise<TaskRecord[]>;
   createTask(input: CreateTaskInput): Promise<TaskRecord>;
@@ -86,4 +100,5 @@ export interface PlannerApi {
   moveTask(id: string, plannedDate: string): Promise<TaskRecord>;
   setTaskCompleted(id: string, completed: boolean): Promise<TaskRecord>;
   getWeeklyHistory(selectedDay: string): Promise<WeeklyHistorySummary>;
+  getDashboardMetrics(selectedDay: string): Promise<DashboardMetrics>;
 }

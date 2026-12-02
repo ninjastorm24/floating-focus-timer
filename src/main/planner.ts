@@ -4,7 +4,13 @@ import {
   MIN_TASK_ESTIMATE,
   isValidLocalDate,
 } from '../core/focus';
-import type { CreateTaskInput, TaskRecord, UpdateTaskInput, WeeklyHistorySummary } from '../shared/v2-types';
+import type {
+  CreateTaskInput,
+  DashboardMetrics,
+  TaskRecord,
+  UpdateTaskInput,
+  WeeklyHistorySummary,
+} from '../shared/v2-types';
 import type { FocusStore } from './storage';
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -104,5 +110,9 @@ export class PlannerService {
 
   getWeeklyHistory(rawDate: unknown): WeeklyHistorySummary {
     return this.store.getWeeklyHistory(parseLocalDate(rawDate, 'selectedDay'));
+  }
+
+  getDashboardMetrics(rawDate: unknown): DashboardMetrics {
+    return this.store.getDashboardMetrics(parseLocalDate(rawDate, 'selectedDay'));
   }
 }

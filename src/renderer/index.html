@@ -8,146 +8,392 @@
   <script src="index.js" defer></script>
 </head>
 <body>
-  <main class="shell">
-    <header class="topbar full-only" id="planner-header" hidden>
-      <div class="brand-group">
-        <span class="brand-title">Daily focus</span>
-        <nav class="view-tabs" aria-label="Views">
-          <button id="tab-planner" class="tab-btn" type="button" aria-pressed="true">Daily tasks</button>
-          <button id="tab-history" class="tab-btn" type="button" aria-pressed="false">History</button>
-        </nav>
-      </div>
-      <div class="topbar-right">
-        <button id="active-timer-pill" class="active-timer-pill" type="button" hidden></button>
-        <nav id="day-nav" class="day-nav" aria-label="Select day">
-          <button id="prev-day" class="icon-btn" type="button" aria-label="Previous day" title="Previous day">&larr;</button>
-          <input id="planner-day" type="date" aria-label="Selected day">
-          <button id="next-day" class="icon-btn" type="button" aria-label="Next day" title="Next day">&rarr;</button>
-          <button id="today-day" class="ghost-btn" type="button">Today</button>
-        </nav>
-      </div>
-    </header>
+  <header class="window-titlebar full-only" id="window-titlebar" hidden>
+    <div class="titlebar-brand">
+      <img class="titlebar-icon" src="mark.svg" alt="">
+      <span class="titlebar-title">Floating Pomodoro</span>
+    </div>
+  </header>
 
-    <div id="planner-workspace" class="workspace">
-      <section id="planner-list-card" class="card planner-list-card full-only" aria-labelledby="planner-heading" hidden>
-        <header class="card-header">
-          <div>
-            <h2 id="planner-heading">Daily tasks</h2>
-            <p id="planner-day-label" class="card-subtitle"></p>
+  <div class="app-frame">
+    <aside class="sidebar full-only" id="app-sidebar" aria-label="Application navigation" hidden>
+      <div class="sidebar-top">
+        <div class="sidebar-brand">
+          <img class="brand-logo" src="logo.svg" width="165" height="32" alt="Floating Pomodoro">
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Views">
+          <button id="tab-planner" class="nav-btn" type="button" aria-pressed="true">
+            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M3.5 9.2 10 3.75l6.5 5.45V16a1.25 1.25 0 0 1-1.25 1.25H4.75A1.25 1.25 0 0 1 3.5 16V9.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M8 17.25v-4.5h4v4.5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+            <span>Dashboard</span>
+          </button>
+          <button id="tab-history" class="nav-btn" type="button" aria-pressed="false">
+            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <rect x="3.5" y="10.5" width="3" height="6" rx="1" stroke="currentColor" stroke-width="1.6"/>
+              <rect x="8.5" y="6.5" width="3" height="10" rx="1" stroke="currentColor" stroke-width="1.6"/>
+              <rect x="13.5" y="3.5" width="3" height="13" rx="1" stroke="currentColor" stroke-width="1.6"/>
+            </svg>
+            <span>History</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-wave" aria-hidden="true">
+        <svg viewBox="0 0 220 130" preserveAspectRatio="none" fill="none">
+          <path d="M0 90 C44 62, 82 108, 128 74 C162 49, 192 52, 220 68 L220 130 L0 130 Z" fill="url(#waveGradBack)"/>
+          <path d="M0 104 C54 78, 96 116, 148 86 C178 69, 202 76, 220 88 L220 130 L0 130 Z" fill="url(#waveGradFront)"/>
+          <defs>
+            <linearGradient id="waveGradBack" x1="0" y1="50" x2="220" y2="130" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#c9b8fb" stop-opacity="0.34"/>
+              <stop offset="100%" stop-color="#9e87f7" stop-opacity="0.22"/>
+            </linearGradient>
+            <linearGradient id="waveGradFront" x1="0" y1="70" x2="220" y2="130" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#b69ef9" stop-opacity="0.46"/>
+              <stop offset="100%" stop-color="#8b70f3" stop-opacity="0.32"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+    </aside>
+
+    <main class="shell">
+      <header class="topbar full-only" id="planner-header" hidden>
+        <div class="hero-copy">
+          <p id="hero-greeting" class="hero-greeting">GOOD AFTERNOON</p>
+          <h1 id="hero-title" class="hero-title">Daily Focus</h1>
+          <p id="hero-subtitle" class="hero-subtitle">Stay focused, complete your tasks, and make steady progress.</p>
+        </div>
+
+        <div class="topbar-right">
+          <button id="active-timer-pill" class="active-timer-pill" type="button" hidden></button>
+          <nav id="day-nav" class="day-nav" aria-label="Select day">
+            <button id="prev-day" class="icon-btn" type="button" aria-label="Previous day" title="Previous day">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <input id="planner-day" type="date" aria-label="Selected day">
+            <button id="next-day" class="icon-btn" type="button" aria-label="Next day" title="Next day">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <button id="today-day" class="today-btn" type="button">Today</button>
+          </nav>
+        </div>
+      </header>
+
+      <section id="kpi-grid" class="kpi-grid full-only" aria-label="Daily focus summary" hidden>
+        <article class="kpi-card">
+          <span class="icon-badge icon-badge-violet" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none">
+              <circle cx="10" cy="11" r="6.25" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M10 8v3.25l2.2 1.3M8 2.75h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div class="kpi-body">
+            <span id="kpi-focus-label" class="kpi-label">Today&apos;s Focus Time</span>
+            <div class="kpi-value-row">
+              <strong id="kpi-focus-value" class="kpi-value">0 min</strong>
+              <span id="kpi-focus-badge" class="kpi-delta" hidden></span>
+            </div>
+            <span id="kpi-focus-sub" class="kpi-sub">vs. yesterday (0 min)</span>
           </div>
-          <button id="add-task" class="subtle-primary" type="button">+ Add task</button>
-        </header>
-        <div id="task-list" class="task-list" role="list"></div>
+        </article>
+
+        <article class="kpi-card">
+          <span class="icon-badge icon-badge-violet" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none">
+              <circle cx="10" cy="10" r="6.75" stroke="currentColor" stroke-width="1.6"/>
+              <path d="m7.2 10.2 1.9 1.9 3.8-4.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div class="kpi-body">
+            <span class="kpi-label">Completed Tasks</span>
+            <div class="kpi-value-row">
+              <strong id="kpi-tasks-value" class="kpi-value">0 / 0</strong>
+              <span id="kpi-tasks-badge" class="kpi-delta" hidden></span>
+            </div>
+            <span id="kpi-tasks-sub" class="kpi-sub">vs. yesterday (0)</span>
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <span class="icon-badge icon-badge-coral" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none">
+              <path d="M10.4 3.1c.2 2.4-1.7 3.7-2.4 5.2-.6 1.3-.3 2.7.5 3.6.3-.9 1.2-1.5 1.9-1.9.1 1.3 1.4 2.1 1.4 3.6 0 1.4-1.1 2.7-2.6 2.9 3.2.2 5.8-2.3 5.8-5.5 0-3.3-2.1-5.8-4.6-7.9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M6.4 9.7c-1 .9-1.6 2.1-1.6 3.5 0 2.1 1.5 3.6 3.7 3.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div class="kpi-body">
+            <span class="kpi-label">Current Streak</span>
+            <div class="kpi-value-row">
+              <strong id="kpi-streak-value" class="kpi-value">0 days</strong>
+            </div>
+            <span id="kpi-streak-sub" class="kpi-sub">Start a session today</span>
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <span class="icon-badge icon-badge-violet" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none">
+              <path d="m10 3.75 6.5 3.5L10 10.75l-6.5-3.5L10 3.75Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="m3.5 10.35 6.5 3.5 6.5-3.5M3.5 13.45l6.5 3.5 6.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div class="kpi-body">
+            <span class="kpi-label">Pomodoros</span>
+            <div class="kpi-value-row">
+              <strong id="kpi-poms-value" class="kpi-value">0</strong>
+              <span id="kpi-poms-badge" class="kpi-delta" hidden></span>
+            </div>
+            <span id="kpi-poms-sub" class="kpi-sub">vs. yesterday (0)</span>
+          </div>
+        </article>
       </section>
 
-      <div class="focus-column">
-        <section id="task-detail-card" class="card task-detail-card full-only" aria-labelledby="detail-heading" hidden>
-          <div id="detail-empty" class="detail-empty">
-            <h2 id="detail-heading">Task details</h2>
-            <p class="muted">Select or add a task for this day, or run standalone focus below.</p>
-          </div>
-          <div id="detail-content" hidden>
-            <div class="detail-meta">
-              <span id="detail-status" class="status-pill"></span>
-              <span id="detail-day" class="detail-day"></span>
-            </div>
-            <h2 id="detail-title" class="detail-title"></h2>
-            <p id="detail-progress" class="detail-progress"></p>
-            <progress id="detail-bar" class="detail-bar" aria-hidden="true" value="0" max="1"></progress>
-            <div class="detail-actions">
-              <button id="focus-selected-task" class="subtle-primary" type="button">Start focus</button>
-              <button id="toggle-task-status" class="ghost-btn" type="button"></button>
-              <button id="edit-task" class="ghost-btn" type="button">Edit task</button>
-              <button id="move-task" class="ghost-btn" type="button">Move to day&hellip;</button>
-            </div>
-          </div>
-        </section>
-
-        <section class="timer" aria-labelledby="phase">
-          <div id="session-view" hidden>
-            <div class="timer-setup full-only">
-              <div class="target-row">
-                <span id="focus-target-label" class="target-label">Standalone focus</span>
-                <button id="focus-mode-toggle" class="link-btn" type="button" hidden>Use standalone</button>
+      <div id="planner-workspace" class="workspace">
+        <div class="tasks-column full-only">
+          <section id="planner-list-card" class="card planner-list-card full-only" aria-labelledby="planner-heading" hidden>
+            <header class="card-header">
+              <div class="card-title-group">
+                <span class="icon-badge icon-badge-violet" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" fill="none">
+                    <rect x="3.5" y="4.5" width="13" height="12" rx="2.5" stroke="currentColor" stroke-width="1.6"/>
+                    <path d="M7 2.8v3M13 2.8v3M7.3 11.1l1.8 1.8 3.6-3.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+                <div>
+                  <h2 id="planner-heading">Daily Tasks</h2>
+                  <p id="planner-day-label" class="card-subtitle"></p>
+                </div>
               </div>
-              <div class="setup-row">
-                <label class="duration-picker" for="focus-duration">
-                  <span>Focus length</span>
-                  <select id="focus-duration" aria-label="Focus duration">
-                    <option value="5">5 min</option>
-                    <option value="10">10 min</option>
-                    <option value="15">15 min</option>
-                    <option value="20">20 min</option>
-                    <option value="25" selected>25 min</option>
-                    <option value="30">30 min</option>
-                    <option value="35">35 min</option>
-                    <option value="40">40 min</option>
-                    <option value="45">45 min</option>
-                    <option value="50">50 min</option>
-                  </select>
-                </label>
+              <button id="add-task" class="subtle-primary" type="button">+ Add Task</button>
+            </header>
+
+            <div id="task-list" class="task-list" role="list"></div>
+
+            <div id="task-detail-card" class="task-detail-panel full-only" aria-labelledby="detail-heading" hidden>
+              <div id="detail-empty" class="detail-empty">
+                <h3 id="detail-heading" class="detail-empty-heading">Task details</h3>
+                <p class="muted">Select or add a task for this day, or run standalone focus on the timer.</p>
               </div>
-              <div id="cycle-strip" class="cycle-strip" aria-label="Four-session cycle"></div>
+              <div id="detail-content" hidden>
+                <div class="detail-top">
+                  <div class="detail-headline">
+                    <h3 id="detail-title" class="detail-title"></h3>
+                    <span id="detail-progress" class="detail-progress"></span>
+                  </div>
+                  <div class="detail-meta">
+                    <span id="detail-status" class="status-pill"></span>
+                    <span id="detail-day" class="detail-day"></span>
+                  </div>
+                </div>
+                <progress id="detail-bar" class="detail-bar" aria-hidden="true" value="0" max="1"></progress>
+                <div class="detail-actions">
+                  <button id="focus-selected-task" class="subtle-primary" type="button">Start focus</button>
+                  <button id="toggle-task-status" class="ghost-btn" type="button"></button>
+                  <button id="edit-task" class="ghost-btn" type="button">Edit task</button>
+                  <button id="move-task" class="ghost-btn" type="button">Move to day&hellip;</button>
+                </div>
+              </div>
             </div>
+          </section>
+        </div>
 
-            <div class="readout">
-              <header class="readout-header">
-                <h1 id="phase"></h1>
-                <span id="duration"></span>
-              </header>
-              <p id="remaining" class="time" role="timer" aria-label="Time remaining"></p>
-              <progress id="reserve" aria-hidden="true" value="1" max="1"></progress>
+        <div class="focus-column">
+          <section class="timer" aria-labelledby="phase">
+            <div id="session-view" hidden>
+              <div class="timer-setup full-only">
+                <div class="timer-setup-top">
+                  <div class="target-row">
+                    <span id="focus-target-label" class="target-label">Standalone focus</span>
+                    <button id="focus-mode-toggle" class="link-btn" type="button" hidden>Use standalone</button>
+                  </div>
+                  <div class="duration-picker">
+                    <span class="duration-picker-label">Length</span>
+                    <button
+                      id="duration-trigger"
+                      class="duration-trigger"
+                      type="button"
+                      aria-haspopup="menu"
+                      aria-expanded="false"
+                      aria-label="Focus duration"
+                      popovertarget="duration-menu"
+                    >
+                      <span id="duration-trigger-text">25 min</span>
+                      <svg class="duration-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <path d="M4.2 6.2 8 10l3.8-3.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </button>
+                    <select id="focus-duration" class="visually-hidden" tabindex="-1" aria-hidden="true">
+                      <option value="5">5 min</option>
+                      <option value="10">10 min</option>
+                      <option value="15">15 min</option>
+                      <option value="20">20 min</option>
+                      <option value="25" selected>25 min</option>
+                      <option value="30">30 min</option>
+                      <option value="35">35 min</option>
+                      <option value="40">40 min</option>
+                      <option value="45">45 min</option>
+                      <option value="50">50 min</option>
+                    </select>
+                    <div id="duration-menu" class="duration-menu" popover role="menu" aria-label="Focus duration">
+                      <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-minutes="5"><span>5 min</span><small>1m break</small></button>
+                      <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-minutes="10"><span>10 min</span><small>2m break</small></button>
+                      <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-minutes="15"><span>15 min</span><small>3m break</small></button>
+                      <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-minutes="20"><span>20 min</span><small>4m break</small></button>
+                      <button type="button" role="menuitemradio" tabindex="-1" aria-checked="true" data-minutes="25"><span>25 min</span><small>5m break</small></button>
+                      <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-minutes="30"><span>30 min</span><small>6m break</small></button>
+                      <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-minutes="35"><span>35 min</span><small>7m break</small></button>
+                      <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-minutes="40"><span>40 min</span><small>8m break</small></button>
+                      <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-minutes="45"><span>45 min</span><small>9m break</small></button>
+                      <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-minutes="50"><span>50 min</span><small>10m break</small></button>
+                    </div>
+                  </div>
+                </div>
+                <div id="cycle-strip" class="cycle-strip" aria-label="Four-session cycle"></div>
+              </div>
+
+              <div class="readout">
+                <header class="readout-header">
+                  <h2 id="phase"></h2>
+                  <span id="duration"></span>
+                </header>
+                <p id="remaining" class="time" role="timer" aria-label="Time remaining"></p>
+                <progress id="reserve" aria-hidden="true" value="1" max="1"></progress>
+              </div>
+              <div class="controls">
+                <button id="primary" class="primary" type="button">Start</button>
+                <button id="skip-break" hidden type="button">Skip break</button>
+                <button id="expand" hidden type="button" aria-label="Expand timer" title="Expand timer"></button>
+                <button id="reset" type="button">Reset</button>
+                <button id="float" type="button" aria-haspopup="menu" aria-expanded="false" popovertarget="positions">Float</button>
+              </div>
             </div>
-            <div class="controls">
-              <button id="primary" class="primary" type="button">Start</button>
-              <button id="skip-break" hidden type="button">Skip break</button>
-              <button id="expand" hidden type="button" aria-label="Expand timer" title="Expand timer"></button>
-              <button id="reset" type="button">Reset</button>
-              <button id="float" type="button" aria-haspopup="menu" aria-expanded="false" popovertarget="positions">Float</button>
+            <div id="positions" popover role="menu" aria-label="Float position">
+              <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="top-left"><span aria-hidden="true"></span>Top left</button>
+              <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="top-middle"><span aria-hidden="true"></span>Top middle</button>
+              <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="top-right"><span aria-hidden="true"></span>Top right</button>
+              <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="bottom-left"><span aria-hidden="true"></span>Bottom left</button>
+              <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="bottom-middle"><span aria-hidden="true"></span>Bottom middle</button>
+              <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="bottom-right"><span aria-hidden="true"></span>Bottom right</button>
+            </div>
+            <p id="status" class="visually-hidden" role="status" aria-atomic="true"></p>
+            <p id="timer-error" class="error" role="alert" hidden></p>
+          </section>
+        </div>
+      </div>
+
+      <section id="weekly-insight-card" class="card weekly-insight-card full-only" aria-labelledby="insight-heading" hidden>
+        <div class="insight-left">
+          <div class="card-title-group">
+            <span class="icon-badge icon-badge-violet" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none">
+                <rect x="3.5" y="10.5" width="3" height="6" rx="1" stroke="currentColor" stroke-width="1.6"/>
+                <rect x="8.5" y="6.5" width="3" height="10" rx="1" stroke="currentColor" stroke-width="1.6"/>
+                <rect x="13.5" y="3.5" width="3" height="13" rx="1" stroke="currentColor" stroke-width="1.6"/>
+              </svg>
+            </span>
+            <div>
+              <h2 id="insight-heading">Weekly Insight</h2>
+              <p id="insight-range" class="card-subtitle"></p>
             </div>
           </div>
-          <div id="positions" popover role="menu" aria-label="Float position">
-            <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="top-left"><span aria-hidden="true"></span>Top left</button>
-            <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="top-middle"><span aria-hidden="true"></span>Top middle</button>
-            <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="top-right"><span aria-hidden="true"></span>Top right</button>
-            <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="bottom-left"><span aria-hidden="true"></span>Bottom left</button>
-            <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="bottom-middle"><span aria-hidden="true"></span>Bottom middle</button>
-            <button type="button" role="menuitemradio" tabindex="-1" aria-checked="false" data-anchor="bottom-right"><span aria-hidden="true"></span>Bottom right</button>
+
+          <div class="insight-metrics">
+            <div class="insight-metric">
+              <div class="insight-metric-val">
+                <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                  <circle cx="9" cy="9" r="6.25" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="M9 5.8v3.4l2.2 1.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <strong id="insight-total-time">0 min</strong>
+              </div>
+              <span class="insight-metric-label">Total Focus Time</span>
+            </div>
+
+            <div class="insight-metric">
+              <div class="insight-metric-val">
+                <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                  <circle cx="9" cy="9" r="6.25" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="m6.4 9.2 1.8 1.8 3.4-3.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <strong id="insight-completed-tasks">0</strong>
+              </div>
+              <span class="insight-metric-label">Completed Tasks</span>
+            </div>
+
+            <div class="insight-metric">
+              <div class="insight-metric-val">
+                <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                  <path d="m9 3.4 5.8 3.1L9 9.6 3.2 6.5 9 3.4Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                  <path d="m3.2 9.3 5.8 3.1 5.8-3.1M3.2 12.1 9 15.2l5.8-3.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <strong id="insight-pomodoros">0</strong>
+              </div>
+              <span class="insight-metric-label">Pomodoros</span>
+            </div>
           </div>
-          <p id="status" class="visually-hidden" role="status" aria-atomic="true"></p>
-          <p id="timer-error" class="error" role="alert" hidden></p>
-        </section>
-      </div>
-    </div>
 
-    <section id="history-view" class="history-view full-only" aria-labelledby="history-heading" hidden>
-      <div class="card history-chart-card">
-        <header class="history-header">
-          <div>
-            <h2 id="history-heading">Focus history</h2>
-            <p id="week-totals" class="card-subtitle"></p>
-          </div>
-          <nav class="week-nav" aria-label="Browse weeks">
-            <button id="prev-week" class="icon-btn" type="button" aria-label="Previous week" title="Previous week">&larr;</button>
-            <strong id="week-range" class="week-range"></strong>
-            <button id="next-week" class="icon-btn" type="button" aria-label="Next week" title="Next week">&rarr;</button>
-          </nav>
-        </header>
-        <div id="history-bars" class="history-bars" aria-label="Completed Pomodoros by day"></div>
-      </div>
+          <button id="open-full-history" class="link-btn insight-link" type="button">Open full history &rarr;</button>
+        </div>
 
-      <div class="card history-breakdown-card">
-        <h3 id="history-day-heading"></h3>
-        <p id="history-day-total" class="history-day-total"></p>
-        <div id="history-records" class="history-records"></div>
-      </div>
-    </section>
+        <div class="insight-chart-wrap">
+          <div id="insight-yaxis" class="insight-yaxis" aria-hidden="true"></div>
+          <div id="insight-chart" class="insight-chart" aria-label="Weekly focus chart"></div>
+        </div>
+      </section>
 
-    <div class="planner-feedback full-only" id="planner-feedback" hidden>
-      <p id="planner-status" class="planner-status" role="status" aria-live="polite"></p>
-      <p id="planner-error" class="error" role="alert" hidden></p>
-    </div>
-  </main>
+      <section id="history-view" class="history-view full-only" aria-labelledby="history-heading" hidden>
+        <div class="card history-chart-card">
+          <header class="history-header">
+            <div class="card-title-group">
+              <span class="icon-badge icon-badge-violet" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="none">
+                  <rect x="3.5" y="10.5" width="3" height="6" rx="1" stroke="currentColor" stroke-width="1.6"/>
+                  <rect x="8.5" y="6.5" width="3" height="10" rx="1" stroke="currentColor" stroke-width="1.6"/>
+                  <rect x="13.5" y="3.5" width="3" height="13" rx="1" stroke="currentColor" stroke-width="1.6"/>
+                </svg>
+              </span>
+              <div>
+                <h2 id="history-heading">Focus History</h2>
+                <p id="week-totals" class="card-subtitle"></p>
+              </div>
+            </div>
+            <nav class="week-nav" aria-label="Browse weeks">
+              <button id="prev-week" class="icon-btn" type="button" aria-label="Previous week" title="Previous week">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <strong id="week-range" class="week-range"></strong>
+              <button id="next-week" class="icon-btn" type="button" aria-label="Next week" title="Next week">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </nav>
+          </header>
+          <div id="history-bars" class="history-bars" aria-label="Completed Pomodoros by day"></div>
+        </div>
+
+        <div class="card history-breakdown-card">
+          <h3 id="history-day-heading"></h3>
+          <p id="history-day-total" class="history-day-total"></p>
+          <div id="history-records" class="history-records"></div>
+        </div>
+      </section>
+
+      <div class="planner-feedback full-only" id="planner-feedback" hidden>
+        <p id="planner-status" class="planner-status" role="status" aria-live="polite"></p>
+        <p id="planner-error" class="error" role="alert" hidden></p>
+      </div>
+    </main>
+  </div>
 
   <dialog id="task-dialog" class="task-dialog full-only" aria-labelledby="dialog-heading">
     <form id="task-form" method="dialog" novalidate>

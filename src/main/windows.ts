@@ -1,5 +1,6 @@
-import { BrowserWindow, screen, type Display, type WebContents } from 'electron';
-import { join } from 'node:path';
+import { app, BrowserWindow, screen, type Display, type WebContents } from 'electron';
+import { existsSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import type { Anchor, Bounds, Size } from '../core/placement';
 import { compactBounds, reachableBounds } from './displays';
 import type { PlacementResult, Presentation } from '../shared/timer-api';
@@ -8,15 +9,42 @@ export const fullUrl = 'app://timer/index.html';
 export const compactUrl = 'app://timer/compact.html';
 type FullWindowState = { bounds: Bounds; maximized: boolean };
 
+// Squirrel shortcuts target the stable launcher one directory above app-<version>.
+function windowsTaskbarDetails() {
+  const installRoot = dirname(dirname(process.execPath));
+  const launcher = join(installRoot, basename(process.execPath));
+  const installed = app.isPackaged && existsSync(join(installRoot, 'Update.exe')) && existsSync(launcher);
+  const executable = installed ? launcher : process.execPath;
+  return {
+    appId: installed ? 'com.squirrel.FloatingPomodoro.FloatingPomodoro'
+      : app.isPackaged ? 'FloatingPomodoro.Portable' : 'FloatingPomodoro.Development',
+    appIconPath: app.isPackaged ? executable : join(app.getAppPath(), 'assets/icons/app.ico'),
+    appIconIndex: 0,
+    relaunchCommand: app.isPackaged ? `"${executable}"` : `"${executable}" "${app.getAppPath()}"`,
+    relaunchDisplayName: 'Floating Pomodoro',
+  };
+}
+
+export const taskbarDetails = process.platform === 'win32' ? windowsTaskbarDetails() : undefined;
+
 function createWindow(compact: boolean): BrowserWindow {
   const window = new BrowserWindow({
-    width: compact ? 240 : 880,
-    height: compact ? 64 : 620,
+    width: compact ? 240 : 1160,
+    height: compact ? 64 : 760,
     minWidth: compact ? undefined : 360,
     minHeight: compact ? undefined : 300,
     title: 'Floating Pomodoro',
-    backgroundColor: compact ? '#26243a' : '#f6f5fb',
+    icon: join(app.getAppPath(), 'assets/icons/app-256.png'),
+    backgroundColor: compact ? '#221f35' : '#f5f3fb',
     frame: !compact,
+    titleBarStyle: compact ? undefined : 'hidden',
+    titleBarOverlay: compact
+      ? undefined
+      : {
+          color: '#f2eefb',
+          symbolColor: '#2d2448',
+          height: 36,
+        },
     resizable: !compact,
     show: false,
     webPreferences: {
@@ -27,6 +55,7 @@ function createWindow(compact: boolean): BrowserWindow {
       webSecurity: true,
     },
   });
+  if (taskbarDetails) window.setAppDetails(taskbarDetails);
   window.setMenu(null);
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-frame-navigate', (event) => event.preventDefault());

@@ -4,6 +4,7 @@ type FocusDuration = import('../core/focus').FocusDurationMinutes;
 type PlannerBridge = import('../shared/v2-types').PlannerApi;
 type PlannerTask = import('../shared/v2-types').TaskRecord;
 type WeeklyHistory = import('../shared/v2-types').WeeklyHistorySummary;
+type DashboardData = import('../shared/v2-types').DashboardMetrics;
 
 interface Window {
   timer: TimerBridge;
@@ -64,6 +65,29 @@ function formatFocusMinutes(minutes: number): string {
   return rem ? `${hours}h ${rem}m` : `${hours}h`;
 }
 
+function formatGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'GOOD MORNING';
+  if (hour < 18) return 'GOOD AFTERNOON';
+  return 'GOOD EVENING';
+}
+
+function createCheckmarkSvg(): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 14 14');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', 'm3 7.3 2.5 2.5L11 4.2');
+  path.setAttribute('stroke', 'currentColor');
+  path.setAttribute('stroke-width', '2');
+  path.setAttribute('stroke-linecap', 'round');
+  path.setAttribute('stroke-linejoin', 'round');
+  svg.append(path);
+  return svg;
+}
+
 interface TimerController {
   ready: Promise<void>;
   setSelectedTask(task: PlannerTask | null, resetStandalone?: boolean): void;
@@ -88,6 +112,10 @@ function mountTimerView(timer: TimerBridge): TimerController {
   const targetLabel = document.querySelector<HTMLElement>('#focus-target-label')!;
   const focusModeToggle = document.querySelector<HTMLButtonElement>('#focus-mode-toggle')!;
   const durationSelect = document.querySelector<HTMLSelectElement>('#focus-duration')!;
+  const durationTrigger = document.querySelector<HTMLButtonElement>('#duration-trigger')!;
+  const durationTriggerText = document.querySelector<HTMLElement>('#duration-trigger-text')!;
+  const durationMenu = document.querySelector<HTMLElement>('#duration-menu')!;
+  const durationChoices = Array.from(durationMenu.querySelectorAll<HTMLButtonElement>('button'));
   const cycleStrip = document.querySelector<HTMLElement>('#cycle-strip')!;
 
   const floatButton = document.querySelector<HTMLButtonElement>('#float')!;
@@ -227,8 +255,17 @@ function mountTimerView(timer: TimerBridge): TimerController {
     reset.hidden = compactMode || isBreak;
 
     if (!compactMode) {
+      const locked = snapshot.phase !== 'Ready';
       durationSelect.value = String(snapshot.focusMinutes);
-      durationSelect.disabled = snapshot.phase !== 'Ready';
+      durationSelect.disabled = locked;
+      durationTrigger.disabled = locked;
+      durationTriggerText.textContent = `${snapshot.focusMinutes} min`;
+      if (locked && durationMenu.matches(':popover-open')) {
+        durationMenu.hidePopover();
+      }
+      for (const option of durationChoices) {
+        option.setAttribute('aria-checked', String(Number(option.dataset.minutes) === snapshot.focusMinutes));
+      }
       renderFocusTarget(snapshot);
       renderCycleStrip(snapshot);
     }
@@ -321,6 +358,34 @@ function mountTimerView(timer: TimerBridge): TimerController {
     void runAction(() => timer.setDuration(minutes));
   });
 
+  durationMenu.addEventListener('toggle', () => {
+    const opened = durationMenu.matches(':popover-open');
+    durationTrigger.setAttribute('aria-expanded', String(opened));
+    if (opened) {
+      durationChoices.find((choice) => choice.getAttribute('aria-checked') === 'true')?.focus();
+    }
+  });
+  durationMenu.addEventListener('keydown', (event) => {
+    const index = durationChoices.indexOf(document.activeElement as HTMLButtonElement);
+    const offsets: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 2, ArrowUp: -2 };
+    if (event.key in offsets) {
+      event.preventDefault();
+      durationChoices[(index + offsets[event.key] + durationChoices.length) % durationChoices.length].focus();
+    } else if (event.key === 'Escape' || event.key === 'Tab') {
+      durationMenu.hidePopover();
+      durationTrigger.focus();
+    }
+  });
+  for (const option of durationChoices) {
+    option.addEventListener('click', () => {
+      durationMenu.hidePopover();
+      const minutes = Number(option.dataset.minutes) as FocusDuration;
+      durationSelect.value = String(minutes);
+      void runAction(() => timer.setDuration(minutes));
+      durationTrigger.focus();
+    });
+  }
+
   focusModeToggle.addEventListener('click', () => {
     useStandalone = !useStandalone;
     if (current) renderFocusTarget(current);
@@ -400,7 +465,35 @@ function mountTimerView(timer: TimerBridge): TimerController {
 }
 
 function mountPlannerView(planner: PlannerBridge, timerController: TimerController): Promise<void> {
+  const titlebar = document.querySelector<HTMLElement>('#window-titlebar')!;
+  const sidebar = document.querySelector<HTMLElement>('#app-sidebar')!;
   const header = document.querySelector<HTMLElement>('#planner-header')!;
+  const heroGreeting = document.querySelector<HTMLElement>('#hero-greeting')!;
+  const heroTitle = document.querySelector<HTMLElement>('#hero-title')!;
+  const heroSubtitle = document.querySelector<HTMLElement>('#hero-subtitle')!;
+  const kpiGrid = document.querySelector<HTMLElement>('#kpi-grid')!;
+  const kpiFocusLabel = document.querySelector<HTMLElement>('#kpi-focus-label')!;
+  const kpiFocusValue = document.querySelector<HTMLElement>('#kpi-focus-value')!;
+  const kpiFocusBadge = document.querySelector<HTMLElement>('#kpi-focus-badge')!;
+  const kpiFocusSub = document.querySelector<HTMLElement>('#kpi-focus-sub')!;
+  const kpiTasksValue = document.querySelector<HTMLElement>('#kpi-tasks-value')!;
+  const kpiTasksBadge = document.querySelector<HTMLElement>('#kpi-tasks-badge')!;
+  const kpiTasksSub = document.querySelector<HTMLElement>('#kpi-tasks-sub')!;
+  const kpiStreakValue = document.querySelector<HTMLElement>('#kpi-streak-value')!;
+  const kpiStreakSub = document.querySelector<HTMLElement>('#kpi-streak-sub')!;
+  const kpiPomsValue = document.querySelector<HTMLElement>('#kpi-poms-value')!;
+  const kpiPomsBadge = document.querySelector<HTMLElement>('#kpi-poms-badge')!;
+  const kpiPomsSub = document.querySelector<HTMLElement>('#kpi-poms-sub')!;
+
+  const weeklyInsightCard = document.querySelector<HTMLElement>('#weekly-insight-card')!;
+  const insightRange = document.querySelector<HTMLElement>('#insight-range')!;
+  const insightTotalTime = document.querySelector<HTMLElement>('#insight-total-time')!;
+  const insightCompletedTasks = document.querySelector<HTMLElement>('#insight-completed-tasks')!;
+  const insightPomodoros = document.querySelector<HTMLElement>('#insight-pomodoros')!;
+  const insightYAxis = document.querySelector<HTMLElement>('#insight-yaxis')!;
+  const insightChart = document.querySelector<HTMLElement>('#insight-chart')!;
+  const openFullHistory = document.querySelector<HTMLButtonElement>('#open-full-history')!;
+
   const plannerWorkspace = document.querySelector<HTMLElement>('#planner-workspace')!;
   const dayNav = document.querySelector<HTMLElement>('#day-nav')!;
   const tabPlanner = document.querySelector<HTMLButtonElement>('#tab-planner')!;
@@ -465,6 +558,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   let dialogMode: 'add' | 'edit' | 'move' = 'add';
   let loadSequence = 0;
   let historySequence = 0;
+  let dashboardSequence = 0;
 
   function selectedTask(): PlannerTask | undefined {
     return tasks.find((task) => task.id === selectedTaskId);
@@ -484,6 +578,144 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     plannerStatus.textContent = message;
   }
 
+  function setDeltaBadge(el: HTMLElement, text: string | null, positive: boolean): void {
+    if (!text) {
+      el.hidden = true;
+      el.textContent = '';
+      el.classList.remove('is-down');
+      return;
+    }
+    el.hidden = false;
+    el.textContent = text;
+    el.classList.toggle('is-down', !positive);
+  }
+
+  function renderDashboard(metrics: DashboardData): void {
+    const isToday = metrics.date === formatTodayLocal();
+    const prevLabel = isToday ? 'yesterday' : 'previous day';
+
+    kpiFocusLabel.textContent = isToday ? "Today's Focus Time" : 'Focus Time';
+    kpiFocusValue.textContent = formatFocusMinutes(metrics.focusMinutes);
+    kpiFocusSub.textContent = `vs. ${prevLabel} (${formatFocusMinutes(metrics.previousDayFocusMinutes)})`;
+    if (metrics.previousDayFocusMinutes > 0) {
+      const pct = Math.round(
+        ((metrics.focusMinutes - metrics.previousDayFocusMinutes) / metrics.previousDayFocusMinutes) * 100,
+      );
+      setDeltaBadge(kpiFocusBadge, pct === 0 ? null : `${pct > 0 ? '+' : ''}${pct}%`, pct > 0);
+    } else if (metrics.focusMinutes > 0) {
+      setDeltaBadge(kpiFocusBadge, `+${formatFocusMinutes(metrics.focusMinutes)}`, true);
+    } else {
+      setDeltaBadge(kpiFocusBadge, null, true);
+    }
+
+    kpiTasksValue.textContent = `${metrics.completedTasks} / ${metrics.totalTasks}`;
+    kpiTasksSub.textContent = `vs. ${prevLabel} (${metrics.previousDayCompletedTasks})`;
+    const taskDelta = metrics.completedTasks - metrics.previousDayCompletedTasks;
+    setDeltaBadge(kpiTasksBadge, taskDelta === 0 ? null : `${taskDelta > 0 ? '+' : ''}${taskDelta}`, taskDelta > 0);
+
+    kpiStreakValue.textContent = `${metrics.currentStreakDays} day${metrics.currentStreakDays === 1 ? '' : 's'}`;
+    kpiStreakSub.textContent =
+      metrics.currentStreakDays >= 3
+        ? 'Keep it up!'
+        : metrics.currentStreakDays > 0
+          ? 'Great momentum!'
+          : 'Start a session today';
+
+    kpiPomsValue.textContent = String(metrics.sessionCount);
+    kpiPomsSub.textContent = `vs. ${prevLabel} (${metrics.previousDaySessionCount})`;
+    const pomDelta = metrics.sessionCount - metrics.previousDaySessionCount;
+    setDeltaBadge(kpiPomsBadge, pomDelta === 0 ? null : `${pomDelta > 0 ? '+' : ''}${pomDelta}`, pomDelta > 0);
+
+    const week = metrics.weeklyHistory;
+    insightRange.textContent = `Your focus this week (${formatShortMonthDay(week.weekStart)} – ${formatShortMonthDay(week.weekEnd)})`;
+    let weekMinutes = 0;
+    let weekSessions = 0;
+    let maxDayMinutes = 0;
+    for (const day of week.days) {
+      weekMinutes += day.focusMinutes;
+      weekSessions += day.sessionCount;
+      if (day.focusMinutes > maxDayMinutes) maxDayMinutes = day.focusMinutes;
+    }
+    insightTotalTime.textContent = formatFocusMinutes(weekMinutes);
+    insightCompletedTasks.textContent = String(metrics.weekCompletedTasks);
+    insightPomodoros.textContent = String(weekSessions);
+
+    const scaleHours = Math.max(3, Math.ceil(maxDayMinutes / 60));
+    const scaleMaxMinutes = scaleHours * 60;
+    insightYAxis.replaceChildren();
+    const tickLabels = [`${scaleHours}h`, `${Math.round((scaleHours * 2) / 3)}h`, `${Math.round(scaleHours / 3)}h`, '0'];
+    for (const label of tickLabels) {
+      const span = document.createElement('span');
+      span.textContent = label;
+      insightYAxis.append(span);
+    }
+
+    insightChart.replaceChildren();
+    for (const day of week.days) {
+      const isActive = day.date === metrics.date;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `insight-bar-btn${day.focusMinutes > 0 ? ' has-work' : ''}${isActive ? ' is-active' : ''}`;
+      btn.setAttribute(
+        'aria-label',
+        `${formatReadableDay(day.date)}, ${day.sessionCount} Pomodoro${day.sessionCount === 1 ? '' : 's'}, ${formatFocusMinutes(day.focusMinutes)}`,
+      );
+
+      if (isActive) {
+        const callout = document.createElement('span');
+        callout.className = 'insight-callout';
+        callout.textContent = `${formatShortMonthDay(day.date)} · ${formatFocusMinutes(day.focusMinutes)}`;
+        btn.append(callout);
+      }
+
+      const track = document.createElement('span');
+      track.className = 'insight-bar-track';
+      track.setAttribute('aria-hidden', 'true');
+      const fill = document.createElement('span');
+      fill.className = 'insight-bar-fill';
+      fill.style.height =
+        day.focusMinutes === 0
+          ? '5px'
+          : `${Math.max(10, Math.min(46, Math.round((day.focusMinutes / scaleMaxMinutes) * 46)))}px`;
+      track.append(fill);
+
+      const dayLabelEl = document.createElement('span');
+      dayLabelEl.className = 'insight-bar-day';
+      dayLabelEl.textContent = formatWeekdayShort(day.date);
+
+      btn.append(track, dayLabelEl);
+      btn.addEventListener('click', () => {
+        void loadDay(day.date);
+      });
+      insightChart.append(btn);
+    }
+  }
+
+  async function loadDashboard(day: string): Promise<void> {
+    if (!day) return;
+    const sequence = ++dashboardSequence;
+    try {
+      const metrics = await planner.getDashboardMetrics(day);
+      if (sequence !== dashboardSequence) return;
+      renderDashboard(metrics);
+    } catch {
+      // Keep existing metrics if dashboard refresh fails transiently.
+    }
+  }
+
+  async function toggleTaskCompleted(task: PlannerTask): Promise<void> {
+    clearPlannerError();
+    try {
+      const updated = await planner.setTaskCompleted(task.id, !task.completed);
+      tasks = tasks.map((item) => (item.id === updated.id ? updated : item));
+      renderPlanner(false);
+      void loadDashboard(selectedDay);
+      announce(updated.completed ? `Marked "${updated.title}" finished.` : `Marked "${updated.title}" unfinished.`);
+    } catch {
+      showPlannerError('Could not update task status. Try again.');
+    }
+  }
+
   function renderPlanner(resetStandalone = false): void {
     dayInput.value = selectedDay;
     dayLabel.textContent = formatReadableDay(selectedDay);
@@ -496,11 +728,28 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       taskList.append(empty);
     } else {
       for (const task of tasks) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = `task-row${task.completed ? ' is-done' : ''}`;
-        button.setAttribute('role', 'listitem');
-        button.setAttribute('aria-pressed', String(task.id === selectedTaskId));
+        const isSelected = task.id === selectedTaskId;
+        const row = document.createElement('div');
+        row.className = `task-row${task.completed ? ' is-done' : ''}`;
+        row.setAttribute('role', 'listitem');
+        row.setAttribute('tabindex', '0');
+        row.setAttribute('aria-pressed', String(isSelected));
+
+        const checkBtn = document.createElement('button');
+        checkBtn.type = 'button';
+        checkBtn.className = 'task-check';
+        checkBtn.setAttribute(
+          'aria-label',
+          task.completed ? `Mark "${task.title}" unfinished` : `Mark "${task.title}" finished`,
+        );
+        checkBtn.append(createCheckmarkSvg());
+        checkBtn.addEventListener('click', (event) => {
+          event.stopPropagation();
+          void toggleTaskCompleted(task);
+        });
+
+        const body = document.createElement('div');
+        body.className = 'task-row-body';
 
         const title = document.createElement('span');
         title.className = 'task-row-title';
@@ -508,15 +757,28 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
 
         const meta = document.createElement('span');
         meta.className = 'task-row-meta';
-        meta.textContent = `${task.completed ? 'Finished' : 'Unfinished'} · ${task.completedSessions} of ${task.estimatedPomodoros} Pomodoro${task.estimatedPomodoros === 1 ? '' : 's'}`;
+        meta.textContent = `${task.completedSessions} of ${task.estimatedPomodoros} Pomodoro${task.estimatedPomodoros === 1 ? '' : 's'}`;
+        body.append(title, meta);
 
-        button.append(title, meta);
-        button.addEventListener('click', () => {
+        const badge = document.createElement('span');
+        badge.className = 'task-row-badge';
+        badge.textContent = task.completed ? '✓ Completed' : isSelected ? 'Focus' : 'Planned';
+
+        row.append(checkBtn, body, badge);
+        row.addEventListener('click', () => {
           selectedTaskId = task.id;
           clearPlannerError();
           renderPlanner(true);
         });
-        taskList.append(button);
+        row.addEventListener('keydown', (event) => {
+          if (event.target === row && (event.key === 'Enter' || event.key === ' ')) {
+            event.preventDefault();
+            selectedTaskId = task.id;
+            clearPlannerError();
+            renderPlanner(true);
+          }
+        });
+        taskList.append(row);
       }
     }
 
@@ -558,6 +820,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
         selectedTaskId = tasks[0]?.id ?? null;
       }
       renderPlanner(!keepStandalone);
+      void loadDashboard(selectedDay);
     } catch {
       if (sequence === loadSequence) {
         showPlannerError('Could not load tasks for that day. Try again.');
@@ -609,18 +872,10 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     if (active) void timerController.startForTask(active);
   });
 
-  toggleStatusButton.addEventListener('click', async () => {
+  toggleStatusButton.addEventListener('click', () => {
     const active = selectedTask();
     if (!active) return;
-    clearPlannerError();
-    try {
-      const updated = await planner.setTaskCompleted(active.id, !active.completed);
-      tasks = tasks.map((task) => (task.id === updated.id ? updated : task));
-      renderPlanner(false);
-      announce(updated.completed ? `Marked "${updated.title}" finished.` : `Marked "${updated.title}" unfinished.`);
-    } catch {
-      showPlannerError('Could not update task status. Try again.');
-    }
+    void toggleTaskCompleted(active);
   });
 
   form.addEventListener('submit', async (event) => {
@@ -813,17 +1068,29 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     const showingHistory = nextTab === 'history';
     tabPlanner.setAttribute('aria-pressed', String(!showingHistory));
     tabHistory.setAttribute('aria-pressed', String(showingHistory));
+    kpiGrid.hidden = showingHistory;
     plannerWorkspace.hidden = showingHistory;
+    weeklyInsightCard.hidden = showingHistory;
     dayNav.hidden = showingHistory;
     historyView.hidden = !showingHistory;
+    heroTitle.textContent = showingHistory ? 'Focus History' : 'Daily Focus';
+    heroSubtitle.textContent = showingHistory
+      ? 'Review your weekly progress and per-task focus breakdown.'
+      : 'Stay focused, complete your tasks, and make steady progress.';
     updateActiveTimerPill();
     if (showingHistory) {
       void loadHistory(historyDay);
+    } else {
+      void loadDashboard(selectedDay);
     }
   }
 
   tabPlanner.addEventListener('click', () => switchTab('planner'));
   tabHistory.addEventListener('click', () => switchTab('history'));
+  openFullHistory.addEventListener('click', () => {
+    historyDay = selectedDay;
+    switchTab('history');
+  });
   activeTimerPill.addEventListener('click', () => switchTab('planner'));
   prevWeekButton.addEventListener('click', () => {
     void loadHistory(shiftLocalDate(historyDay, -7));
@@ -848,9 +1115,14 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     updateActiveTimerPill();
   });
 
+  heroGreeting.textContent = formatGreeting();
+  titlebar.hidden = false;
+  sidebar.hidden = false;
   header.hidden = false;
+  kpiGrid.hidden = false;
   listCard.hidden = false;
   detailCard.hidden = false;
+  weeklyInsightCard.hidden = false;
   feedback.hidden = false;
   return loadDay(selectedDay);
 }

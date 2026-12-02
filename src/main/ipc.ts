@@ -23,6 +23,7 @@ const plannerChannels = [
   'planner:move-task',
   'planner:set-completed',
   'history:get-week',
+  'planner:get-dashboard',
 ] as const;
 
 export function registerTimerIpc(windows: TimerWindows, timer: TimerSession, store: FocusStore) {
@@ -178,6 +179,12 @@ export function registerTimerIpc(windows: TimerWindows, timer: TimerSession, sto
     authorizeFull(event);
     if (args.length !== 1) throw new Error('Invalid history request');
     return planner.getWeeklyHistory(args[0]);
+  });
+
+  ipcMain.handle('planner:get-dashboard', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 1) throw new Error('Invalid dashboard request');
+    return planner.getDashboardMetrics(args[0]);
   });
 
   function dispose() {

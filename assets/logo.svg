@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="330" height="64" viewBox="0 0 330 64" role="img" aria-label="Floating Pomodoro">
+  <defs>
+    <linearGradient id="tile" x2=".65" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#7959e5"/><stop offset="1" stop-color="#4930ae"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#tile)"/>
+  <g transform="rotate(-23 32 34)">
+    <ellipse cx="32" cy="34" rx="25" ry="8" fill="none" stroke="#c5b7ff" stroke-width="3"/>
+    <circle cx="32" cy="31" r="16.5" fill="#faf7ff"/>
+    <path d="M7 34a25 8 0 0 0 50 0" fill="none" stroke="#a897fb" stroke-width="3"/>
+  </g>
+  <path d="M31 22v9l6 3" fill="none" stroke="#5135b9" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="53" cy="25" r="4.2" fill="#ffa482"/>
+  <text x="77" y="41" fill="#28203e" font-family="Segoe UI, sans-serif" font-size="28" font-weight="700" letter-spacing="-1">Floating Pomodoro</text>
+</svg>
