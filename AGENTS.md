@@ -13,14 +13,14 @@ Verify the recorded state against the repository before proceeding. Check the fi
 
 ## During development
 
-- Follow the [PRD](plan/PRD.md), [architecture](plan/ARCHITECTURE.md), and [implementation plan](plan/IMPLEMENTATION_PLAN.md).
-- Preserve approved architectural decisions. Record any new decision and its rationale in the [decision log](plan/DECISION_LOG.md).
+- Follow the PRD for the affected version ([v1](plan/v1/PRD.md), [v2](plan/v2/PRD.md)), architecture for the affected version ([v1](plan/v1/ARCHITECTURE.md), [v2](plan/v2/ARCHITECTURE.md)), and implementation plan for the affected version ([v1](plan/v1/IMPLEMENTATION_PLAN.md), [v2](plan/v2/IMPLEMENTATION_PLAN.md)).
+- Preserve approved architectural decisions. Record any new decision and its rationale in the decision log for the affected version ([v1](plan/v1/DECISION_LOG.md), [v2](plan/v2/DECISION_LOG.md)).
 - Write and run tests for the affected behavior. Verify the task's acceptance criteria before marking it complete.
 - Update the relevant documentation when implementation or requirements change.
 
 ## At the end of every session
 
 - Update [progress](plan/PROGRESS.md) with the work performed and actual verification results.
-- Reconcile task statuses in the [implementation plan](plan/IMPLEMENTATION_PLAN.md) with that evidence.
-- Record any new technical decisions in the [decision log](plan/DECISION_LOG.md).
+- Reconcile task statuses in the implementation plan for the affected version ([v1](plan/v1/IMPLEMENTATION_PLAN.md), [v2](plan/v2/IMPLEMENTATION_PLAN.md)) with that evidence.
+- Record any new technical decisions in the decision log for the affected version ([v1](plan/v1/DECISION_LOG.md), [v2](plan/v2/DECISION_LOG.md)).
 - Update the [handoff](plan/HANDOFF.md) with the current state, open issues, and the next actionable task.

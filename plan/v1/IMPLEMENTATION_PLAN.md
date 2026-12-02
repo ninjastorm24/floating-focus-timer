@@ -15,7 +15,7 @@ The main dependency chain is TASK-001 → TASK-002 → TASK-003 → TASK-004 →
 | Objective | Product scope. |
 | Description | Resolve Q-01 and Q-02 with the owner. Compare both images and confirm the pilot OS/build, focus rules and MVP boundaries. Carry the approved Electron decision forward. |
 | Dependencies | None |
-| Files/modules | plan/PRD.md, DECISION_LOG.md, RISKS_AND_OPEN_QUESTIONS.md |
+| Files/modules | plan/v1/PRD.md, DECISION_LOG.md, RISKS_AND_OPEN_QUESTIONS.md |
 | Acceptance criteria | The owner’s platform and scope choices are recorded with their source. The PRD and roadmap agree on the release gate. |
 | Testing | Walk through Start → Float → Pause → Expand → expiry with the owner. Check both reference images against the disposition. |
 | Priority | Critical |
@@ -120,7 +120,7 @@ Lifecycle handling is implemented. Packaged checks include native restore and wo
 | Objective | Establish repeatable release-quality evidence. |
 | Description | Qualify the packaged Electron app against the P0 matrix. Measure complete-process-tree CPU and memory, cold launch and scheduler disposal. Review preload surface, IPC sender checks, local assets and actual package behaviour. Fix regressions and rerun affected cases. |
 | Dependencies | TASK-007 |
-| Files/modules | tests/, affected src/ modules, plan/PROGRESS.md, HANDOFF.md |
+| Files/modules | tests/, affected src/ modules, plan/v1/PROGRESS.md, HANDOFF.md |
 | Acceptance criteria | Every P0 and engineering NFR check in the test strategy passes with evidence. No unresolved defect prevents the main journey. |
 | Testing | T-01 through T-08. Document machine, build, input, observations and failing cases. |
 | Priority | Critical |
@@ -135,7 +135,7 @@ Local qualification can begin on the packaged build. Closing TASK-008 still requ
 | Objective | Deliver a reproducible, recoverable Windows candidate. |
 | Description | Set up Windows CI in the chosen host. Use Electron Forge make with a win32 x64 ZIP maker, sign if required, hash the versioned archive and test the exact bytes offline. Resolve Q-03 before external distribution and rehearse rollback. |
 | Dependencies | TASK-008 |
-| Files/modules | CI workflow, package.json, forge.config.js, root README.md, plan/DEPLOYMENT_AND_OPERATIONS.md |
+| Files/modules | CI workflow, package.json, forge.config.js, root README.md, plan/v1/DEPLOYMENT_AND_OPERATIONS.md |
 | Acceptance criteria | A clean offline standard-user environment runs the staged binary. Archive size, artifact identity, smoke evidence and rollback rehearsal are recorded. |
 | Testing | T-09. Re-run P0 smoke against the extracted artifact, including second launch and exit. Compare hashes. If distributing Setup, also verify installation, installed launch and uninstall as a standard user. |
 | Priority | High |
@@ -152,7 +152,7 @@ The staged portable ZIP passed checksum and local smoke checks, and the owner re
 | Objective | Learn whether the floating timer earns a place on the desktop. |
 | Description | Use an authorized pilot channel and the tested artifact. Observe the unassisted scenario, ask whether participants would use it next session, log aggregate counts and prioritize recurring problems. Record ship, revise or hold with a reason. |
 | Dependencies | TASK-009 |
-| Files/modules | plan/PROGRESS.md, HANDOFF.md, RISKS_AND_OPEN_QUESTIONS.md, DECISION_LOG.md |
+| Files/modules | plan/v1/PROGRESS.md, HANDOFF.md, RISKS_AND_OPEN_QUESTIONS.md, DECISION_LOG.md |
 | Acceptance criteria | Pilot task results and intent counts include denominators. Owner records a release decision and the next prioritized task, including action for missed targets. |
 | Testing | T-10. Compare observations to NFR-004 and PRD targets. Reproduce reported defects on the identified artifact. |
 | Priority | Medium |
