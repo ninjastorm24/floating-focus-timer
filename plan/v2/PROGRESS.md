@@ -95,3 +95,21 @@ Completed **TASK-016 · History** (`Dev`):
 - Live Electron UI check (isolated temp profile seeded with 50 min on Monday and 75 min on Wednesday for a moved, finished task): verified starting timer → switching to History shows live `Focus · 25:00` pill, 7 Mon–Sun bars, `5 Pomodoros · 2h 5m focus time this week`, Monday `50 min`, Tuesday `0 min` empty state, Wednesday `75 min` (`1h 15m`), previous week `0 min`, and clicking the timer pill returns to Daily tasks with the timer still running.
 
 **Track status:** Dev 4/4 done (`TASK-013`–`TASK-016` Done) · Test 0/4 done (`TASK-017`–`TASK-020` Not Started).
+
+## TASK-017 packaged storage & persistence verification · 2026-12-02
+
+Committed and pushed `TASK-016` as `50c4932`.
+
+Completed **TASK-017 · Storage & persistence tests** (`Test`):
+- Packaged the Windows x64 v2 Electron app into `out/v2-package/Floating Pomodoro-win32-x64/` (`app.asar` SHA-256 `4F65643B39158209425F5EA1E76009D8271F1F91CE64FB823B02864A809B88B6`).
+- Added repeatable packaged verification suite [tests/v2-storage.smoke.cjs](../../tests/v2-storage.smoke.cjs).
+
+**Verified evidence:**
+- `node tests/v2-storage.smoke.cjs "out/v2-package/Floating Pomodoro-win32-x64/Floating Pomodoro.exe"`: exit 0 (`PASS`).
+  - **Fresh install profile**: initialized `floating-pomodoro.sqlite` with `user_version = 1`, `['cycle_state', 'focus_sessions', 'tasks']`, `next_cycle_position = 1`, empty planner, `Focus · 1 of 4` at `25:00`, sandboxed preload surface (`window.planner`, `typeof require === 'undefined'`, `window.open` denied), zero HTTP/HTTPS requests, and clean exit (`0`) with all Electron PIDs terminated.
+  - **Upgrade from v1 profile**: launched against a profile with pre-existing `Preferences` and `Local State` and no database; opened empty planner and `Focus · 1 of 4`.
+  - **Atomic completion & idempotency**: added and edited a task, completed a 25-minute task-linked run via simulated elapsed clock, observed immediate transition to `Short break · 1 of 4`, live update to `1 of 4 Pomodoros completed` (status remained `Unfinished`), exited cleanly during the live break, verified SQLite stored 1 session (`cycle_position = 1`) and `next_cycle_position = 2`, and verified replaying the same `runId` returned `recorded: false` without duplicating credit or advancing the cycle.
+  - **Relaunch**: relaunched the packaged executable against the same profile; confirmed `Ready` (`Focus · 2 of 4`, `25:00`), preserved task progress (`1 of 4`, `Unfinished`), retained History (`25 min`), zero HTTP/HTTPS requests, and clean exit (`0`).
+- `npm.cmd run typecheck` and `npm.cmd test`: exit 0, 27/27 unit tests passed.
+
+**Track status:** Dev 4/4 done (`TASK-013`–`TASK-016` Done) · Test 1/4 done (`TASK-017` Done; `TASK-018`–`TASK-020` Not Started).
