@@ -1,6 +1,6 @@
 # <img src="assets/mark.svg" width="36" height="36" alt=""> Floating Pomodoro
 
-An offline focus timer and daily task planner for Windows 11. Plan work by day, float the countdown over another window, and review completed focus time in History. [Releases](https://github.com/ninjastorm24/floating-focus-timer/releases) · [Contributing](CONTRIBUTING.md) · [Project plan](plan/README.md)
+An offline focus timer and daily task planner. Plan work by day, float the countdown over another window, and review completed focus time in History. [Releases](https://github.com/ninjastorm24/floating-focus-timer/releases) · [Contributing](CONTRIBUTING.md) · [Project plan](plan/README.md)
 
 ## Run the portable Windows app
 
@@ -8,7 +8,7 @@ Use the Windows x64 ZIP for Windows 11. Extract the entire archive to a folder y
 
 ## Plan a focus session
 
-1. Open **Dashboard** and add a task with an estimate in Pomodoros, or start a standalone session.
+1. Open **Dashboard**, pick a day on the calendar, and press **Ctrl+N** to add a task. Choose an estimate in Pomodoros and press **Ctrl+Enter** to save. You can also start a standalone session.
 2. Choose a duration from 5 to 50 minutes (25 by default) and start. Use **Float** to keep the countdown above your work and **Expand** to return.
 3. A completed session starts a break. Every fourth completion starts a longer break. Mark a task finished when its work is done.
 4. Review focus minutes, completed tasks, streak and session count on the dashboard. Open **History** to see the week or select a day for its breakdown.

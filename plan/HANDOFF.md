@@ -7,4 +7,4 @@ The v2 handoff includes the verified portable taskbar icon and its next installe
 
 Record updates in the affected version.
 
-The dashboard and branding release uses package version 0.3.0. See the [v2 handoff](v2/HANDOFF.md) for installer and hardware qualification.
+The calendar and task-dialog release uses package version 0.4.0. See the [v2 handoff](v2/HANDOFF.md) for installer and hardware qualification.

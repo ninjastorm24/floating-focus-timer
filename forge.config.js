@@ -8,7 +8,7 @@ module.exports = {
     icon: windowsIcon,
     ignore: [
       /^\/\.github(?:\/|$)/,
-      /^\/brinstorm(?:\/|$)/,
+      /^\/(?:brinstorm|referance)(?:\/|$)/,
       /^\/out(?:\/|$)/,
       /^\/plan(?:\/|$)/,
       /^\/src\/(?!renderer(?:\/|$))/,

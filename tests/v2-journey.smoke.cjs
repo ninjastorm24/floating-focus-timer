@@ -205,18 +205,20 @@ async function verifyV2AcceptanceJourney(exe, seedV1Profile) {
 
     // Switch planner to Monday and create a 5-Pomodoro task
     await evaluate(app.renderer, `(() => {
-      const input = document.getElementById('planner-day');
-      input.value = ${JSON.stringify(monday)};
-      input.dispatchEvent(new Event('change'));
+      document.getElementById('date-trigger').click();
+      document.querySelector('#cal-grid [data-date="${monday}"]').click();
       return true;
     })()`);
     await waitFor(() => evaluate(app.renderer, `document.getElementById('planner-day').value === ${JSON.stringify(monday)}`), 'planner Monday');
 
     await evaluate(app.renderer, `(() => {
-      document.getElementById('add-task').click();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', ctrlKey: true }));
       document.getElementById('input-title').value = 'Launch v2 milestone';
-      document.getElementById('input-estimate').value = '5';
-      document.getElementById('task-form').requestSubmit();
+      document.querySelector('#estimate-presets [data-estimate="4"]').click();
+      document.getElementById('estimate-inc').click();
+      document.getElementById('input-title').dispatchEvent(new KeyboardEvent('keydown', {
+        key: 'Enter', ctrlKey: true, bubbles: true,
+      }));
       return true;
     })()`);
     await waitFor(() => evaluate(app.renderer, "document.getElementById('detail-title').textContent === 'Launch v2 milestone'"), 'create 5-pom task');

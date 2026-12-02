@@ -43,6 +43,156 @@ function formatReadableDay(dateText: string): string {
   return parsed.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+function formatTriggerDay(dateText: string): string {
+  const parsed = new Date(`${dateText}T12:00:00`);
+  if (Number.isNaN(parsed.getTime())) return dateText;
+  return parsed.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function formatMonthYear(year: number, monthIndex: number): string {
+  return new Date(year, monthIndex, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+}
+
+function formatUtcDateParts(year: number, monthIndex: number, day: number): string {
+  const d = new Date(Date.UTC(year, monthIndex, day));
+  const y = String(d.getUTCFullYear()).padStart(4, '0');
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${dd}`;
+}
+
+interface CalendarControl {
+  setSelected(dateText: string, syncMonth?: boolean): void;
+  focusSelected(): void;
+}
+
+function createCalendarControl(options: {
+  monthLabel: HTMLElement;
+  prevBtn: HTMLButtonElement;
+  nextBtn: HTMLButtonElement;
+  grid: HTMLElement;
+  preview: HTMLElement;
+  todayBtn: HTMLButtonElement;
+  onSelect: (dateText: string) => void;
+  onEscape?: () => void;
+}): CalendarControl {
+  let selected = formatTodayLocal();
+  let viewYear = Number(selected.slice(0, 4));
+  let viewMonth = Number(selected.slice(5, 7)) - 1;
+
+  function render(focusDate: string | null = null): void {
+    const today = formatTodayLocal();
+    options.monthLabel.textContent = formatMonthYear(viewYear, viewMonth);
+    options.preview.textContent = formatTriggerDay(selected);
+
+    const firstWeekday = (new Date(Date.UTC(viewYear, viewMonth, 1)).getUTCDay() + 6) % 7;
+    const daysInMonth = new Date(Date.UTC(viewYear, viewMonth + 1, 0)).getUTCDate();
+    const totalCells = firstWeekday + daysInMonth > 35 ? 42 : 35;
+
+    options.grid.replaceChildren();
+    let buttonToFocus: HTMLButtonElement | null = null;
+
+    for (let i = 0; i < totalCells; i++) {
+      const dayOffset = i - firstWeekday + 1;
+      const cellDate = formatUtcDateParts(viewYear, viewMonth, dayOffset);
+      const isOutside = dayOffset < 1 || dayOffset > daysInMonth;
+      const isToday = cellDate === today;
+      const isSelected = cellDate === selected;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `cal-day${isOutside ? ' is-outside' : ''}${isToday ? ' is-today' : ''}`;
+      btn.dataset.date = cellDate;
+      btn.setAttribute('aria-selected', String(isSelected));
+      btn.setAttribute('aria-label', formatReadableDay(cellDate));
+      btn.textContent = String(Number(cellDate.slice(8, 10)));
+      btn.addEventListener('click', () => {
+        selected = cellDate;
+        viewYear = Number(cellDate.slice(0, 4));
+        viewMonth = Number(cellDate.slice(5, 7)) - 1;
+        render();
+        options.onSelect(cellDate);
+      });
+      if (focusDate && cellDate === focusDate) {
+        buttonToFocus = btn;
+      }
+      options.grid.append(btn);
+    }
+
+    if (buttonToFocus) {
+      buttonToFocus.focus();
+    }
+  }
+
+  function shiftMonth(delta: number, focusDayOfMonth: number | null = null): void {
+    const target = new Date(Date.UTC(viewYear, viewMonth + delta, 1));
+    viewYear = target.getUTCFullYear();
+    viewMonth = target.getUTCMonth();
+    let focusDate: string | null = null;
+    if (focusDayOfMonth !== null) {
+      const maxDay = new Date(Date.UTC(viewYear, viewMonth + 1, 0)).getUTCDate();
+      focusDate = formatUtcDateParts(viewYear, viewMonth, Math.min(focusDayOfMonth, maxDay));
+    }
+    render(focusDate);
+  }
+
+  options.prevBtn.addEventListener('click', () => shiftMonth(-1));
+  options.nextBtn.addEventListener('click', () => shiftMonth(1));
+  options.todayBtn.addEventListener('click', () => {
+    const today = formatTodayLocal();
+    selected = today;
+    viewYear = Number(today.slice(0, 4));
+    viewMonth = Number(today.slice(5, 7)) - 1;
+    render();
+    options.onSelect(today);
+  });
+
+  options.grid.addEventListener('keydown', (event) => {
+    const active = document.activeElement as HTMLButtonElement | null;
+    const currentDate = active?.dataset.date;
+    if (!currentDate) return;
+    const deltas: Record<string, number> = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      ArrowUp: -7,
+      ArrowDown: 7,
+    };
+    if (event.key in deltas) {
+      event.preventDefault();
+      const nextDate = shiftLocalDate(currentDate, deltas[event.key]);
+      viewYear = Number(nextDate.slice(0, 4));
+      viewMonth = Number(nextDate.slice(5, 7)) - 1;
+      render(nextDate);
+    } else if (event.key === 'PageUp') {
+      event.preventDefault();
+      shiftMonth(-1, Number(currentDate.slice(8, 10)));
+    } else if (event.key === 'PageDown') {
+      event.preventDefault();
+      shiftMonth(1, Number(currentDate.slice(8, 10)));
+    } else if (event.key === 'Escape' && options.onEscape) {
+      event.preventDefault();
+      options.onEscape();
+    }
+  });
+
+  return {
+    setSelected(dateText: string, syncMonth = true) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateText)) return;
+      selected = dateText;
+      if (syncMonth) {
+        viewYear = Number(dateText.slice(0, 4));
+        viewMonth = Number(dateText.slice(5, 7)) - 1;
+      }
+      render();
+    },
+    focusSelected() {
+      const target = options.grid.querySelector<HTMLButtonElement>(`button[data-date="${selected}"]`)
+        ?? options.grid.querySelector<HTMLButtonElement>('button');
+      target?.focus();
+    },
+  };
+}
+
 function formatShortMonthDay(dateText: string, includeYear = false): string {
   const parsed = new Date(`${dateText}T12:00:00`);
   if (Number.isNaN(parsed.getTime())) return dateText;
@@ -516,8 +666,10 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
 
   const prevDay = document.querySelector<HTMLButtonElement>('#prev-day')!;
   const nextDay = document.querySelector<HTMLButtonElement>('#next-day')!;
-  const todayDay = document.querySelector<HTMLButtonElement>('#today-day')!;
   const dayInput = document.querySelector<HTMLInputElement>('#planner-day')!;
+  const dateTrigger = document.querySelector<HTMLButtonElement>('#date-trigger')!;
+  const dateTriggerText = document.querySelector<HTMLElement>('#date-trigger-text')!;
+  const calendarPopover = document.querySelector<HTMLElement>('#calendar-popover')!;
   const dayLabel = document.querySelector<HTMLElement>('#planner-day-label')!;
   const addButton = document.querySelector<HTMLButtonElement>('#add-task')!;
   const taskList = document.querySelector<HTMLElement>('#task-list')!;
@@ -539,15 +691,26 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
 
   const dialog = document.querySelector<HTMLDialogElement>('#task-dialog')!;
   const form = document.querySelector<HTMLFormElement>('#task-form')!;
+  const dialogIcon = document.querySelector<HTMLElement>('#dialog-icon')!;
   const dialogHeading = document.querySelector<HTMLElement>('#dialog-heading')!;
+  const dialogSubtitle = document.querySelector<HTMLElement>('#dialog-subtitle')!;
+  const dialogClose = document.querySelector<HTMLButtonElement>('#dialog-close')!;
   const fieldTitle = document.querySelector<HTMLElement>('#field-title')!;
   const fieldEstimate = document.querySelector<HTMLElement>('#field-estimate')!;
   const fieldDate = document.querySelector<HTMLElement>('#field-date')!;
   const inputTitle = document.querySelector<HTMLInputElement>('#input-title')!;
+  const titleCharCount = document.querySelector<HTMLElement>('#title-char-count')!;
   const inputEstimate = document.querySelector<HTMLInputElement>('#input-estimate')!;
+  const estimateTimeHint = document.querySelector<HTMLElement>('#estimate-time-hint')!;
+  const estimateDec = document.querySelector<HTMLButtonElement>('#estimate-dec')!;
+  const estimateInc = document.querySelector<HTMLButtonElement>('#estimate-inc')!;
+  const estimatePresetsWrap = document.querySelector<HTMLElement>('#estimate-presets')!;
+  const estimatePresetBtns = Array.from(estimatePresetsWrap.querySelectorAll<HTMLButtonElement>('.preset-pill'));
   const inputDate = document.querySelector<HTMLInputElement>('#input-date')!;
   const dialogError = document.querySelector<HTMLElement>('#dialog-error')!;
   const dialogCancel = document.querySelector<HTMLButtonElement>('#dialog-cancel')!;
+  const dialogSave = document.querySelector<HTMLButtonElement>('#dialog-save')!;
+  let dialogOpener: HTMLElement | null = null;
 
   let selectedDay = formatTodayLocal();
   let historyDay = selectedDay;
@@ -716,8 +879,53 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     }
   }
 
+  const plannerCalendar = createCalendarControl({
+    monthLabel: document.querySelector<HTMLElement>('#cal-month-label')!,
+    prevBtn: document.querySelector<HTMLButtonElement>('#cal-prev-month')!,
+    nextBtn: document.querySelector<HTMLButtonElement>('#cal-next-month')!,
+    grid: document.querySelector<HTMLElement>('#cal-grid')!,
+    preview: document.querySelector<HTMLElement>('#cal-selected-preview')!,
+    todayBtn: document.querySelector<HTMLButtonElement>('#today-day')!,
+    onSelect: (pickedDate) => {
+      if (calendarPopover.matches(':popover-open')) {
+        calendarPopover.hidePopover();
+        dateTrigger.focus();
+      }
+      void loadDay(pickedDate);
+    },
+    onEscape: () => {
+      if (calendarPopover.matches(':popover-open')) {
+        calendarPopover.hidePopover();
+      }
+      dateTrigger.focus();
+    },
+  });
+
+  const moveCalendar = createCalendarControl({
+    monthLabel: document.querySelector<HTMLElement>('#move-cal-month-label')!,
+    prevBtn: document.querySelector<HTMLButtonElement>('#move-cal-prev-month')!,
+    nextBtn: document.querySelector<HTMLButtonElement>('#move-cal-next-month')!,
+    grid: document.querySelector<HTMLElement>('#move-cal-grid')!,
+    preview: document.querySelector<HTMLElement>('#move-cal-selected-preview')!,
+    todayBtn: document.querySelector<HTMLButtonElement>('#move-cal-today')!,
+    onSelect: (pickedDate) => {
+      inputDate.value = pickedDate;
+    },
+  });
+
+  calendarPopover.addEventListener('toggle', () => {
+    const opened = calendarPopover.matches(':popover-open');
+    dateTrigger.setAttribute('aria-expanded', String(opened));
+    if (opened) {
+      plannerCalendar.setSelected(selectedDay, true);
+      plannerCalendar.focusSelected();
+    }
+  });
+
   function renderPlanner(resetStandalone = false): void {
     dayInput.value = selectedDay;
+    dateTriggerText.textContent = formatTriggerDay(selectedDay);
+    plannerCalendar.setSelected(selectedDay, true);
     dayLabel.textContent = formatReadableDay(selectedDay);
 
     taskList.replaceChildren();
@@ -828,15 +1036,86 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     }
   }
 
-  function openDialog(mode: 'add' | 'edit' | 'move'): void {
+  function setDialogModeIcon(mode: 'add' | 'edit' | 'move'): void {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 20 20');
+    svg.setAttribute('fill', 'none');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '1.7');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    if (mode === 'add') {
+      path.setAttribute('d', 'M10 4.5v11M4.5 10h11');
+      svg.append(path);
+    } else if (mode === 'edit') {
+      path.setAttribute('d', 'M13.8 3.7a1.8 1.8 0 0 1 2.5 2.5L7.6 14.9l-3.6 1 1-3.6 8.8-8.6Z');
+      svg.append(path);
+    } else {
+      const rect = document.createElementNS(ns, 'rect');
+      rect.setAttribute('x', '3.25');
+      rect.setAttribute('y', '4.25');
+      rect.setAttribute('width', '13.5');
+      rect.setAttribute('height', '12');
+      rect.setAttribute('rx', '2.5');
+      rect.setAttribute('stroke', 'currentColor');
+      rect.setAttribute('stroke-width', '1.6');
+      path.setAttribute('d', 'M6.8 2.6v3M13.2 2.6v3M3.25 8.2h13.5');
+      svg.append(rect, path);
+    }
+    dialogIcon.replaceChildren(svg);
+  }
+
+  function syncTitleCharCount(): void {
+    titleCharCount.textContent = `${inputTitle.value.length} / 100`;
+  }
+
+  function syncEstimateUi(): void {
+    const parsed = Number(inputEstimate.value);
+    const valid = Number.isInteger(parsed) && parsed >= 1 && parsed <= 999;
+    const unitMinutes = latestSnapshot?.focusMinutes ?? 25;
+    estimateDec.disabled = !valid || parsed <= 1;
+    estimateInc.disabled = valid && parsed >= 999;
+    estimateTimeHint.textContent = valid
+      ? `≈ ${formatFocusMinutes(parsed * unitMinutes)} (${unitMinutes}m each)`
+      : '1–999 Pomodoros';
+    for (const pill of estimatePresetBtns) {
+      pill.setAttribute('aria-pressed', String(valid && Number(pill.dataset.estimate) === parsed));
+    }
+  }
+
+  function stepEstimate(delta: number): void {
+    const currentVal = Number(inputEstimate.value);
+    const base = Number.isInteger(currentVal) && currentVal >= 1 ? currentVal : 1;
+    const next = Math.max(1, Math.min(999, base + delta));
+    inputEstimate.value = String(next);
+    syncEstimateUi();
+  }
+
+  function closeTaskDialog(restoreFocus = true): void {
+    if (dialog.open) dialog.close();
+    if (restoreFocus) dialogOpener?.focus();
+  }
+
+  function openDialog(mode: 'add' | 'edit' | 'move', opener?: HTMLElement | null): void {
     const active = selectedTask();
     if (mode !== 'add' && !active) return;
     dialogMode = mode;
+    dialogOpener = opener ?? (document.activeElement as HTMLElement | null);
     dialogError.hidden = true;
     dialogError.textContent = '';
 
     const isMove = mode === 'move';
+    setDialogModeIcon(mode);
     dialogHeading.textContent = mode === 'add' ? 'Add task' : mode === 'edit' ? 'Edit task' : 'Move task';
+    dialogSubtitle.textContent =
+      mode === 'add'
+        ? `Planned for ${formatReadableDay(selectedDay)}`
+        : mode === 'edit'
+          ? 'Update task name or Pomodoro target'
+          : `Move "${active?.title ?? ''}" with all completed sessions`;
+    dialogSave.textContent = mode === 'add' ? 'Add task' : mode === 'edit' ? 'Save changes' : 'Move task';
     fieldTitle.hidden = isMove;
     fieldEstimate.hidden = isMove;
     fieldDate.hidden = !isMove;
@@ -844,28 +1123,128 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     if (mode === 'add') {
       inputTitle.value = '';
       inputEstimate.value = '1';
+      syncTitleCharCount();
+      syncEstimateUi();
     } else if (mode === 'edit' && active) {
       inputTitle.value = active.title;
       inputEstimate.value = String(active.estimatedPomodoros);
+      syncTitleCharCount();
+      syncEstimateUi();
     } else if (mode === 'move' && active) {
       inputDate.value = active.plannedDate;
+      moveCalendar.setSelected(active.plannedDate, true);
     }
 
     dialog.showModal();
-    (isMove ? inputDate : inputTitle).focus();
+    if (isMove) {
+      moveCalendar.focusSelected();
+    } else {
+      inputTitle.focus();
+      if (mode === 'edit') inputTitle.select();
+    }
   }
 
   prevDay.addEventListener('click', () => { void loadDay(shiftLocalDate(selectedDay, -1)); });
   nextDay.addEventListener('click', () => { void loadDay(shiftLocalDate(selectedDay, 1)); });
-  todayDay.addEventListener('click', () => { void loadDay(formatTodayLocal()); });
   dayInput.addEventListener('change', () => {
     if (dayInput.value) void loadDay(dayInput.value);
   });
 
-  addButton.addEventListener('click', () => openDialog('add'));
-  editButton.addEventListener('click', () => openDialog('edit'));
-  moveButton.addEventListener('click', () => openDialog('move'));
-  dialogCancel.addEventListener('click', () => dialog.close());
+  addButton.addEventListener('click', () => openDialog('add', addButton));
+  editButton.addEventListener('click', () => openDialog('edit', editButton));
+  moveButton.addEventListener('click', () => openDialog('move', moveButton));
+  dialogCancel.addEventListener('click', () => closeTaskDialog(true));
+  dialogClose.addEventListener('click', () => closeTaskDialog(true));
+  dialog.addEventListener('cancel', () => {
+    setTimeout(() => dialogOpener?.focus(), 0);
+  });
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) closeTaskDialog(true);
+  });
+
+  inputTitle.addEventListener('input', syncTitleCharCount);
+  inputTitle.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowDown' && !fieldEstimate.hidden) {
+      event.preventDefault();
+      inputEstimate.focus();
+      inputEstimate.select();
+    }
+  });
+  inputEstimate.addEventListener('input', syncEstimateUi);
+  inputEstimate.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      stepEstimate(1);
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      stepEstimate(-1);
+    }
+  });
+  estimateDec.addEventListener('click', () => {
+    stepEstimate(-1);
+    inputEstimate.focus();
+  });
+  estimateInc.addEventListener('click', () => {
+    stepEstimate(1);
+    inputEstimate.focus();
+  });
+  for (const pill of estimatePresetBtns) {
+    pill.addEventListener('click', () => {
+      inputEstimate.value = pill.dataset.estimate ?? '1';
+      syncEstimateUi();
+    });
+  }
+  estimatePresetsWrap.addEventListener('keydown', (event) => {
+    const index = estimatePresetBtns.indexOf(document.activeElement as HTMLButtonElement);
+    if (index === -1) return;
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      estimatePresetBtns[(index + 1) % estimatePresetBtns.length].focus();
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      estimatePresetBtns[(index - 1 + estimatePresetBtns.length) % estimatePresetBtns.length].focus();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      inputEstimate.focus();
+      inputEstimate.select();
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      dialogSave.focus();
+    }
+  });
+
+  dialog.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+      event.preventDefault();
+      form.requestSubmit();
+      return;
+    }
+    if (event.key === 'Tab') {
+      const focusables = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.offsetParent !== null && !el.closest('[hidden]'));
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (dialog.open || activeTab !== 'planner') return;
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'n') {
+      event.preventDefault();
+      openDialog('add', addButton);
+    }
+  });
 
   focusSelectedButton.addEventListener('click', () => {
     const active = selectedTask();

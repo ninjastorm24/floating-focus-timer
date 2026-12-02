@@ -35,3 +35,7 @@ Keep the installed app's Squirrel shortcut identity and stable launcher path for
 ## DEC-030 · Dashboard release v0.3.0 · 2026-12-02
 
 Ship the new dashboard metrics, refreshed UI and Windows taskbar branding as a minor release of the v2 product. The package version distinguishes these user-facing additions from v0.2.0.
+
+## DEC-031 · Calendar and task-dialog release v0.4.0 · 2026-12-02
+
+Use a minor release for the new calendar and keyboard-first task workflows. Keep product copy platform-neutral and identify the supported platform on each download.

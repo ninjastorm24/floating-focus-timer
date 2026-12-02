@@ -199,19 +199,19 @@ All v2 **Dev** tasks (`TASK-013`–`TASK-016`) and automated packaged **Test** t
 
 Modernized the full-window UI and lightly polished the ultra-compact dark floating pill (`DEC-027`) with zero new dependencies and zero SQLite schema changes:
 - Added `DashboardMetrics` in [src/shared/v2-types.ts](../../src/shared/v2-types.ts), implemented `FocusStore.getDashboardMetrics` in [src/main/storage.ts](../../src/main/storage.ts) (today vs. previous-day focus minutes, completed/total tasks, Pomodoros, consecutive-day focus streak, weekly completed tasks, and weekly bar data), validated in [src/main/planner.ts](../../src/main/planner.ts), wired Full-window-only IPC `planner:get-dashboard` in [src/main/ipc.ts](../../src/main/ipc.ts), and exposed `window.planner.getDashboardMetrics` in [src/preload/index.ts](../../src/preload/index.ts).
-- Rebuilt [src/renderer/index.html](../../src/renderer/index.html), [src/renderer/timer.css](../../src/renderer/timer.css), and [src/renderer/index.ts](../../src/renderer/index.ts) with the soft-lavender sidebar dashboard (sticky wave accent, hero greeting and date navigator, 4 KPI cards with delta badges, Daily Tasks card with inline completion checkboxes and integrated selected-task action bar, elevated timer card with a custom 2-column anchored duration popover synced to `#focus-duration` and preserving all 10 presets and 4-session break cycle, embedded interactive `Weekly Insight` chart, refreshed History view, `100dvh` full-viewport layout with zero outer page scroll at default and maximized sizes, arrow-free custom translucent lavender scrollbars, responsive collapse down to `320 × 480`, and polished dark compact pill). Enabled Windows native `titleBarStyle: 'hidden'` + light lavender `titleBarOverlay` with a draggable `36px` title bar and adjusted default full window dimensions to `1160 × 760` in [src/main/windows.ts](../../src/main/windows.ts).
+- Rebuilt [src/renderer/index.html](../../src/renderer/index.html), [src/renderer/timer.css](../../src/renderer/timer.css), and [src/renderer/index.ts](../../src/renderer/index.ts) with the soft-lavender sidebar dashboard (sticky wave accent, hero greeting and `Wed, Dec 2, 2026` date trigger pill with custom Monday–Sunday lavender calendar popover and matching inline Move-task calendar, 4 KPI cards with delta badges, Daily Tasks card with inline completion checkboxes and integrated selected-task action bar, elevated timer card with a custom 2-column anchored duration popover synced to `#focus-duration` and preserving all 10 presets and 4-session break cycle, embedded interactive `Weekly Insight` chart, refreshed History view, `100dvh` full-viewport layout with zero outer page scroll at default and maximized sizes, arrow-free custom translucent lavender scrollbars, responsive collapse down to `320 × 480`, and polished dark compact pill). Enabled Windows native `titleBarStyle: 'hidden'` + light lavender `titleBarOverlay` with a draggable `36px` title bar and adjusted default full window dimensions to `1160 × 760` in [src/main/windows.ts](../../src/main/windows.ts).
 - Added unit tests for `getDashboardMetrics` (including yesterday deltas and streak carry-over/reset) in [tests/history.test.ts](../../tests/history.test.ts) and updated the preload key check in [tests/v2-storage.smoke.cjs](../../tests/v2-storage.smoke.cjs).
 
 **Verified evidence:**
 - `npm.cmd run typecheck`: exit 0.
 - `npm.cmd test`: exit 0, **28/28** unit tests passed.
 - Renderer bundle check: `dist/src/renderer/index.js` contains zero CommonJS `require`/`exports` calls.
-- Packaged Windows x64 build (`out/ui-refresh-v7/Floating Pomodoro-win32-x64/Floating Pomodoro.exe`):
-  - Default launch viewport check: `docOverflow: false`, `shellOverflow: false` (`726 / 726`), zero outer scrollbar.
-  - `node tests/v2-storage.smoke.cjs`: **PASS**
-  - `node tests/v2-cycle.smoke.cjs`: **PASS**
-  - `node tests/v2-journey.smoke.cjs`: **PASS** (including narrow `320 × 480` zero-overflow, `forced-colors` focus outline, 6-anchor float placement and exact normal-bounds restoration, compact fit across Focus/Break/Skip, and 100 expand/float cycles)
-  - Visually inspected live rendered Electron screenshots of Dashboard (full viewport), small window (`720 × 520` arrow-free custom pill scrollbar), open duration popover, integrated lavender title bar, History, and Compact views.
+- Packaged Windows x64 build (`out/ui-refresh-v12/Floating Pomodoro-win32-x64/Floating Pomodoro.exe`, including the redesigned keyboard-first Add/Edit/Move task modal with stepper, quick-pick Pomodoro presets, live duration projection, focus trap, and `Ctrl+N` shortcut):
+  - Multi-viewport layout & zero-clipping verification: `1440 × 860` (`shellOverflow: false`, `controlsInsideTimer: true`), `1160 × 760` (`shellOverflow: false`, `controlsInsideTimer: true`), `1080 × 670` (`controlsInsideTimer: true`, `horizOverflow: false`), `1000 × 660` (`controlsInsideTimer: true`, `horizOverflow: false`), and `720 × 520` (`controlsInsideTimer: true`, `horizOverflow: false`).
+  - `node tests/v2-storage.smoke.cjs` (`v12`): **PASS**
+  - `node tests/v2-cycle.smoke.cjs` (`v12`): **PASS**
+  - `node tests/v2-journey.smoke.cjs` (`v12`): **PASS** (including narrow `320 × 480` zero-overflow, `forced-colors` focus outline, 6-anchor float placement and exact normal-bounds restoration, compact fit across Focus/Break/Skip, and 100 expand/float cycles)
+  - Visually inspected live rendered Electron screenshots across all 5 viewport sizes, redesigned Add Task & Move Task modals, custom calendar popover, open duration popover, integrated lavender title bar, History, and Compact views.
 
 ## Windows logo and app icons (2026-12-02)
 
@@ -233,3 +233,7 @@ Updated public usage, contribution and issue guidance, dashboard API documentati
 
 - `Floating-Pomodoro-0.3.0-Setup.exe` SHA-256 `54df9a1f38d467581c41a6381d26daf3ba9f2d4efda8d1211435261e68ca2dbb`
 - `Floating-Pomodoro-win32-x64-0.3.0.zip` SHA-256 `c7c9a54bb491a1835ca918627cf47ad5cff2a54f24a14174d60d5ac52019bac5`
+
+## v0.4.0 release preflight
+
+Typecheck and all 28 unit tests passed. All three packaged Windows suites passed against `out/v0.4.0-preflight/`. The journey selected a date through the calendar, opened Add with Ctrl+N, set a five-session estimate with a preset and stepper, submitted with Ctrl+Enter and verified the persisted task. TASK-020 retains its manual installer and hardware checks.

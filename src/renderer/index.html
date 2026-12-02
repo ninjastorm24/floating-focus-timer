@@ -75,13 +75,55 @@
                 <path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
             </button>
-            <input id="planner-day" type="date" aria-label="Selected day">
+            <button
+              id="date-trigger"
+              class="date-trigger"
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded="false"
+              aria-label="Choose date"
+              popovertarget="calendar-popover"
+            >
+              <svg class="date-trigger-icon" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                <rect x="2.75" y="3.75" width="12.5" height="11.5" rx="2.5" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M6 2.25v2.6M12 2.25v2.6M2.75 7.5h12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+              <span id="date-trigger-text">Wed, Dec 2, 2026</span>
+              <svg class="date-trigger-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M4.2 6.2 8 10l3.8-3.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <input id="planner-day" class="visually-hidden" type="date" tabindex="-1" aria-hidden="true">
+            <div id="calendar-popover" class="calendar-popover" popover role="dialog" aria-label="Choose date">
+              <div class="cal-header">
+                <strong id="cal-month-label" class="cal-month-label"></strong>
+                <div class="cal-nav">
+                  <button id="cal-prev-month" class="cal-nav-btn" type="button" aria-label="Previous month" title="Previous month">
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </button>
+                  <button id="cal-next-month" class="cal-nav-btn" type="button" aria-label="Next month" title="Next month">
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <div class="cal-weekdays" aria-hidden="true">
+                <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
+              </div>
+              <div id="cal-grid" class="cal-grid" role="grid" aria-label="Calendar dates"></div>
+              <div class="cal-footer">
+                <span id="cal-selected-preview" class="cal-selected-preview"></span>
+                <button id="today-day" class="cal-today-btn" type="button">Today</button>
+              </div>
+            </div>
             <button id="next-day" class="icon-btn" type="button" aria-label="Next day" title="Next day">
               <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
             </button>
-            <button id="today-day" class="today-btn" type="button">Today</button>
           </nav>
         </div>
       </header>
@@ -259,6 +301,20 @@
               </div>
 
               <div class="readout">
+                <svg class="readout-wave full-only" viewBox="0 0 520 180" preserveAspectRatio="none" fill="none" aria-hidden="true">
+                  <path d="M180 180 C260 115, 345 148, 430 82 C468 53, 496 42, 520 34 L520 180 Z" fill="url(#timerWaveBack)"/>
+                  <path d="M245 180 C325 130, 395 152, 465 106 C488 91, 505 84, 520 78 L520 180 Z" fill="url(#timerWaveFront)"/>
+                  <defs>
+                    <linearGradient id="timerWaveBack" x1="180" y1="40" x2="520" y2="180" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#c9b8fb" stop-opacity="0.16"/>
+                      <stop offset="100%" stop-color="#9e87f7" stop-opacity="0.24"/>
+                    </linearGradient>
+                    <linearGradient id="timerWaveFront" x1="245" y1="80" x2="520" y2="180" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#b69ef9" stop-opacity="0.20"/>
+                      <stop offset="100%" stop-color="#8b70f3" stop-opacity="0.28"/>
+                    </linearGradient>
+                  </defs>
+                </svg>
                 <header class="readout-header">
                   <h2 id="phase"></h2>
                   <span id="duration"></span>
@@ -397,24 +453,105 @@
 
   <dialog id="task-dialog" class="task-dialog full-only" aria-labelledby="dialog-heading">
     <form id="task-form" method="dialog" novalidate>
-      <h3 id="dialog-heading"></h3>
-      <label id="field-title" class="dialog-field">
-        <span>Task name</span>
-        <input id="input-title" type="text" maxlength="100" autocomplete="off">
-      </label>
-      <label id="field-estimate" class="dialog-field">
-        <span>Estimated Pomodoros</span>
-        <input id="input-estimate" type="number" min="1" max="999" step="1">
-      </label>
-      <label id="field-date" class="dialog-field">
-        <span>Move to day</span>
-        <input id="input-date" type="date">
-      </label>
-      <p id="dialog-error" class="error dialog-error" role="alert" hidden></p>
-      <div class="dialog-actions">
-        <button id="dialog-cancel" class="ghost-btn" type="button">Cancel</button>
-        <button id="dialog-save" class="action-primary" type="submit">Save</button>
+      <header class="dialog-header">
+        <div class="dialog-title-group">
+          <span id="dialog-icon" class="icon-badge icon-badge-violet" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none">
+              <path d="M10 4.5v11M4.5 10h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div>
+            <h3 id="dialog-heading">Add Task</h3>
+            <p id="dialog-subtitle" class="dialog-subtitle"></p>
+          </div>
+        </div>
+        <button id="dialog-close" class="dialog-close-btn" type="button" aria-label="Close dialog" title="Close (Esc)">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="m4.2 4.2 7.6 7.6m0-7.6-7.6 7.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </header>
+
+      <div id="field-title" class="dialog-field">
+        <div class="dialog-label-row">
+          <label for="input-title">Task name</label>
+          <span id="title-char-count" class="field-hint">0 / 100</span>
+        </div>
+        <input id="input-title" type="text" maxlength="100" autocomplete="off" placeholder="e.g. Write project proposal">
       </div>
+
+      <div id="field-estimate" class="dialog-field">
+        <div class="dialog-label-row">
+          <label for="input-estimate">Estimated Pomodoros</label>
+          <span id="estimate-time-hint" class="field-hint"></span>
+        </div>
+        <div class="estimate-control">
+          <div class="stepper">
+            <button id="estimate-dec" class="stepper-btn" type="button" aria-label="Decrease estimate" title="Decrease">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3.5 8h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </button>
+            <input id="input-estimate" class="stepper-input" type="number" min="1" max="999" step="1" inputmode="numeric">
+            <button id="estimate-inc" class="stepper-btn" type="button" aria-label="Increase estimate" title="Increase">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+          <div id="estimate-presets" class="estimate-presets" role="group" aria-label="Quick estimate presets">
+            <button type="button" class="preset-pill" data-estimate="1">1</button>
+            <button type="button" class="preset-pill" data-estimate="2">2</button>
+            <button type="button" class="preset-pill" data-estimate="3">3</button>
+            <button type="button" class="preset-pill" data-estimate="4">4</button>
+            <button type="button" class="preset-pill" data-estimate="6">6</button>
+            <button type="button" class="preset-pill" data-estimate="8">8</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="field-date" class="dialog-field">
+        <span>Move to day</span>
+        <input id="input-date" class="visually-hidden" type="date" tabindex="-1" aria-hidden="true">
+        <div class="inline-calendar">
+          <div class="cal-header">
+            <strong id="move-cal-month-label" class="cal-month-label"></strong>
+            <div class="cal-nav">
+              <button id="move-cal-prev-month" class="cal-nav-btn" type="button" aria-label="Previous month">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <button id="move-cal-next-month" class="cal-nav-btn" type="button" aria-label="Next month">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="cal-weekdays" aria-hidden="true">
+            <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
+          </div>
+          <div id="move-cal-grid" class="cal-grid" role="grid" aria-label="Destination day"></div>
+          <div class="cal-footer">
+            <span id="move-cal-selected-preview" class="cal-selected-preview"></span>
+            <button id="move-cal-today" class="cal-today-btn" type="button">Today</button>
+          </div>
+        </div>
+      </div>
+
+      <p id="dialog-error" class="error dialog-error" role="alert" hidden></p>
+
+      <footer class="dialog-footer">
+        <div id="dialog-kbd-hints" class="dialog-kbd-hints" aria-hidden="true">
+          <span><kbd>Enter</kbd> Save</span>
+          <span><kbd>Esc</kbd> Cancel</span>
+        </div>
+        <div class="dialog-actions">
+          <button id="dialog-cancel" class="ghost-btn" type="button">Cancel</button>
+          <button id="dialog-save" class="action-primary" type="submit">Save</button>
+        </div>
+      </footer>
     </form>
   </dialog>
 </body>
