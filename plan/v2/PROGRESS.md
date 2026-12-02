@@ -113,3 +113,24 @@ Completed **TASK-017 · Storage & persistence tests** (`Test`):
 - `npm.cmd run typecheck` and `npm.cmd test`: exit 0, 27/27 unit tests passed.
 
 **Track status:** Dev 4/4 done (`TASK-013`–`TASK-016` Done) · Test 1/4 done (`TASK-017` Done; `TASK-018`–`TASK-020` Not Started).
+
+## TASK-018 planner & cycle packaged integration · 2026-12-02
+
+Committed and pushed `TASK-017` as `132dfc8`.
+
+Completed **TASK-018 · Planner & cycle integration tests** (`Test`):
+- Added repeatable packaged Windows integration suite [tests/v2-cycle.smoke.cjs](../../tests/v2-cycle.smoke.cjs) and ran it against `out/v2-package/Floating Pomodoro-win32-x64/Floating Pomodoro.exe` (`app.asar` SHA-256 `4F65643B39158209425F5EA1E76009D8271F1F91CE64FB823B02864A809B88B6`).
+
+**Verified evidence:**
+- `node tests/v2-cycle.smoke.cjs "out/v2-package/Floating Pomodoro-win32-x64/Floating Pomodoro.exe"`: exit 0 (`PASS`).
+  - **All 10 presets & default**: confirmed 25-min default, verified all 10 presets (`5`–`50` min) in Ready, and confirmed duration dropdown locks while running.
+  - **Planner day persistence**: verified unfinished tasks remain on today when navigating to tomorrow and after clean app relaunch.
+  - **Partial focus reset**: verified resetting after 120s earns zero session credit and leaves cycle position at 1.
+  - **Compact Focus → Break → Skip fit**: floated a task-linked run to top-right, paused/resumed in compact, expired into Short break (`Break · 1/4`, `05:00`) while floating, verified compact auto-resized with all visible controls (`#phase`, `#remaining`, `#primary`, `#skip-break`, `#expand`) fitting with zero overflow, skipped break from compact (`Focus · 2/4`), and expanded back to full view.
+  - **Four 25-min runs across two tasks**: verified `05:00`, `05:00`, `05:00`, `15:00` breaks, active timer pill when switching to History mid-run, repeated snapshot calls not duplicating credit, natural long-break expiry returning to Ready (`Focus · 1 of 4`), task counts `2 of 3` and `2 of 2` (both remaining `Unfinished`), and History reporting `4 Pomodoros` / `100` focus minutes.
+  - **Four 5-min standalone runs & break relaunch**: verified `01:00`, `01:00`, `01:00`, `03:00` breaks, clean exit during the 4th (long) break, and relaunch opening Ready at `Focus · 1 of 4` with History reporting `20` focus minutes (`Standalone focus`).
+  - **Mixed durations (`5 / 10 / 25 / 50` min)**: verified `01:00`, `02:00`, `05:00`, `30:00` breaks and History reporting `4 Pomodoros` / `90` focus minutes.
+  - **Isolation**: zero HTTP/HTTPS requests and clean exit (`0`) across all packaged launches.
+- `npm.cmd run typecheck` and `npm.cmd test`: exit 0, 27/27 unit tests passed.
+
+**Track status:** Dev 4/4 done (`TASK-013`–`TASK-016` Done) · Test 2/4 done (`TASK-017`, `TASK-018` Done; `TASK-019`, `TASK-020` Not Started).
