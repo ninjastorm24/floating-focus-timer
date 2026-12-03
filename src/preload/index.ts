@@ -32,6 +32,8 @@ const planner: PlannerApi = {
   deleteTask: (id) => ipcRenderer.invoke('planner:delete-task', id),
   getWeeklyHistory: (selectedDay) => ipcRenderer.invoke('history:get-week', selectedDay),
   getDashboardMetrics: (selectedDay) => ipcRenderer.invoke('planner:get-dashboard', selectedDay),
+  getAppDataSummary: () => ipcRenderer.invoke('planner:get-data-summary'),
+  resetAppData: (input) => ipcRenderer.invoke('planner:reset-app-data', input),
 };
 
 const aiPlanner: AiPlannerApi = {

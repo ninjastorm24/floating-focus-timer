@@ -27,6 +27,8 @@ const plannerChannels = [
   'planner:delete-task',
   'history:get-week',
   'planner:get-dashboard',
+  'planner:get-data-summary',
+  'planner:reset-app-data',
 ] as const;
 
 const aiPlannerChannels = [
@@ -215,6 +217,42 @@ export function registerTimerIpc(
     authorizeFull(event);
     if (args.length !== 1) throw new Error('Invalid dashboard request');
     return planner.getDashboardMetrics(args[0]);
+  });
+
+  ipcMain.handle('planner:get-data-summary', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 0) throw new Error('Invalid app settings request');
+    const counts = store.getDataCounts();
+    return {
+      taskCount: counts.taskCount,
+      completedSessionCount: counts.completedSessionCount,
+      aiKeyConfigured: aiKeys.getStatus().configured,
+    };
+  });
+
+  ipcMain.handle('planner:reset-app-data', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (
+      args.length !== 1 ||
+      typeof args[0] !== 'object' ||
+      args[0] === null ||
+      Array.isArray(args[0]) ||
+      typeof (args[0] as { includeAiSettings?: unknown }).includeAiSettings !== 'boolean'
+    ) {
+      throw new Error('Invalid reset app data request');
+    }
+    const { includeAiSettings } = args[0] as { includeAiSettings: boolean };
+    aiPlanner.resetSession();
+    if (includeAiSettings) {
+      const forgot = aiKeys.forgetKey();
+      if (!forgot.ok) {
+        throw new Error(forgot.error.message);
+      }
+      aiKeys.resetModel();
+    }
+    store.resetAllData();
+    timer.resetToCleanSlate();
+    return { ok: true as const };
   });
 
   ipcMain.handle('ai-planner:get-key-status', (event, ...args: unknown[]) => {

@@ -1,5 +1,23 @@
 # 1.0.1 progress
 
+## 2026-12-03 · Branch `v1.0.3` — App Settings modal & Reset App Data (`DEC-044`)
+
+Implemented a safe **App Settings → Reset app data** flow on new branch `v1.0.3`:
+
+- **Main process, core, storage & preload (`src/shared/v2-types.ts`, `src/core/timer.ts`, `src/main/session.ts`, `src/main/storage.ts`, `src/main/ai-planner-keys.ts`, `src/main/ipc.ts`, `src/preload/index.ts`):**
+  - Added `FocusStore.getDataCounts()` and atomic `FocusStore.resetAllData()` (wipes `focus_sessions`, `ai_import_receipts`, `tasks`, and resets `cycle_state.next_cycle_position = 1`).
+  - Added `FocusTimer.resetToCleanSlate()` & `TimerSession.resetToCleanSlate()` (stops any active refresh tick, detaches task, resets duration to `25:00` / slot `1` / `Ready` without crediting partial focus).
+  - Added `AiKeyStore.resetModel()` (deletes `ai-planner-config.json` and reverts to `DEFAULT_GEMINI_MODEL`).
+  - Registered full-window-only IPC channels `planner:get-data-summary` and `planner:reset-app-data` exposed on `window.planner` (`getAppDataSummary`, `resetAppData`).
+- **Sidebar & App Settings UI (`src/renderer/index.html`, `src/renderer/timer.css`, `src/renderer/index.ts`):**
+  - Added a subtle `#app-settings-btn` inside `.sidebar-utility` (below `.sidebar-nav` with a clean divider on desktop, compact `32×32px` icon button at `<= 520px`, keeping `360×560` above-the-fold layout intact).
+  - Built `#app-settings-dialog` showing live Planned tasks, Pomodoros, and Gemini API key status, plus a Danger Zone card with an optional **"Also remove saved Gemini API key and model preference"** checkbox, typed **`RESET`** confirmation gate, **Cancel** focused by default, and full UI refresh back to today's empty Dashboard.
+- **Verification:**
+  - `npm.cmd run typecheck` passed.
+  - `npm.cmd test` passed all **60/60** unit tests (including 3 new tests in `tests/app-reset.test.ts`).
+  - `node tests/ai-planner-keys.smoke.cjs` and `node tests/ai-planner-ui.smoke.cjs` passed on live Windows Electron (verifying compact-window IPC rejection, live counts, disabled/enabled confirm gate, reset keeping AI key, and full reset clearing AI key & model).
+  - Visually verified both desktop `#app-settings-dialog` and narrow `360×560` layout (`overflowX: false`, `primaryBottom: 300`, `emptyAddBottom: 508`).
+
 ## 2026-12-03 · Release 1.0.2 — macOS Apple Silicon (`.dmg` + `.zip`) support alongside Windows x64 (`DEC-043`)
 
 Added full macOS Apple Silicon (`darwin` `arm64`) support and dual-platform CI/release packaging for `1.0.2`:

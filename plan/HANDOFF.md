@@ -2,7 +2,7 @@
 
 The [1.0.1 UI and UX audit](v3/UI_UX_AUDIT.md) is available for product review alongside the existing qualification work.
 
-Release **1.0.2** adds full **macOS Apple Silicon (`arm64`)** `.dmg` + `.zip` support alongside **Windows 11 (`x64`)** (verified locally on Windows with 57/57 unit tests + live Electron smokes, and tagged `v1.0.2` to trigger dual-platform GitHub Actions `windows-2025` + `macos-15` release builds). Free Windows EV code signing via SignPath Foundation is prepared (`CODE_SIGNING_POLICY.md` live on `main`) and deferred until the owner applies—see [Code Signing Setup](CODE_SIGNING_SETUP.md). [1.0.1 / 1.0.2 handoff](v3/HANDOFF.md)
+`main` is at release **1.0.2** (Windows `x64` + macOS Apple Silicon `arm64`, with SignPath Foundation setup saved in [Code Signing Setup](CODE_SIGNING_SETUP.md)). Active branch **`v1.0.3`** has **App Settings → Reset app data** (`DEC-044`, 60/60 unit tests + live Electron smokes passing) ready for additional `1.0.3` features. [1.0.1 / 1.0.2 / 1.0.3 handoff](v3/HANDOFF.md)
 
 - [v2 · Daily tasks and history](v2/HANDOFF.md)
 - [v1 · Floating timer and Windows qualification](v1/HANDOFF.md)

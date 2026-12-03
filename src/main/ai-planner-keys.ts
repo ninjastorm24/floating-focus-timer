@@ -397,4 +397,11 @@ export class AiKeyStore {
       },
     };
   }
+
+  resetModel(): void {
+    this.model = DEFAULT_GEMINI_MODEL;
+    if (existsSync(this.configPath)) {
+      rmSync(this.configPath, { force: true });
+    }
+  }
 }

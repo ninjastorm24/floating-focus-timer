@@ -2,7 +2,7 @@
 
 The [Windows UI and UX audit](v3/UI_UX_AUDIT.md) records the three-size Dashboard check and verified AI Planner journey.
 
-Release **1.0.2** adds **macOS Apple Silicon (`arm64`)** `.dmg` and `.zip` builds alongside **Windows 11 (`x64`)** (native macOS window chrome, menu bar, Dock reopen, cross-Space floating pill, Keychain wording, `app.icns`, `@electron-forge/maker-dmg`, and dual-platform CI/Release workflows; `DEC-043`), building on verified release **1.0.1** (`TASK-023`–`TASK-028`). [1.0.1 / 1.0.2 progress](v3/PROGRESS.md)
+Release **1.0.2** (`main`) ships **macOS Apple Silicon (`arm64`)** `.dmg`/`.zip` alongside **Windows 11 (`x64`)** (`DEC-043`). Active branch **`v1.0.3`** adds **App Settings → Reset app data** (`DEC-044`, **60/60** unit tests + live Electron smokes passing). [1.0.1 / 1.0.2 / 1.0.3 progress](v3/PROGRESS.md)
 
 - [v2 · Daily tasks and history](v2/PROGRESS.md)
 - [v1 · Floating timer and Windows qualification](v1/PROGRESS.md)

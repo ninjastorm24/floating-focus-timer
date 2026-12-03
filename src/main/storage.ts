@@ -750,6 +750,29 @@ export class FocusStore {
     };
   }
 
+  getDataCounts(): { taskCount: number; completedSessionCount: number } {
+    const taskRow = this.db.prepare('SELECT COUNT(*) AS count FROM tasks').get() as Record<string, SQLOutputValue>;
+    const sessionRow = this.db
+      .prepare('SELECT COUNT(*) AS count FROM focus_sessions')
+      .get() as Record<string, SQLOutputValue>;
+    return {
+      taskCount: asNumber(taskRow.count, 'task_count'),
+      completedSessionCount: asNumber(sessionRow.count, 'session_count'),
+    };
+  }
+
+  resetAllData(): void {
+    const now = Date.now();
+    this.inTransaction(() => {
+      this.db.exec('DELETE FROM focus_sessions');
+      this.db.exec('DELETE FROM ai_import_receipts');
+      this.db.exec('DELETE FROM tasks');
+      this.db
+        .prepare('UPDATE cycle_state SET next_cycle_position = 1, updated_at = ? WHERE id = 1')
+        .run(now);
+    });
+  }
+
   close(): void {
     if (this.db.isOpen) {
       this.db.close();

@@ -89,6 +89,14 @@ export class TimerSession {
     }
   }
 
+  resetToCleanSlate(): TimerSnapshot {
+    this.assertNotDisposed();
+    this.syncRefresh(false);
+    const snapshot = this.timer.resetToCleanSlate(this.now());
+    this.publishIfChanged(snapshot);
+    return snapshot;
+  }
+
   dispatch(command: TimerCommand, options?: TimerCommandOptions): TimerSnapshot {
     this.assertNotDisposed();
 

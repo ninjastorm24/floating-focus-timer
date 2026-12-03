@@ -940,6 +940,19 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const aiResetClose = document.querySelector<HTMLButtonElement>('#ai-reset-close')!;
   const aiResetCancel = document.querySelector<HTMLButtonElement>('#ai-reset-cancel')!;
 
+  const appSettingsBtn = document.querySelector<HTMLButtonElement>('#app-settings-btn')!;
+  const appSettingsDialog = document.querySelector<HTMLDialogElement>('#app-settings-dialog')!;
+  const appSettingsForm = document.querySelector<HTMLFormElement>('#app-settings-form')!;
+  const appSettingsClose = document.querySelector<HTMLButtonElement>('#app-settings-close')!;
+  const appSettingsCancel = document.querySelector<HTMLButtonElement>('#app-settings-cancel')!;
+  const appSettingsTaskCount = document.querySelector<HTMLElement>('#app-settings-task-count')!;
+  const appSettingsSessionCount = document.querySelector<HTMLElement>('#app-settings-session-count')!;
+  const appSettingsKeyStatus = document.querySelector<HTMLElement>('#app-settings-key-status')!;
+  const resetIncludeAiKey = document.querySelector<HTMLInputElement>('#reset-include-ai-key')!;
+  const resetConfirmInput = document.querySelector<HTMLInputElement>('#reset-confirm-input')!;
+  const appSettingsError = document.querySelector<HTMLElement>('#app-settings-error')!;
+  const resetAppConfirmBtn = document.querySelector<HTMLButtonElement>('#reset-app-confirm-btn')!;
+
   const listCard = document.querySelector<HTMLElement>('#planner-list-card')!;
   const detailCard = document.querySelector<HTMLElement>('#task-detail-card')!;
   const feedback = document.querySelector<HTMLElement>('#planner-feedback')!;
@@ -1758,7 +1771,15 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   });
 
   document.addEventListener('keydown', (event) => {
-    if (dialog.open || aiSettingsDialog.open || aiResetDialog.open || activeTab !== 'planner') return;
+    if (
+      dialog.open ||
+      aiSettingsDialog.open ||
+      aiResetDialog.open ||
+      appSettingsDialog.open ||
+      activeTab !== 'planner'
+    ) {
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'n') {
       event.preventDefault();
       openDialog('add', addButton);
@@ -3196,6 +3217,132 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       void loadDashboard(selectedDay);
     }
   }
+
+  let appSettingsOpener: HTMLElement | null = null;
+  let resettingAppData = false;
+
+  function syncResetConfirmState(): void {
+    const confirmed = resetConfirmInput.value.trim().toUpperCase() === 'RESET';
+    resetAppConfirmBtn.disabled = resettingAppData || !confirmed;
+  }
+
+  function closeAppSettingsDialog(restoreFocus: boolean): void {
+    if (appSettingsDialog.open) {
+      appSettingsDialog.close();
+    }
+    resetConfirmInput.value = '';
+    resetIncludeAiKey.checked = false;
+    appSettingsError.hidden = true;
+    appSettingsError.textContent = '';
+    syncResetConfirmState();
+    if (restoreFocus) {
+      (appSettingsOpener ?? appSettingsBtn).focus();
+    }
+  }
+
+  async function openAppSettingsDialog(opener: HTMLElement): Promise<void> {
+    appSettingsOpener = opener;
+    resettingAppData = false;
+    resetConfirmInput.value = '';
+    resetIncludeAiKey.checked = false;
+    appSettingsError.hidden = true;
+    appSettingsError.textContent = '';
+    resetAppConfirmBtn.textContent = 'Reset app data';
+    syncResetConfirmState();
+
+    appSettingsTaskCount.textContent = '…';
+    appSettingsSessionCount.textContent = '…';
+    appSettingsKeyStatus.textContent = '…';
+
+    if (!appSettingsDialog.open) {
+      appSettingsDialog.showModal();
+    }
+    appSettingsCancel.focus();
+
+    try {
+      const summary = await planner.getAppDataSummary();
+      appSettingsTaskCount.textContent = String(summary.taskCount);
+      appSettingsSessionCount.textContent = String(summary.completedSessionCount);
+      appSettingsKeyStatus.textContent = summary.aiKeyConfigured ? 'Saved' : 'Not set';
+    } catch {
+      appSettingsTaskCount.textContent = '—';
+      appSettingsSessionCount.textContent = '—';
+      appSettingsKeyStatus.textContent = '—';
+      appSettingsError.textContent = 'Could not load local data summary.';
+      appSettingsError.hidden = false;
+    }
+  }
+
+  appSettingsBtn.addEventListener('click', () => {
+    void openAppSettingsDialog(appSettingsBtn);
+  });
+  appSettingsClose.addEventListener('click', () => closeAppSettingsDialog(true));
+  appSettingsCancel.addEventListener('click', () => closeAppSettingsDialog(true));
+  appSettingsDialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    if (!resettingAppData) closeAppSettingsDialog(true);
+  });
+  appSettingsDialog.addEventListener('click', (event) => {
+    if (event.target === appSettingsDialog && !resettingAppData) {
+      closeAppSettingsDialog(true);
+    }
+  });
+  resetConfirmInput.addEventListener('input', () => {
+    appSettingsError.hidden = true;
+    appSettingsError.textContent = '';
+    syncResetConfirmState();
+  });
+
+  appSettingsForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (resettingAppData || resetConfirmInput.value.trim().toUpperCase() !== 'RESET') {
+      return;
+    }
+    resettingAppData = true;
+    appSettingsError.hidden = true;
+    appSettingsError.textContent = '';
+    resetAppConfirmBtn.textContent = 'Resetting…';
+    syncResetConfirmState();
+    const includeAiSettings = resetIncludeAiKey.checked;
+
+    try {
+      await planner.resetAppData({ includeAiSettings });
+      try {
+        sessionStorage.removeItem('fp-active-tab');
+      } catch {
+        // Ignore storage errors if unavailable
+      }
+      selectedDay = formatTodayLocal();
+      historyDay = selectedDay;
+      selectedTaskId = null;
+      latestHistorySummary = null;
+      aiSession = null;
+      aiDraftEdits.clear();
+      aiSyncedDraftRevision = null;
+      aiPendingImportOpId = null;
+      if (includeAiSettings) {
+        aiFetchedModels = null;
+        aiTestedModelsCount = null;
+      }
+      timerController.setSelectedTask(null, true);
+      closeAppSettingsDialog(false);
+      switchTab('planner');
+      void loadDay(selectedDay, null, true);
+      void refreshAiSession();
+      announce(
+        includeAiSettings
+          ? 'App data and AI settings reset. Starting from a clean slate.'
+          : 'App data reset. Starting from a clean slate.',
+      );
+    } catch {
+      appSettingsError.textContent = 'Could not reset app data. Try again.';
+      appSettingsError.hidden = false;
+    } finally {
+      resettingAppData = false;
+      resetAppConfirmBtn.textContent = 'Reset app data';
+      syncResetConfirmState();
+    }
+  });
 
   tabPlanner.addEventListener('click', () => switchTab('planner'));
   tabAiPlanner.addEventListener('click', () => switchTab('ai-planner'));

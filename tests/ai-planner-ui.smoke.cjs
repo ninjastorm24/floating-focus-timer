@@ -422,6 +422,11 @@ async function main() {
     await evaluate(instance.mainClient, `(() => {
       const { BrowserWindow } = process.mainModule.require('electron');
       const compact = BrowserWindow.getAllWindows().find(w => w.webContents.getURL().endsWith('/compact.html'));
+      return compact.webContents.executeJavaScript("window.planner.getAppDataSummary().then(() => 'unexpected', err => err.message)");
+    })()`).then((msg) => assert.match(msg, /Invalid planner sender/));
+    await evaluate(instance.mainClient, `(() => {
+      const { BrowserWindow } = process.mainModule.require('electron');
+      const compact = BrowserWindow.getAllWindows().find(w => w.webContents.getURL().endsWith('/compact.html'));
       return compact.webContents.executeJavaScript("window.timer.expand()");
     })()`);
 
@@ -440,10 +445,56 @@ async function main() {
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-setup-banner').hidden"), true);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-model-select').value"), 'gemini-3.8-flash');
     assert.equal(await evaluate(instance.mainClient, 'globalThis.mockGeminiCalls.length'), 0);
+
+    // Exercise App Settings -> Reset app data (1st pass keeping AI key, 2nd pass also wiping AI key & model)
+    await evaluate(instance.renderer, "document.getElementById('app-settings-btn').click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('app-settings-dialog').open === true"), 'app settings dialog open');
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('app-settings-task-count').textContent === '2'"), 'summary task count');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('app-settings-key-status').textContent"), 'Saved');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('reset-app-confirm-btn').disabled"), true);
+    await evaluate(instance.renderer, `(() => {
+      const input = document.getElementById('reset-confirm-input');
+      input.value = 'NOPE';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`);
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('reset-app-confirm-btn').disabled"), true);
+    await evaluate(instance.renderer, `(() => {
+      const input = document.getElementById('reset-confirm-input');
+      input.value = 'RESET';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`);
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('reset-app-confirm-btn').disabled"), false);
+    await evaluate(instance.renderer, "document.getElementById('app-settings-form').requestSubmit(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('app-settings-dialog').open === false"), 'app settings closed after reset');
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('task-list').textContent.includes('No tasks planned')"), 'tasks wiped to clean slate');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('session-view').dataset.phase"), 'Ready');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('remaining').textContent"), '25:00');
+    await evaluate(instance.renderer, "document.getElementById('tab-ai-planner').click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-settings-label').textContent === 'API Key Saved'"), 'AI key preserved when checkbox unchecked');
+
+    // Second reset with includeAiSettings checked (and lowercase 'reset') -> wipes AI key & reverts model
+    await evaluate(instance.renderer, "document.getElementById('app-settings-btn').click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('app-settings-dialog').open === true"), 'app settings reopen');
+    await evaluate(instance.renderer, `(() => {
+      document.getElementById('reset-include-ai-key').checked = true;
+      const input = document.getElementById('reset-confirm-input');
+      input.value = 'reset';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      document.getElementById('app-settings-form').requestSubmit();
+      return true;
+    })()`);
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('app-settings-dialog').open === false"), 'app settings closed after full reset');
+    await evaluate(instance.renderer, "document.getElementById('tab-ai-planner').click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-settings-label').textContent === 'API Key'"), 'AI key removed after full reset');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-setup-banner').hidden"), false);
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-model-select').value"), 'gemini-3.5-flash-lite');
+
     await instance.closeCleanly();
     instance = null;
 
-    console.log('PASS: TASK-026 AI Planner UI, header Settings key modal, SMC conversation, draft edits, Dashboard import, timer continuity, narrow layout, compact pill, and relaunch persistence');
+    console.log('PASS: TASK-026 AI Planner UI, header Settings key modal, SMC conversation, draft edits, Dashboard import, timer continuity, narrow layout, compact pill, relaunch persistence, and App Settings Reset');
   } finally {
     if (instance) await instance.forceCleanup();
     await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });

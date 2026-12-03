@@ -161,7 +161,7 @@ async function main() {
     );
     assert.equal(
       await evaluate(instance.renderer, 'Object.keys(window.planner).sort().join(",")'),
-      'createTask,deleteTask,getDashboardMetrics,getWeeklyHistory,listTasksByDate,moveTask,setTaskCompleted,updateTask',
+      'createTask,deleteTask,getAppDataSummary,getDashboardMetrics,getWeeklyHistory,listTasksByDate,moveTask,resetAppData,setTaskCompleted,updateTask',
     );
 
     const initial = await evaluate(instance.renderer, 'window.aiPlanner.getKeyStatus()');

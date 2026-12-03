@@ -93,6 +93,20 @@ export interface DashboardMetrics {
   readonly weeklyHistory: WeeklyHistorySummary;
 }
 
+export interface AppDataSummary {
+  readonly taskCount: number;
+  readonly completedSessionCount: number;
+  readonly aiKeyConfigured: boolean;
+}
+
+export interface ResetAppDataInput {
+  readonly includeAiSettings: boolean;
+}
+
+export interface ResetAppDataResult {
+  readonly ok: true;
+}
+
 export interface PlannerApi {
   listTasksByDate(plannedDate: string): Promise<TaskRecord[]>;
   createTask(input: CreateTaskInput): Promise<TaskRecord>;
@@ -102,4 +116,6 @@ export interface PlannerApi {
   deleteTask(id: string): Promise<void>;
   getWeeklyHistory(selectedDay: string): Promise<WeeklyHistorySummary>;
   getDashboardMetrics(selectedDay: string): Promise<DashboardMetrics>;
+  getAppDataSummary(): Promise<AppDataSummary>;
+  resetAppData(input: ResetAppDataInput): Promise<ResetAppDataResult>;
 }

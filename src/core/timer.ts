@@ -308,6 +308,17 @@ export class FocusTimer {
     };
   }
 
+  resetToCleanSlate(nowMs: number): TimerSnapshot {
+    this.focusMinutes = defaultFocusMinutes;
+    this.lastCompletedRunId = null;
+    this.state = {
+      phase: 'Ready',
+      kind: 'Focus',
+      cyclePosition: 1,
+    };
+    return this.snapshot(nowMs);
+  }
+
   private snapshot(nowMs: number): TimerSnapshot {
     let configuredSeconds: number;
     let remainingMs: number;
