@@ -2092,6 +2092,9 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     if (aiSession) syncAiKeyStatusUi(aiSession.keyStatus);
     aiKeyInput.focus();
   });
+  aiKeyToggleVis.addEventListener('mousedown', (event) => {
+    event.preventDefault();
+  });
   aiKeyToggleVis.addEventListener('click', () => {
     setAiKeyInputVisible(aiKeyInput.type === 'password');
     aiKeyInput.focus();

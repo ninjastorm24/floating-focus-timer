@@ -56,6 +56,14 @@ body {
     radial-gradient(ellipse 520px 360px at 26% 100%, rgba(182, 162, 250, 0.14), transparent 70%),
     var(--bg);
   color: var(--ink);
+  user-select: none;
+}
+
+input,
+textarea,
+.ai-bubble-text,
+.ai-draft-step {
+  user-select: text;
 }
 
 /* Integrated Windows Title Bar */
