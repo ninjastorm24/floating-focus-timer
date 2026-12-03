@@ -19,7 +19,13 @@ interface Window {
 }
 
 const compactMode = location.pathname === '/compact.html';
+const isMacPlatform = /Mac/i.test(navigator.userAgent);
 document.documentElement.classList.toggle('compact', compactMode);
+document.documentElement.dataset.platform = isMacPlatform ? 'darwin' : 'win32';
+const aiKeyEncryptionHint = document.querySelector<HTMLElement>('#ai-key-encryption-hint');
+if (aiKeyEncryptionHint && isMacPlatform) {
+  aiKeyEncryptionHint.textContent = 'Encrypted locally via macOS Keychain';
+}
 
 function measureCompact() {
   if (document.querySelector<HTMLElement>('#session-view')!.hidden) throw new Error('Timer is not ready');
@@ -1599,7 +1605,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     dialogKbdHints.replaceChildren();
     const primaryHint = document.createElement('span');
     const primaryKbd = document.createElement('kbd');
-    primaryKbd.textContent = isDelete ? 'Ctrl+Enter' : 'Enter';
+    primaryKbd.textContent = isDelete ? (isMacPlatform ? '⌘+Enter' : 'Ctrl+Enter') : 'Enter';
     primaryHint.append(primaryKbd, isDelete ? ' Delete' : ' Save');
     const escHint = document.createElement('span');
     const escKbd = document.createElement('kbd');

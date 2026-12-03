@@ -2,7 +2,7 @@
 
 The [1.0.1 UI and UX audit](v3/UI_UX_AUDIT.md) is available for product review alongside the existing qualification work.
 
-Release **1.0.1** is complete, verified against the packaged Windows x64 build (57/57 unit tests + 5/5 packaged smoke suites pass), merged to `main`, and tagged `v1.0.1` for GitHub Release publication. Temporary History demo preview was removed, `README.md` screenshots and open-source/privacy docs were updated, and branch `v3-ui-ux-audit` was cleaned up. [1.0.1 handoff](v3/HANDOFF.md)
+Release **1.0.2** adds full **macOS Apple Silicon (`arm64`)** `.dmg` + `.zip` support alongside **Windows 11 (`x64`)** (verified locally on Windows with 57/57 unit tests + live Electron smokes, and tagged `v1.0.2` to trigger dual-platform GitHub Actions `windows-2025` + `macos-15` release builds). [1.0.1 / 1.0.2 handoff](v3/HANDOFF.md)
 
 - [v2 · Daily tasks and history](v2/HANDOFF.md)
 - [v1 · Floating timer and Windows qualification](v1/HANDOFF.md)

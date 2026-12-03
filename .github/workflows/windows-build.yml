@@ -1,4 +1,4 @@
-name: Windows build
+name: Desktop build
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  build-windows:
     runs-on: windows-2025
     timeout-minutes: 20
     steps:
@@ -64,5 +64,70 @@ jobs:
             out/make/zip/win32/x64/*.zip.sha256
             out/make/squirrel.windows/x64/*Setup.exe
             out/make/squirrel.windows/x64/*Setup.exe.sha256
+          if-no-files-found: error
+          compression-level: 0
+
+  build-macos:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install pinned npm
+        shell: bash
+        run: |
+          set -euo pipefail
+          NPM_PKG="$(node -p "require('./package.json').packageManager")"
+          NPM_PREFIX="$RUNNER_TEMP/pomodoro-npm"
+          npm install --global --prefix "$NPM_PREFIX" "$NPM_PKG"
+          NPM_VER="$("$NPM_PREFIX/bin/npm" --version)"
+          if [ "npm@$NPM_VER" != "$NPM_PKG" ]; then
+            echo "Expected $NPM_PKG, got npm@$NPM_VER" >&2
+            exit 1
+          fi
+          echo "$NPM_PREFIX/bin" >> "$GITHUB_PATH"
+      - name: Install dependencies
+        shell: bash
+        run: npm ci
+      - name: Typecheck
+        shell: bash
+        run: npm run typecheck
+      - name: Unit tests
+        shell: bash
+        run: npm test
+      - name: Build macOS Apple Silicon DMG and ZIP
+        shell: bash
+        run: npm run make -- --platform=darwin --arch=arm64
+      - name: Record artifact checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          echo "Commit: $GITHUB_SHA"
+          for path in \
+            "out/make/zip/darwin/arm64/Floating Pomodoro-darwin-arm64-$VERSION.zip" \
+            "out/make/dmg/arm64/Floating Pomodoro-$VERSION-arm64.dmg"; do
+            name="$(basename "$path")"
+            hash="$(shasum -a 256 "$path" | awk '{print $1}')"
+            printf '%s  %s\n' "$hash" "$name" > "$path.sha256"
+            size="$(stat -f%z "$path")"
+            echo "Artifact: $name ($size bytes)"
+            echo "SHA-256: $hash"
+          done
+      - name: Store build artifact
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: floating-pomodoro-macos-arm64-${{ github.sha }}
+          path: |
+            out/make/zip/darwin/arm64/*.zip
+            out/make/zip/darwin/arm64/*.zip.sha256
+            out/make/dmg/arm64/*.dmg
+            out/make/dmg/arm64/*.dmg.sha256
           if-no-files-found: error
           compression-level: 0

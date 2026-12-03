@@ -63,6 +63,7 @@ body {
     var(--bg);
   color: var(--ink);
   user-select: none;
+  -webkit-font-smoothing: antialiased;
 }
 
 input,
@@ -104,6 +105,9 @@ textarea,
   background: linear-gradient(180deg, #fbfaff 0%, #f3effd 100%);
   border-right: 1px solid var(--line);
   overflow: hidden;
+}
+[data-platform="darwin"] .sidebar {
+  padding-top: 44px;
 }
 .sidebar-top {
   position: relative;
@@ -3852,6 +3856,9 @@ button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
     padding: 34px 12px 6px;
     border-right: 0;
     border-bottom: 1px solid var(--line);
+  }
+  [data-platform="darwin"] .sidebar {
+    padding-top: 38px;
   }
   .sidebar-top {
     width: 100%;

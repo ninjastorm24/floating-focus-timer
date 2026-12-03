@@ -338,7 +338,9 @@ export class AiKeyStore {
         error: {
           code: 'ENCRYPTION_UNAVAILABLE',
           message:
-            'Windows credential encryption is unavailable. Use session-only mode to keep the key in memory for this session only.',
+            process.platform === 'darwin'
+              ? 'macOS Keychain encryption is unavailable. Use session-only mode to keep the key in memory for this session only.'
+              : 'Windows credential encryption is unavailable. Use session-only mode to keep the key in memory for this session only.',
         },
       };
     }

@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  build-windows:
     if: github.event_name == 'push'
     runs-on: windows-2025
     timeout-minutes: 20
@@ -54,13 +54,11 @@ jobs:
         run: npm.cmd test
       - name: Build Windows x64 ZIP and installer
         run: npm.cmd run make -- --platform=win32 --arch=x64
-      - name: Stage release assets and notes
+      - name: Stage Windows release assets
         run: |
           $pkg = Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json
           $version = $pkg.version
-          $tag = $env:GITHUB_REF_NAME
-          $stageRoot = Join-Path (Resolve-Path out).Path 'release-staging'
-          $assetsDir = Join-Path $stageRoot 'assets'
+          $assetsDir = Join-Path (Resolve-Path out).Path 'release-staging-windows'
           New-Item -ItemType Directory -Path $assetsDir -Force | Out-Null
 
           $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
@@ -75,7 +73,6 @@ jobs:
             }
           )
 
-          $checksumLines = @()
           foreach ($item in $artifacts) {
             $dest = Join-Path $assetsDir $item.Target
             Copy-Item -LiteralPath $item.Source -Destination $dest
@@ -83,75 +80,172 @@ jobs:
             $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName).Hash.ToLowerInvariant()
             $line = "$hash  $($file.Name)"
             [System.IO.File]::WriteAllText("$($file.FullName).sha256", "$line`n", $utf8NoBom)
-            $checksumLines += $line
             "Staged: $($file.Name) ($($file.Length) bytes)"
             "SHA-256: $hash"
           }
-
-          $notes = @(
-            "## Floating Pomodoro $tag"
-            ""
-            "An offline-first Pomodoro focus timer, daily task planner, weekly focus analytics workspace, and optional bring-your-own-key (BYOK) Gemini AI Planner for Windows."
-            ""
-            "### What's New in $tag"
-            ""
-            "- **Optional AI Planner (BYOK Gemini):** Talk through your goals in plain language, refine editable task drafts with Pomodoro estimates, and import reviewed tasks atomically into any planned day without interrupting a running timer. Your Gemini API key is encrypted locally via Windows DPAPI (Electron ``safeStorage``) and never written in plaintext."
-            "- **Upgraded Weekly Focus History:** Interactive 7-day bar chart with **Minutes** and **Sessions** views, weekly KPI summary strip, per-task progress breakdown, and **Focus Mix** share ring for multi-task days."
-            "- **Dynamic Sculpted Timer Progress Pills:** Displays one rounded capsule per configured focus or break minute (5–50 min focus, 1–15 min break) with smooth sub-minute draining."
-            "- **Daily Focus & Responsive UI Polish:** Full-height Daily Tasks empty state with animated checklist illustration and quick **Add a task** / **Plan with AI** actions, work-first narrow window layout (``360x560`` / ``720x560``), clear distinction between selected and **In focus** tasks, seamless single-logo header, floating toast feedback, and improved WCAG AA contrast + Windows forced-colors support."
-            "- **Seamless Upgrade from 0.4.x:** Automatic SQLite schema migration (v2 -> v3) preserves all existing tasks, completed focus history, streaks, and cycle state."
-            ""
-            "### Privacy & Network Use"
-            ""
-            "- Floating Pomodoro makes **zero network requests** at startup, during daily task planning, while running the timer, or while browsing History—no accounts, cloud sync, or telemetry."
-            "- Outbound HTTPS traffic goes only to ``https://generativelanguage.googleapis.com`` when you explicitly send an AI Planner message or click **Find working models** using your own Gemini API key."
-            ""
-            "### Downloads (Windows 11 x64)"
-            ""
-            "- **Portable ZIP** (``Floating-Pomodoro-win32-x64-$version.zip``): Extract the entire archive to a writable folder and run ``Floating Pomodoro.exe``. No installer or Node.js runtime required."
-            "- **Windows Installer** (``Floating-Pomodoro-$version-Setup.exe``): Per-user Squirrel.Windows installer. Launch from the Start menu and uninstall via **Settings -> Apps -> Installed apps**."
-            ""
-            "> **Unsigned binaries:** Both Windows binaries are currently unsigned, so Windows SmartScreen may warn on first launch. Verify downloads against the attached ``.sha256`` checksums before running."
-            ""
-            "### SHA-256 Checksums"
-            ""
-            '```text'
-            ($checksumLines -join "`n")
-            '```'
-            ""
-            "- Commit: ``$env:GITHUB_SHA``"
-            "- Toolchain: Electron ``$($pkg.devDependencies.electron)``, Node ``$($pkg.engines.node)``, npm ``$($pkg.engines.npm)``"
-          ) -join "`n"
-
-          [System.IO.File]::WriteAllText((Join-Path $stageRoot 'release-notes.md'), "$notes`n", $utf8NoBom)
-      - name: Upload release staging bundle
+      - name: Upload Windows release staging bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: release-staging-${{ github.ref_name }}
-          path: out/release-staging/
+          name: release-staging-windows-${{ github.ref_name }}
+          path: out/release-staging-windows/
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+
+  build-macos:
+    if: github.event_name == 'push'
+    runs-on: macos-15
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Verify tag matches package version
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "Tag '$GITHUB_REF_NAME' does not match package.json version 'v$VERSION'." >&2
+            exit 1
+          fi
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install pinned npm
+        shell: bash
+        run: |
+          set -euo pipefail
+          NPM_PKG="$(node -p "require('./package.json').packageManager")"
+          NPM_PREFIX="$RUNNER_TEMP/pomodoro-npm"
+          npm install --global --prefix "$NPM_PREFIX" "$NPM_PKG"
+          NPM_VER="$("$NPM_PREFIX/bin/npm" --version)"
+          if [ "npm@$NPM_VER" != "$NPM_PKG" ]; then
+            echo "Expected $NPM_PKG, got npm@$NPM_VER" >&2
+            exit 1
+          fi
+          echo "$NPM_PREFIX/bin" >> "$GITHUB_PATH"
+      - name: Install dependencies
+        shell: bash
+        run: npm ci
+      - name: Typecheck
+        shell: bash
+        run: npm run typecheck
+      - name: Unit tests
+        shell: bash
+        run: npm test
+      - name: Build macOS Apple Silicon DMG and ZIP
+        shell: bash
+        run: npm run make -- --platform=darwin --arch=arm64
+      - name: Stage macOS release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          ASSETS_DIR="$PWD/out/release-staging-macos"
+          mkdir -p "$ASSETS_DIR"
+
+          ZIP_SRC="out/make/zip/darwin/arm64/Floating Pomodoro-darwin-arm64-$VERSION.zip"
+          ZIP_DST="$ASSETS_DIR/Floating-Pomodoro-darwin-arm64-$VERSION.zip"
+          DMG_SRC="out/make/dmg/arm64/Floating Pomodoro-$VERSION-arm64.dmg"
+          DMG_DST="$ASSETS_DIR/Floating-Pomodoro-$VERSION-arm64.dmg"
+
+          cp "$ZIP_SRC" "$ZIP_DST"
+          cp "$DMG_SRC" "$DMG_DST"
+
+          for file in "$ZIP_DST" "$DMG_DST"; do
+            name="$(basename "$file")"
+            hash="$(shasum -a 256 "$file" | awk '{print $1}')"
+            printf '%s  %s\n' "$hash" "$name" > "$file.sha256"
+            size="$(stat -f%z "$file")"
+            echo "Staged: $name ($size bytes)"
+            echo "SHA-256: $hash"
+          done
+      - name: Upload macOS release staging bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-staging-macos-${{ github.ref_name }}
+          path: out/release-staging-macos/
           retention-days: 7
           if-no-files-found: error
           compression-level: 0
 
   publish:
-    needs: build
-    if: github.event_name == 'push' && needs.build.result == 'success'
+    needs: [build-windows, build-macos]
+    if: github.event_name == 'push' && needs.build-windows.result == 'success' && needs.build-macos.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
-      - name: Download release staging bundle
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Download Windows release staging bundle
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
-          name: release-staging-${{ github.ref_name }}
-          path: release-staging
-      - name: Verify staged checksums
+          name: release-staging-windows-${{ github.ref_name }}
+          path: release-staging/assets
+      - name: Download macOS release staging bundle
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: release-staging-macos-${{ github.ref_name }}
+          path: release-staging/assets
+      - name: Verify staged checksums and write release notes
         shell: bash
         run: |
           set -euo pipefail
           cd release-staging/assets
           sha256sum -c ./*.sha256
+          CHECKSUMS="$(cat ./*.sha256 | sort -k2)"
+          cd ../..
+
+          VERSION="$(jq -r '.version' package.json)"
+          ELECTRON_VER="$(jq -r '.devDependencies.electron' package.json)"
+          NODE_VER="$(jq -r '.engines.node' package.json)"
+          NPM_VER="$(jq -r '.engines.npm' package.json)"
+
+          cat > release-staging/release-notes.md <<EOF
+          ## Floating Pomodoro ${GITHUB_REF_NAME}
+
+          An offline-first Pomodoro focus timer, daily task planner, weekly focus analytics workspace, and optional bring-your-own-key (BYOK) Gemini AI Planner—now available for **Windows 11 (x64)** and **macOS (Apple Silicon)**.
+
+          ### What's New in ${GITHUB_REF_NAME}
+
+          - **macOS (Apple Silicon / arm64) Support:** Ships native \`.dmg\` installer and portable \`.zip\` builds alongside Windows x64, complete with a Retina \`.icns\` app icon, \`hiddenInset\` traffic-light sidebar spacing, native macOS Application/Edit menu (\`⌘C\`/\`⌘V\`/\`⌘A\`/\`⌘Q\`), Dock reopen handling, macOS Keychain API-key encryption (\`safeStorage\`), and an always-on-top compact pill that follows across macOS Spaces and full-screen apps.
+          - **Optional AI Planner (BYOK Gemini):** Talk through your goals in plain language, refine editable task drafts with Pomodoro estimates, and import reviewed tasks atomically into any planned day without interrupting a running timer.
+          - **Upgraded Focus History & Dynamic Timer Pills:** Interactive 7-day **Minutes / Sessions** chart with **Focus Mix** breakdown, plus sculpted 1-pill-per-minute timer progress capsules and a full-height Daily Tasks empty state.
+
+          ### Privacy & Network Use
+
+          - Floating Pomodoro makes **zero network requests** at startup, during daily task planning, while running the timer, or while browsing History—no accounts, cloud sync, or telemetry.
+          - Outbound HTTPS traffic goes only to \`https://generativelanguage.googleapis.com\` when you explicitly send an AI Planner message or click **Find working models** using your own Gemini API key.
+
+          ### Downloads
+
+          #### Windows 11 (x64)
+          - **Windows Installer** (\`Floating-Pomodoro-${VERSION}-Setup.exe\`): Per-user Squirrel.Windows installer. Launch from the Start menu and uninstall via **Settings -> Apps -> Installed apps**.
+          - **Portable ZIP** (\`Floating-Pomodoro-win32-x64-${VERSION}.zip\`): Extract the archive to a writable folder and run \`Floating Pomodoro.exe\`.
+
+          #### macOS (Apple Silicon / arm64)
+          - **Disk Image** (\`Floating-Pomodoro-${VERSION}-arm64.dmg\`): Open the DMG and drag **Floating Pomodoro** into **Applications**.
+          - **Portable ZIP** (\`Floating-Pomodoro-darwin-arm64-${VERSION}.zip\`): Extract and open \`Floating Pomodoro.app\`.
+
+          > **Unsigned binaries:** Both Windows and macOS binaries are currently unsigned. On Windows, SmartScreen may warn on first launch. On macOS, Gatekeeper may block first launch—either right-click **Floating Pomodoro.app** -> **Open**, or run \`xattr -cr "/Applications/Floating Pomodoro.app"\` after verifying the attached \`.sha256\` checksums.
+
+          ### SHA-256 Checksums
+
+          \`\`\`text
+          ${CHECKSUMS}
+          \`\`\`
+
+          - Commit: \`${GITHUB_SHA}\`
+          - Toolchain: Electron \`${ELECTRON_VER}\`, Node \`${NODE_VER}\`, npm \`${NPM_VER}\`
+          EOF
+          sed -i 's/^          //' release-staging/release-notes.md
       - name: Create GitHub Release
         shell: bash
         env:

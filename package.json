@@ -1,9 +1,9 @@
 {
   "name": "floating-pomodoro",
   "productName": "Floating Pomodoro",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
-  "description": "Offline-first floating Pomodoro timer, daily task planner, weekly focus history, and optional BYOK Gemini AI Planner for Windows",
+  "description": "Offline-first floating Pomodoro timer, daily task planner, weekly focus history, and optional BYOK Gemini AI Planner for Windows and macOS",
   "license": "MIT",
   "homepage": "https://github.com/ninjastorm24/floating-focus-timer#readme",
   "repository": {
@@ -21,6 +21,7 @@
     "productivity",
     "electron",
     "windows",
+    "macos",
     "sqlite",
     "ai-planner",
     "gemini"
@@ -46,6 +47,7 @@
   },
   "devDependencies": {
     "@electron-forge/cli": "8.0.1",
+    "@electron-forge/maker-dmg": "8.0.1",
     "@electron-forge/maker-squirrel": "8.0.1",
     "@electron-forge/maker-zip": "8.0.1",
     "@types/node": "22.20.7",

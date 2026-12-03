@@ -13,7 +13,7 @@ npm.cmd run dev   # live-reload development mode (or npm.cmd start)
 
 Read the [project map](README.md#project-layout), the architecture for the affected version ([v1](plan/v1/ARCHITECTURE.md), [v2](plan/v2/ARCHITECTURE.md), [v3 / 1.0.1](plan/v3/ARCHITECTURE.md)), and the relevant product requirements ([v1](plan/v1/PRD.md), [v2](plan/v2/PRD.md), [v3 / 1.0.1](plan/v3/PRD.md)). Electron main owns the timer, deadlines, SQLite writes, encrypted Gemini API keys (`safeStorage`), and AI Planner sessions. Dashboard, AI Planner, and History communicate through strict named preload bridges (`window.timer`, `window.planner`, `window.aiPlanner`). When changing how focus time is counted, check both Dashboard and History against the same completed sessions, including a task moved to a different day.
 
-For brand changes, use [mark.svg](assets/mark.svg) for the title bar and [logo.svg](assets/logo.svg) for the sidebar. Keep the matching PNG exports and [Windows ICO](assets/icons/app.ico) in sync with artwork changes. Forge embeds the ICO in the app and Setup. The runtime artwork is allowlisted in [forge.config.js](forge.config.js) and renderer image URLs are registered in [src/main/index.ts](src/main/index.ts).
+For brand changes, use [mark.svg](assets/mark.svg) for the mark and [logo.svg](assets/logo.svg) for the sidebar. Keep the matching PNG exports, [Windows ICO](assets/icons/app.ico), and [macOS ICNS](assets/icons/app.icns) in sync with artwork changes. Forge embeds the ICO on Windows and the ICNS on macOS. The runtime artwork is allowlisted in [forge.config.js](forge.config.js) and renderer image URLs are registered in [src/main/index.ts](src/main/index.ts).
 
 ## Verify and submit changes
 

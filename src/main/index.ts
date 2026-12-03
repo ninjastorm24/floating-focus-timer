@@ -1,15 +1,15 @@
 import { existsSync, watch, type FSWatcher } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { app, powerMonitor, protocol, safeStorage, session } from 'electron';
+import { app, Menu, powerMonitor, protocol, safeStorage, session } from 'electron';
 import { AI_KEY_FILENAME, AiKeyStore } from './ai-planner-keys';
 import { GeminiPlanProvider } from './ai-planner-provider';
 import { AiPlannerService } from './ai-planner-session';
 import { registerTimerIpc } from './ipc';
 import { TimerSession } from './session';
 import { DATABASE_FILENAME, FocusStore } from './storage';
-
 import { TimerWindows, fullUrl, compactUrl, taskbarDetails } from './windows';
+
 const assets = new Map([
   ['app://timer/logo.svg', { path: 'assets/logo.svg', type: 'image/svg+xml' }],
   ['app://timer/mark.svg', { path: 'assets/mark.svg', type: 'image/svg+xml' }],
@@ -35,19 +35,32 @@ async function openShell(): Promise<void> {
     });
   });
 
+  if (process.platform === 'darwin') {
+    Menu.setApplicationMenu(
+      Menu.buildFromTemplate([
+        { role: 'appMenu' },
+        { role: 'editMenu' },
+        { role: 'windowMenu' },
+      ]),
+    );
+  }
+
   session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
 
   const store = new FocusStore(join(app.getPath('userData'), DATABASE_FILENAME));
   const aiKeys = new AiKeyStore(join(app.getPath('userData'), AI_KEY_FILENAME), safeStorage);
   const aiPlanner = new AiPlannerService(aiKeys, new GeminiPlanProvider());
+  
   try {
     const timerSession = new TimerSession(undefined, undefined, { store });
     const refreshTimer = () => { timerSession.dispatch('refresh'); };
     const windows: TimerWindows = new TimerWindows(refreshTimer, () => ipc.publishPresentation());
     const window = windows.full;
     const ipc = registerTimerIpc(windows, timerSession, store, aiKeys, aiPlanner);
+    const onActivate = () => windows.revealActiveWindow();
     powerMonitor.on('resume', windows.onRestore);
+    app.on('activate', onActivate);
 
     const devWatchers: FSWatcher[] = [];
     let devReloadTimer: NodeJS.Timeout | undefined;
@@ -83,6 +96,7 @@ async function openShell(): Promise<void> {
       if (devReloadTimer) clearTimeout(devReloadTimer);
       for (const watcher of devWatchers) watcher.close();
       powerMonitor.off('resume', windows.onRestore);
+      app.off('activate', onActivate);
       aiPlanner.cancelTurn();
       ipc.dispose();
       timerSession.dispose();

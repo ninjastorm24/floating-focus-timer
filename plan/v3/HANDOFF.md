@@ -1,12 +1,11 @@
-# 1.0.1 handoff
+# 1.0.1 / 1.0.2 handoff
 
-Release **1.0.1** is prepared, verified, merged to `main`, and tagged `v1.0.1` for automated GitHub Release publication (`.github/workflows/release.yml`):
+Release **1.0.2** adds full **macOS Apple Silicon (`arm64`)** support (`.dmg` + `.zip`) alongside **Windows 11 (`x64`)** (Squirrel Setup + `.zip`), building on the completed 1.0.1 milestone (`TASK-023`–`TASK-028`, `DEC-043`):
 
-- All tasks in the 1.0.1 roadmap (**TASK-023** through **TASK-028**) and all five improvements from [UI_UX_AUDIT.md](UI_UX_AUDIT.md) (plus dynamic 1-pill-per-minute timer capsules, redesigned Daily Tasks empty state, and `API Key` header pill) are complete.
-- Temporary Focus History demo preview has been completely removed (`src/renderer/` has zero demo references).
-- `README.md` features updated 1.0.1 showcase screenshots (`dashboard.png`, `ai-planner.png`, `task-dialog.png`, `history.png`), and `package.json`, `package-lock.json`, `SECURITY.md`, `CONTRIBUTING.md`, `.github/ISSUE_TEMPLATE/bug_report.md`, and `.github/workflows/release.yml` reflect 1.0.1 and optional BYOK Gemini network use.
-- Verification: `npm.cmd run typecheck`, `npm.cmd test` (**57/57**), and all **5/5** packaged Windows smoke suites (`v2-storage`, `v2-cycle`, `v2-journey`, `ai-planner-keys`, `ai-planner-ui`) passed against packaged `1.0.1` (`Floating Pomodoro.exe`).
+- Implemented macOS window chrome (`hiddenInset` + `trafficLightPosition` + `[data-platform="darwin"]` sidebar clearance), native macOS `Menu` (`appMenu`/`editMenu`/`windowMenu`), `activate` window reveal, compact pill floating across macOS Spaces & full-screen apps, macOS Keychain encryption wording, and `⌘+Enter` shortcut hints.
+- Added Retina `assets/icons/app.icns`, `@electron-forge/maker-dmg@8.0.1`, updated `forge.config.js`, and added parallel `macos-15` (`arm64`) + `windows-2025` (`x64`) jobs to `.github/workflows/windows-build.yml` and `.github/workflows/release.yml`.
+- Bumped `package.json` & `package-lock.json` to `1.0.2`, refreshed `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, and `.github/ISSUE_TEMPLATE/bug_report.md`, verified locally on Windows (`typecheck`, 57/57 unit tests, live Electron smokes, `check:plan-sync`), and tagged `v1.0.2` to trigger dual-platform GitHub Release publication.
 
 **Next actionable steps:**
-1. Verify the automated GitHub Actions `Release` workflow for tag `v1.0.1` publishes the ZIP, Squirrel Setup, and `.sha256` sidecar checksums cleanly.
-2. Perform optional post-release manual Windows hardware/installer qualification tracked under inherited `TASK-020` ([v2 handoff](../v2/HANDOFF.md)), and scope future features (task notes, daily budgets, reusable routines, plan-vs-actual reporting) in a new milestone when ready.
+1. Confirm the `Release` workflow for `v1.0.2` completes both `build-windows` and `build-macos` jobs cleanly and publishes all four artifacts (`Setup.exe`, Windows `.zip`, macOS `.dmg`, macOS `.zip`) with `.sha256` checksums.
+2. Perform hands-on macOS Apple Silicon verification of the `.dmg` / `.app` (traffic lights, `⌘C`/`⌘V`, Keychain key save, and compact pill over a full-screen Space) when a Mac is available, plus optional Windows installer/hardware qualification tracked under `TASK-020`.

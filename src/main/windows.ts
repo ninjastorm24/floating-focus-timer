@@ -27,6 +27,24 @@ function windowsTaskbarDetails() {
 
 export const taskbarDetails = process.platform === 'win32' ? windowsTaskbarDetails() : undefined;
 
+const isMac = process.platform === 'darwin';
+
+function applyCompactFloatLevel(compact: BrowserWindow, floating: boolean): void {
+  if (floating) {
+    if (isMac) {
+      compact.setAlwaysOnTop(true, 'floating');
+      compact.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    } else {
+      compact.setAlwaysOnTop(true);
+    }
+    return;
+  }
+  if (isMac) {
+    compact.setVisibleOnAllWorkspaces(false);
+  }
+  compact.setAlwaysOnTop(false);
+}
+
 function createWindow(compact: boolean): BrowserWindow {
   const window = new BrowserWindow({
     width: compact ? 200 : 1160,
@@ -34,18 +52,25 @@ function createWindow(compact: boolean): BrowserWindow {
     minWidth: compact ? undefined : 360,
     minHeight: compact ? undefined : 300,
     title: 'Floating Pomodoro',
-    icon: join(app.getAppPath(), 'assets/icons/app-256.png'),
+    icon: isMac ? undefined : join(app.getAppPath(), 'assets/icons/app-256.png'),
     backgroundColor: compact ? '#1f1b33' : '#f5f3fb',
     frame: !compact,
-    titleBarStyle: compact ? undefined : 'hidden',
-    titleBarOverlay: compact
-      ? undefined
-      : {
-          color: '#f5f3fb',
-          symbolColor: '#2d2448',
-          height: 36,
-        },
+    titleBarStyle: compact ? undefined : isMac ? 'hiddenInset' : 'hidden',
+    trafficLightPosition: !compact && isMac ? { x: 14, y: 12 } : undefined,
+    titleBarOverlay:
+      compact || isMac
+        ? undefined
+        : {
+            color: '#f5f3fb',
+            symbolColor: '#2d2448',
+            height: 36,
+          },
     resizable: !compact,
+    minimizable: !compact,
+    maximizable: !compact,
+    fullscreenable: !compact,
+    skipTaskbar: compact,
+    hasShadow: true,
     show: false,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -56,7 +81,7 @@ function createWindow(compact: boolean): BrowserWindow {
     },
   });
   if (taskbarDetails) window.setAppDetails(taskbarDetails);
-  window.setMenu(null);
+  if (!isMac) window.setMenu(null);
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-frame-navigate', (event) => event.preventDefault());
   window.webContents.on('will-attach-webview', (event) => event.preventDefault());
@@ -96,6 +121,19 @@ export class TimerWindows {
   syncCompactSize(): void {
     if (this.presentation === 'Compact') {
       this.requestLayout();
+    }
+  }
+
+  revealActiveWindow(): void {
+    if (this.presentation === 'Compact' && this.compact && !this.compact.isDestroyed()) {
+      applyCompactFloatLevel(this.compact, true);
+      this.compact.show();
+      return;
+    }
+    if (!this.full.isDestroyed()) {
+      if (this.full.isMinimized()) this.full.restore();
+      this.full.show();
+      this.full.focus();
     }
   }
 
@@ -151,7 +189,7 @@ export class TimerWindows {
     const bounds = compactBounds(display.workArea, size, anchor);
     compact.setBounds(bounds);
     if (show) {
-      compact.setAlwaysOnTop(true);
+      applyCompactFloatLevel(compact, true);
       compact.show();
     }
     // Windows can round the outer frame at fractional DPI.
@@ -176,7 +214,7 @@ export class TimerWindows {
     if (saved.maximized && !this.full.isMaximized()) this.full.maximize();
     if (activate) this.full.show();
     else this.full.showInactive();
-    compact.setAlwaysOnTop(false);
+    applyCompactFloatLevel(compact, false);
     compact.hide();
     this.presentation = 'Full';
   }
@@ -234,7 +272,7 @@ export class TimerWindows {
       return { ok: true };
     } catch {
       if (this.compact && !this.compact.isDestroyed()) {
-        this.compact.setAlwaysOnTop(true);
+        applyCompactFloatLevel(this.compact, true);
         this.compact.show();
         if (!this.full.isDestroyed()) this.full.hide();
       }

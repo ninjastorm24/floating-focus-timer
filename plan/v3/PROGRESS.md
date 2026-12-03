@@ -1,5 +1,21 @@
 # 1.0.1 progress
 
+## 2026-12-03 · Release 1.0.2 — macOS Apple Silicon (`.dmg` + `.zip`) support alongside Windows x64 (`DEC-043`)
+
+Added full macOS Apple Silicon (`darwin` `arm64`) support and dual-platform CI/release packaging for `1.0.2`:
+
+- **macOS window chrome, menu, Dock, and floating pill (`src/main/windows.ts`, `src/main/index.ts`, `src/renderer/index.ts`, `src/renderer/timer.css`):**
+  - Switched full window on `darwin` to `titleBarStyle: 'hiddenInset'` with `trafficLightPosition: { x: 14, y: 12 }` (no Windows `titleBarOverlay`) and `[data-platform="darwin"]` sidebar top padding (`44px` desktop, `38px` narrow) so traffic lights never overlap the brand logo or top nav.
+  - Added a native macOS Application Menu (`appMenu`, `editMenu`, `windowMenu`) so `⌘C`/`⌘V`/`⌘X`/`⌘A`/`⌘Z`/`⌘Q` work cleanly in every input, plus `app.on('activate')` -> `windows.revealActiveWindow()`.
+  - Hardened the compact floating pill for macOS (`minimizable: false`, `maximizable: false`, `fullscreenable: false`, `skipTaskbar: true`, `hasShadow: true`) with `setAlwaysOnTop(true, 'floating')` and `setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })` so it stays visible over full-screen apps and across macOS Spaces.
+  - Updated platform-aware UI copy for macOS Keychain encryption (`src/renderer/index.html`, `src/renderer/index.ts`, `src/main/ai-planner-keys.ts`) and `⌘+Enter` delete-confirmation shortcut hint.
+- **macOS icon & Electron Forge packaging (`assets/icons/app.icns`, `forge.config.js`, `package.json`, `package-lock.json`):**
+  - Generated standards-compliant Retina `assets/icons/app.icns` (`213,864` bytes, 16px–1024px PNG chunks) from `assets/icons/app-*.png`.
+  - Installed `@electron-forge/maker-dmg@8.0.1`, enabled `@electron-forge/maker-zip` for `['win32', 'darwin']`, added `@electron-forge/maker-dmg` (`format: 'ULFO'`) for `darwin`, added `appBundleId` / `appCategoryType`, and bumped `package.json` + `package-lock.json` to `1.0.2`.
+- **Dual-platform GitHub Actions CI & Release (`.github/workflows/windows-build.yml`, `.github/workflows/release.yml`):**
+  - Added `build-macos` (`macos-15`, `arm64`) alongside `build-windows` (`windows-2025`, `x64`) in CI and Release workflows, staging `Floating-Pomodoro-1.0.2-arm64.dmg`, `Floating-Pomodoro-darwin-arm64-1.0.2.zip`, `Floating-Pomodoro-1.0.2-Setup.exe`, `Floating-Pomodoro-win32-x64-1.0.2.zip`, and verified `.sha256` sidecars in one unified GitHub Release.
+- **Documentation:** Updated `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, and `.github/ISSUE_TEMPLATE/bug_report.md` with macOS installation, Gatekeeper note, macOS Keychain encryption, and macOS shortcuts.
+
 ## 2026-12-03 · TASK-027 & TASK-028 release 1.0.1 preparation, demo cleanup, screenshots, and packaged acceptance
 
 Completed **TASK-027** and **TASK-028** for Floating Pomodoro `1.0.1`:
