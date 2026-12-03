@@ -1,5 +1,18 @@
 # 1.0.1 progress
 
+## 2026-12-03 · TASK-024 conversation service, draft revisions and stale-response handling
+
+Committed TASK-023 at `3949196` and completed TASK-024:
+
+- Implemented `AiPlannerService` in `src/main/ai-planner-session.ts` owning the in-memory conversation thread, main-assigned draft revisions and row IDs, reviewed local edit preservation (`pendingDraft` + `resolvePendingRevision`), single-append explicit retry (`pendingMessage`), single in-flight cancellable request with epoch-based stale-completion discarding, `forgetKey()` cancellation hook, and thread turn/character bounds.
+- Extended `src/shared/ai-planner-types.ts`, `src/main/index.ts`, `src/main/ipc.ts`, and `src/preload/index.ts` with full-window-only `getSession`, `resetSession`, `sendTurn`, `cancelTurn`, and `resolvePendingRevision` methods on `window.aiPlanner`.
+- Added 6 deterministic fixture tests in `tests/ai-planner-session.test.ts` covering the SMC two-topic conversation, 50-minute budget revision, separate chart practice, non-default 45-minute focus length, clarifying-question draft preservation, local-edit `pendingDraft` protection, explicit single-append retry after provider failure, cancellation/reset/forget stale-response discarding, and turn bounds.
+
+Verification:
+- `npm.cmd run typecheck` passed.
+- `npm.cmd test` passed all **51/51** unit tests.
+- `node tests/ai-planner-keys.smoke.cjs` passed (verified updated `window.aiPlanner` preload methods, Windows `safeStorage`, compact-window rejection, and zero startup network requests).
+
 ## 2026-12-03 · TASK-023 provider adapter, key store and Windows safeStorage verification
 
 Committed the v3 planning baseline at `e512acf`. Implemented the TASK-023 main-process provider adapter and credential lifecycle (`DEC-040`):

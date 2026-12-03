@@ -1,6 +1,6 @@
 # Project progress
 
-The 1.0.1 feature plan is committed (`e512acf`) and TASK-023 provider adapter, key store, full-window IPC/preload, unit tests (45/45) and Windows Electron `safeStorage` smoke are verified (live personal-key Gemini spike pending). [AI Planner progress](v3/PROGRESS.md)
+TASK-023 (`3949196`, local/Windows `safeStorage` verified; live key round trip pending) and TASK-024 (conversation/revisions/stale-response service + preload IPC, 51/51 tests) are implemented. [AI Planner progress](v3/PROGRESS.md)
 
 - [v2 · Daily tasks and history](v2/PROGRESS.md)
 - [v1 · Floating timer and Windows qualification](v1/PROGRESS.md)

@@ -38,6 +38,11 @@ const aiPlanner: AiPlannerApi = {
   getKeyStatus: () => ipcRenderer.invoke('ai-planner:get-key-status'),
   setApiKey: (input) => ipcRenderer.invoke('ai-planner:set-api-key', input),
   forgetApiKey: () => ipcRenderer.invoke('ai-planner:forget-api-key'),
+  getSession: () => ipcRenderer.invoke('ai-planner:get-session'),
+  resetSession: () => ipcRenderer.invoke('ai-planner:reset-session'),
+  sendTurn: (input) => ipcRenderer.invoke('ai-planner:send-turn', input),
+  cancelTurn: () => ipcRenderer.invoke('ai-planner:cancel-turn'),
+  resolvePendingRevision: (accept) => ipcRenderer.invoke('ai-planner:resolve-pending-revision', accept),
 };
 
 contextBridge.exposeInMainWorld('timer', timer);

@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { app, powerMonitor, protocol, safeStorage, session } from 'electron';
 import { AI_KEY_FILENAME, AiKeyStore } from './ai-planner-keys';
+import { GeminiPlanProvider } from './ai-planner-provider';
+import { AiPlannerService } from './ai-planner-session';
 import { registerTimerIpc } from './ipc';
 import { TimerSession } from './session';
 import { DATABASE_FILENAME, FocusStore } from './storage';
@@ -37,16 +39,18 @@ async function openShell(): Promise<void> {
 
   const store = new FocusStore(join(app.getPath('userData'), DATABASE_FILENAME));
   const aiKeys = new AiKeyStore(join(app.getPath('userData'), AI_KEY_FILENAME), safeStorage);
+  const aiPlanner = new AiPlannerService(aiKeys, new GeminiPlanProvider());
   try {
     const timerSession = new TimerSession(undefined, undefined, { store });
     const refreshTimer = () => { timerSession.dispatch('refresh'); };
     const windows: TimerWindows = new TimerWindows(refreshTimer, () => ipc.publishPresentation());
     const window = windows.full;
-    const ipc = registerTimerIpc(windows, timerSession, store, aiKeys);
+    const ipc = registerTimerIpc(windows, timerSession, store, aiKeys, aiPlanner);
     powerMonitor.on('resume', windows.onRestore);
 
     window.on('closed', () => {
       powerMonitor.off('resume', windows.onRestore);
+      aiPlanner.cancelTurn();
       ipc.dispose();
       timerSession.dispose();
       store.close();

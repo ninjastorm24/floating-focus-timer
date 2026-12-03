@@ -96,8 +96,79 @@ export type AiProviderResult =
   | { readonly ok: true; readonly response: AiProviderPlanResponse; readonly model: string }
   | { readonly ok: false; readonly error: AiPlannerErrorInfo };
 
+export interface AiSessionMessage {
+  readonly id: string;
+  readonly role: 'user' | 'assistant';
+  readonly text: string;
+  readonly createdAt: number;
+}
+
+export interface AiDraftRow {
+  readonly rowId: string;
+  readonly title: string;
+  readonly learningStep: string;
+  readonly estimatedPomodoros: number;
+  readonly selected: boolean;
+  readonly imported: boolean;
+  readonly importedTaskId: string | null;
+  readonly editedLocally: boolean;
+}
+
+export interface AiDraftRevision {
+  readonly revision: number;
+  readonly destinationDate: string;
+  readonly focusDurationMinutes: FocusDurationMinutes;
+  readonly rows: readonly AiDraftRow[];
+}
+
+export interface AiPendingDraftRevision {
+  readonly basedOnRevision: number;
+  readonly destinationDate: string;
+  readonly focusDurationMinutes: FocusDurationMinutes;
+  readonly rows: readonly AiDraftRow[];
+}
+
+export interface AiPlannerSessionSnapshot {
+  readonly sessionId: string;
+  readonly messages: readonly AiSessionMessage[];
+  readonly pendingMessage: string | null;
+  readonly draft: AiDraftRevision | null;
+  readonly pendingDraft: AiPendingDraftRevision | null;
+  readonly busy: boolean;
+  readonly atTurnLimit: boolean;
+  readonly remainingTurns: number;
+  readonly remainingChars: number;
+  readonly lastError: AiPlannerErrorInfo | null;
+  readonly keyStatus: AiKeyStatus;
+}
+
+export interface AiDraftRowEdit {
+  readonly rowId: string;
+  readonly title: string;
+  readonly estimatedPomodoros: number;
+  readonly selected: boolean;
+}
+
+export interface SendAiTurnInput {
+  readonly text: string;
+  readonly destinationDate: string;
+  readonly focusDurationMinutes: FocusDurationMinutes;
+  readonly draftRevision: number | null;
+  readonly draftEdits?: readonly AiDraftRowEdit[];
+  readonly retry?: boolean;
+}
+
+export type AiSessionActionResult =
+  | { readonly ok: true; readonly session: AiPlannerSessionSnapshot }
+  | { readonly ok: false; readonly error: AiPlannerErrorInfo; readonly session: AiPlannerSessionSnapshot };
+
 export interface AiPlannerApi {
   getKeyStatus(): Promise<AiKeyStatus>;
   setApiKey(input: SetAiApiKeyInput): Promise<AiKeyActionResult>;
   forgetApiKey(): Promise<AiKeyActionResult>;
+  getSession(): Promise<AiPlannerSessionSnapshot>;
+  resetSession(): Promise<AiPlannerSessionSnapshot>;
+  sendTurn(input: SendAiTurnInput): Promise<AiSessionActionResult>;
+  cancelTurn(): Promise<AiPlannerSessionSnapshot>;
+  resolvePendingRevision(accept: boolean): Promise<AiSessionActionResult>;
 }

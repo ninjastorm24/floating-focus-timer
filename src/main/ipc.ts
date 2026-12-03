@@ -3,6 +3,7 @@ import { isValidFocusDurationMinutes } from '../core/focus';
 import { isAnchor } from '../core/placement';
 import type { TimerCommand, TimerSnapshot } from '../core/timer';
 import type { AiKeyStore } from './ai-planner-keys';
+import type { AiPlannerService } from './ai-planner-session';
 import { PlannerService } from './planner';
 import type { TimerSession } from './session';
 import type { FocusStore } from './storage';
@@ -32,6 +33,11 @@ const aiPlannerChannels = [
   'ai-planner:get-key-status',
   'ai-planner:set-api-key',
   'ai-planner:forget-api-key',
+  'ai-planner:get-session',
+  'ai-planner:reset-session',
+  'ai-planner:send-turn',
+  'ai-planner:cancel-turn',
+  'ai-planner:resolve-pending-revision',
 ] as const;
 
 export function registerTimerIpc(
@@ -39,6 +45,7 @@ export function registerTimerIpc(
   timer: TimerSession,
   store: FocusStore,
   aiKeys: AiKeyStore,
+  aiPlanner: AiPlannerService,
 ) {
   const planner = new PlannerService(store);
   let revision = 0;
@@ -223,6 +230,36 @@ export function registerTimerIpc(
     authorizeFull(event);
     if (args.length !== 0) throw new Error('Invalid AI planner request');
     return aiKeys.forgetKey();
+  });
+
+  ipcMain.handle('ai-planner:get-session', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 0) throw new Error('Invalid AI planner request');
+    return aiPlanner.getSession();
+  });
+
+  ipcMain.handle('ai-planner:reset-session', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 0) throw new Error('Invalid AI planner request');
+    return aiPlanner.resetSession();
+  });
+
+  ipcMain.handle('ai-planner:send-turn', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 1) throw new Error('Invalid AI planner request');
+    return aiPlanner.sendTurn(args[0]);
+  });
+
+  ipcMain.handle('ai-planner:cancel-turn', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 0) throw new Error('Invalid AI planner request');
+    return aiPlanner.cancelTurn();
+  });
+
+  ipcMain.handle('ai-planner:resolve-pending-revision', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 1) throw new Error('Invalid AI planner request');
+    return aiPlanner.resolvePendingRevision(args[0]);
   });
 
   function dispose() {
