@@ -8,4 +8,5 @@ Release **1.0.2** adds full **macOS Apple Silicon (`arm64`)** support (`.dmg` + 
 
 **Next actionable steps:**
 1. Confirm the `Release` workflow for `v1.0.2` completes both `build-windows` and `build-macos` jobs cleanly and publishes all four artifacts (`Setup.exe`, Windows `.zip`, macOS `.dmg`, macOS `.zip`) with `.sha256` checksums.
-2. Perform hands-on macOS Apple Silicon verification of the `.dmg` / `.app` (traffic lights, `⌘C`/`⌘V`, Keychain key save, and compact pill over a full-screen Space) when a Mac is available, plus optional Windows installer/hardware qualification tracked under `TASK-020`.
+2. When ready to eliminate Windows SmartScreen warnings, follow [Code Signing Setup](../CODE_SIGNING_SETUP.md) (SignPath Foundation application + `.github/workflows/release.yml` wiring; `CODE_SIGNING_POLICY.md` is already live on `main`).
+3. Perform hands-on macOS Apple Silicon verification of the `.dmg` / `.app` (traffic lights, `⌘C`/`⌘V`, Keychain key save, and compact pill over a full-screen Space) when a Mac is available, plus optional Windows installer/hardware qualification tracked under `TASK-020`.
