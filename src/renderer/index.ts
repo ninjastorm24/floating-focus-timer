@@ -1659,8 +1659,16 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       const controls = document.createElement('div');
       controls.className = 'ai-draft-controls';
 
-      const estLabel = document.createElement('label');
-      estLabel.className = 'ai-draft-estimate-label';
+      const stepper = document.createElement('div');
+      stepper.className = 'ai-draft-stepper';
+
+      const decBtn = document.createElement('button');
+      decBtn.type = 'button';
+      decBtn.className = 'ai-draft-step-btn';
+      decBtn.setAttribute('aria-label', `Decrease Pomodoros for ${local.title || row.title}`);
+      decBtn.title = 'Decrease';
+      decBtn.innerHTML =
+        '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 8h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
       const estInput = document.createElement('input');
       estInput.type = 'number';
@@ -1673,20 +1681,47 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       estInput.disabled = row.imported;
       estInput.setAttribute('aria-label', `Estimated Pomodoros for ${local.title || row.title}`);
 
+      const incBtn = document.createElement('button');
+      incBtn.type = 'button';
+      incBtn.className = 'ai-draft-step-btn';
+      incBtn.setAttribute('aria-label', `Increase Pomodoros for ${local.title || row.title}`);
+      incBtn.title = 'Increase';
+      incBtn.innerHTML =
+        '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 4v8M4 8h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+      stepper.append(decBtn, estInput, incBtn);
+
       const estUnit = document.createElement('span');
-      estUnit.textContent = 'Pomodoros';
-      estLabel.append(estInput, estUnit);
+      estUnit.className = 'ai-draft-unit';
 
       const rowMins = document.createElement('span');
       rowMins.className = 'ai-draft-row-mins';
-      const syncRowMins = () => {
+
+      const syncRowEstimateUi = () => {
         const parsed = Number(estInput.value);
-        rowMins.textContent =
-          Number.isInteger(parsed) && parsed >= 1 && parsed <= 999
-            ? `· ${parsed * unit} min`
-            : '· invalid';
+        const valid = Number.isInteger(parsed) && parsed >= 1 && parsed <= 999;
+        decBtn.disabled = row.imported || !valid || parsed <= 1;
+        incBtn.disabled = row.imported || (valid && parsed >= 999);
+        estUnit.textContent = valid && parsed === 1 ? 'Pomodoro' : 'Pomodoros';
+        rowMins.textContent = valid ? `${parsed * unit} min` : 'Invalid';
+        rowMins.classList.toggle('is-invalid', !valid);
       };
-      syncRowMins();
+      syncRowEstimateUi();
+
+      const stepRowEstimate = (delta: number) => {
+        if (row.imported) return;
+        const parsed = Number(estInput.value);
+        const base = Number.isInteger(parsed) && parsed >= 1 ? parsed : 1;
+        const next = Math.max(1, Math.min(999, base + delta));
+        estInput.value = String(next);
+        local.estimateText = estInput.value;
+        syncRowEstimateUi();
+        aiPendingImportOpId = null;
+        updateAiDraftSummary();
+      };
+
+      decBtn.addEventListener('click', () => stepRowEstimate(-1));
+      incBtn.addEventListener('click', () => stepRowEstimate(1));
 
       checkbox.addEventListener('change', () => {
         local.selected = checkbox.checked;
@@ -1695,19 +1730,22 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       });
       titleInput.addEventListener('input', () => {
         local.title = titleInput.value;
-        checkbox.setAttribute('aria-label', `Select ${local.title || row.title}`);
-        estInput.setAttribute('aria-label', `Estimated Pomodoros for ${local.title || row.title}`);
+        const labelTitle = local.title || row.title;
+        checkbox.setAttribute('aria-label', `Select ${labelTitle}`);
+        estInput.setAttribute('aria-label', `Estimated Pomodoros for ${labelTitle}`);
+        decBtn.setAttribute('aria-label', `Decrease Pomodoros for ${labelTitle}`);
+        incBtn.setAttribute('aria-label', `Increase Pomodoros for ${labelTitle}`);
         aiPendingImportOpId = null;
         updateAiDraftSummary();
       });
       estInput.addEventListener('input', () => {
         local.estimateText = estInput.value;
-        syncRowMins();
+        syncRowEstimateUi();
         aiPendingImportOpId = null;
         updateAiDraftSummary();
       });
 
-      controls.append(estLabel, rowMins);
+      controls.append(stepper, estUnit, rowMins);
       body.append(titleInput, step, controls);
       item.append(checkbox, body);
       aiDraftList.append(item);

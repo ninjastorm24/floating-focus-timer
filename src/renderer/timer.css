@@ -2239,34 +2239,39 @@ button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
   min-width: 0;
 }
 .ai-draft-title-input {
-  width: 100%;
+  width: calc(100% + 9px);
   min-height: 34px;
   padding: 5px 9px;
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: 9px;
-  background: var(--surface);
+  background: transparent;
   color: var(--ink);
   font: inherit;
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 650;
+  margin-left: -9px;
+  transition: background-color 130ms ease, border-color 130ms ease, box-shadow 130ms ease;
+}
+.ai-draft-title-input:hover:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--line);
 }
 .ai-draft-title-input:focus {
   outline: none;
+  background: var(--surface);
   border-color: var(--violet);
   box-shadow: 0 0 0 3px rgba(98, 70, 212, 0.14);
 }
-.ai-draft-title-input:disabled,
-.ai-draft-estimate-input:disabled {
+.ai-draft-title-input:disabled {
   background: transparent;
   border-color: transparent;
-  padding-left: 0;
   color: var(--ink);
   opacity: 0.88;
 }
 .ai-draft-step {
   font-size: 12.5px;
   color: var(--muted);
-  line-height: 1.4;
+  line-height: 1.45;
 }
 .ai-draft-row.is-imported .ai-draft-step {
   color: var(--done);
@@ -2277,37 +2282,105 @@ button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  margin-top: 2px;
 }
-.ai-draft-estimate-label {
+.ai-draft-stepper {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ink);
-}
-.ai-draft-estimate-input {
-  width: 64px;
-  min-height: 30px;
-  padding: 3px 7px;
+  gap: 2px;
+  padding: 2px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 2px rgba(31, 25, 55, 0.04);
+  transition: border-color 130ms ease, box-shadow 130ms ease;
 }
-.ai-draft-estimate-input:focus {
-  outline: none;
+.ai-draft-stepper:focus-within {
   border-color: var(--violet);
   box-shadow: 0 0 0 3px rgba(98, 70, 212, 0.14);
 }
-.ai-draft-row-mins {
-  font-size: 12px;
-  color: var(--muted);
+.ai-draft-row.is-imported .ai-draft-stepper {
+  background: rgba(255, 255, 255, 0.65);
+  border-color: #bfe4d1;
+  box-shadow: none;
+}
+.ai-draft-step-btn {
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: var(--surface-soft);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.ai-draft-step-btn svg {
+  width: 13px;
+  height: 13px;
+}
+.ai-draft-step-btn:hover:not(:disabled) {
+  background: var(--violet-soft);
+  color: var(--violet);
+}
+.ai-draft-step-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.ai-draft-estimate-input {
+  width: 34px;
+  min-height: 26px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
   font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+.ai-draft-estimate-input::-webkit-inner-spin-button,
+.ai-draft-estimate-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.ai-draft-estimate-input:focus {
+  outline: none;
+}
+.ai-draft-estimate-input:disabled {
+  opacity: 0.85;
+}
+.ai-draft-unit {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.ai-draft-row-mins {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--violet-soft);
+  color: var(--violet);
+  font-size: 11.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.ai-draft-row.is-imported .ai-draft-row-mins {
+  background: rgba(24, 121, 78, 0.12);
+  color: var(--done);
+}
+.ai-draft-row-mins.is-invalid {
+  background: #fff1ed;
+  color: #9c3d1e;
 }
 
 .ai-draft-footer {

@@ -230,15 +230,14 @@ async function main() {
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-draft-summary').textContent"), '2 selected · 100 min of focus');
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-composer').value"), '');
 
-    // Edit first task title & estimate to 3 Pomodoros, uncheck second task -> live total = 75 min
+    // Edit first task title & click + stepper to increase estimate to 3 Pomodoros, uncheck second task -> live total = 75 min
     await evaluate(instance.renderer, `(() => {
       const rows = document.querySelectorAll('.ai-draft-row');
       const title1 = rows[0].querySelector('.ai-draft-title-input');
-      const est1 = rows[0].querySelector('.ai-draft-estimate-input');
       title1.value = 'Learn SMC order blocks (focused)';
       title1.dispatchEvent(new Event('input', { bubbles: true }));
-      est1.value = '3';
-      est1.dispatchEvent(new Event('input', { bubbles: true }));
+      const stepBtns = rows[0].querySelectorAll('.ai-draft-step-btn');
+      stepBtns[1].click(); // +1 -> 3 Pomodoros
       const check2 = rows[1].querySelector('.ai-draft-check');
       check2.checked = false;
       check2.dispatchEvent(new Event('change', { bubbles: true }));
