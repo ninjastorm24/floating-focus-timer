@@ -1109,6 +1109,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     detailStatus.classList.toggle('is-done', active.completed);
     detailDay.textContent = active.plannedDate;
     detailTitle.textContent = active.title;
+    detailTitle.title = active.title;
     detailProgress.textContent = `${active.completedSessions} of ${active.estimatedPomodoros} Pomodoro${active.estimatedPomodoros === 1 ? '' : 's'} completed`;
     detailBar.value = Math.min(1, active.completedSessions / active.estimatedPomodoros);
     detailBar.classList.toggle('is-done', active.completed);

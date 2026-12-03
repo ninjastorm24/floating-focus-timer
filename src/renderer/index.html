@@ -261,16 +261,16 @@
               </div>
               <div id="detail-content" hidden>
                 <div class="detail-top">
-                  <div class="detail-headline">
-                    <h3 id="detail-title" class="detail-title"></h3>
-                    <span id="detail-progress" class="detail-progress"></span>
-                  </div>
+                  <h3 id="detail-title" class="detail-title"></h3>
                   <div class="detail-meta">
                     <span id="detail-status" class="status-pill"></span>
                     <span id="detail-day" class="detail-day"></span>
                   </div>
                 </div>
-                <progress id="detail-bar" class="detail-bar" aria-hidden="true" value="0" max="1"></progress>
+                <div class="detail-progress-row">
+                  <span id="detail-progress" class="detail-progress"></span>
+                  <progress id="detail-bar" class="detail-bar" aria-hidden="true" value="0" max="1"></progress>
+                </div>
                 <div class="detail-actions">
                   <button id="focus-selected-task" class="subtle-primary" type="button">
                     <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
