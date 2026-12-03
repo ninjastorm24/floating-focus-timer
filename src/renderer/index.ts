@@ -2343,6 +2343,11 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
 
   function switchTab(nextTab: 'planner' | 'ai-planner' | 'history'): void {
     activeTab = nextTab;
+    try {
+      sessionStorage.setItem('fp-active-tab', nextTab);
+    } catch {
+      // Ignore storage errors if unavailable
+    }
     const showingDashboard = nextTab === 'planner';
     const showingAi = nextTab === 'ai-planner';
     const showingHistory = nextTab === 'history';
@@ -2415,7 +2420,17 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   detailCard.hidden = false;
   weeklyInsightCard.hidden = false;
   feedback.hidden = false;
-  return loadDay(selectedDay);
+  let savedTab: string | null = null;
+  try {
+    savedTab = sessionStorage.getItem('fp-active-tab');
+  } catch {
+    savedTab = null;
+  }
+  const initialLoad = loadDay(selectedDay);
+  if (savedTab === 'ai-planner' || savedTab === 'history') {
+    switchTab(savedTab);
+  }
+  return initialLoad;
 }
 
 const timerController = mountTimerView(window.timer);

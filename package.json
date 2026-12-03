@@ -18,6 +18,7 @@
     "check:plan-sync": "node scripts/check-plan-sync.mjs --check",
     "prestart": "npm run build",
     "start": "electron-forge start",
+    "dev": "node scripts/dev.mjs",
     "prepackage": "npm run build",
     "package": "electron-forge package",
     "premake": "npm run build",

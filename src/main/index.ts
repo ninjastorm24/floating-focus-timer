@@ -1,3 +1,4 @@
+import { existsSync, watch, type FSWatcher } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { app, powerMonitor, protocol, safeStorage, session } from 'electron';
@@ -48,7 +49,39 @@ async function openShell(): Promise<void> {
     const ipc = registerTimerIpc(windows, timerSession, store, aiKeys, aiPlanner);
     powerMonitor.on('resume', windows.onRestore);
 
+    const devWatchers: FSWatcher[] = [];
+    let devReloadTimer: NodeJS.Timeout | undefined;
+    if (!app.isPackaged && process.env.FLOATING_POMODORO_DEV === '1') {
+      const triggerReload = () => {
+        if (devReloadTimer) clearTimeout(devReloadTimer);
+        devReloadTimer = setTimeout(() => {
+          devReloadTimer = undefined;
+          for (const target of [windows.full, windows.compact]) {
+            if (target && !target.isDestroyed()) {
+              target.webContents.reloadIgnoringCache();
+            }
+          }
+        }, 120);
+      };
+      const rendererDirs = [
+        join(app.getAppPath(), 'src/renderer'),
+        join(app.getAppPath(), 'dist/src/renderer'),
+      ];
+      for (const dir of rendererDirs) {
+        if (!existsSync(dir)) continue;
+        devWatchers.push(
+          watch(dir, (_event, filename) => {
+            if (typeof filename === 'string' && /\.(?:html|css|js)$/.test(filename)) {
+              triggerReload();
+            }
+          }),
+        );
+      }
+    }
+
     window.on('closed', () => {
+      if (devReloadTimer) clearTimeout(devReloadTimer);
+      for (const watcher of devWatchers) watcher.close();
       powerMonitor.off('resume', windows.onRestore);
       aiPlanner.cancelTurn();
       ipc.dispose();
