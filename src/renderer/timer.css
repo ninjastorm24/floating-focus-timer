@@ -2677,6 +2677,8 @@ button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
     #ffffff;
   color: var(--ink);
   box-shadow: 0 24px 60px rgba(var(--ink-rgb), 0.24), 0 4px 12px rgba(var(--ink-rgb), 0.08);
+  user-select: none;
+  -webkit-user-select: none;
 }
 .task-dialog::backdrop {
   background: rgba(var(--ink-rgb), 0.34);
@@ -4239,6 +4241,8 @@ button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
   font-weight: 550;
   color: var(--ink);
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .app-reset-confirm-field {
   margin: 0;
