@@ -20,7 +20,7 @@ export interface AiModelOption {
 }
 
 export type AiListModelsResult =
-  | { readonly ok: true; readonly models: readonly AiModelOption[] }
+  | { readonly ok: true; readonly models: readonly AiModelOption[]; readonly testedCount?: number }
   | { readonly ok: false; readonly error: AiPlannerErrorInfo };
 
 export const AI_PLANNER_LIMITS = {

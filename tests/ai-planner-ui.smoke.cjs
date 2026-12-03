@@ -123,11 +123,21 @@ async function launchElectron(profile, exeArg) {
       if (!target.startsWith('https://generativelanguage.googleapis.com/v1beta/models/')) {
         throw new Error('Unexpected fetch URL: ' + target);
       }
+      const parsedBody = JSON.parse(String(init?.body ?? '{}'));
+      const isProbe = parsedBody?.generationConfig?.maxOutputTokens === 64;
+      if (isProbe) {
+        if (target.includes('/models/gemini-2.5-pro:')) {
+          return new Response('{"error":{"message":"Quota exceeded"}}', { status: 429 });
+        }
+        return new Response(JSON.stringify({
+          candidates: [{ finishReason: 'STOP', content: { role: 'model', parts: [{ text: '{"ok":true}' }] } }],
+        }), { status: 200, headers: { 'content-type': 'application/json' } });
+      }
       globalThis.mockGeminiCalls.push({
         url: target,
         hasKeyHeader: Boolean(init?.headers && init.headers['x-goog-api-key']),
         redirect: init?.redirect,
-        body: JSON.parse(String(init?.body ?? '{}')),
+        body: parsedBody,
       });
       const payload = {
         reply: 'I split this into one focused task per SMC concept.',
@@ -239,9 +249,10 @@ async function main() {
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-stored-key-row').hidden"), false);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-key-editor').hidden"), true);
     await evaluate(instance.renderer, "document.getElementById('ai-models-refresh').click(); true");
-    await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-models-hint').textContent.includes('3 Gemini models')"), 'loaded models');
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-models-hint').textContent.includes('2 working models verified')"), 'verified working models');
     await evaluate(instance.renderer, "document.getElementById('ai-model-trigger').click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-model-menu').hidden === false"), 'custom model menu open');
+    assert.equal(await evaluate(instance.renderer, "document.querySelectorAll('.ai-model-option').length"), 2);
     await evaluate(instance.renderer, "document.querySelector('.ai-model-option[data-model-id=\"gemini-3.8-flash\"]').click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-model-trigger-id').textContent === 'gemini-3.8-flash'"), 'selected gemini-3.8-flash');
     await evaluate(instance.renderer, "document.getElementById('ai-key-edit-btn').click(); true");

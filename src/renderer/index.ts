@@ -812,6 +812,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   let aiSettingsEditing = false;
   let aiLoadingModels = false;
   let aiFetchedModels: readonly AiModelOptionView[] | null = null;
+  let aiTestedModelsCount: number | null = null;
   let aiResetOpener: HTMLElement | null = null;
   const aiDefaultModels: readonly AiModelOptionView[] = [
     { id: 'gemini-3.5-flash-lite', displayName: 'Gemini 3.5 Flash-Lite' },
@@ -1618,16 +1619,19 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     aiModelSelect.value = selectedModel;
     aiModelsRefreshBtn.disabled = !configured || aiLoadingModels;
     aiModelsRefreshLabel.textContent = aiLoadingModels
-      ? 'Loading…'
+      ? 'Testing models…'
       : aiFetchedModels
-        ? 'Refresh models'
-        : 'Load available models';
+        ? 'Re-test models'
+        : 'Find working models';
     if (!configured) {
-      aiModelsHint.textContent = 'Save your API key to load all models available on your account.';
+      aiModelsHint.textContent = 'Save your API key, then click Find working models to check your account.';
+    } else if (aiLoadingModels) {
+      aiModelsHint.textContent = 'Testing Gemini models with your API key…';
     } else if (aiFetchedModels) {
-      aiModelsHint.textContent = `Showing ${aiFetchedModels.length} Gemini model${aiFetchedModels.length === 1 ? '' : 's'} available on your API key.`;
+      const testedNote = aiTestedModelsCount ? ` (tested ${aiTestedModelsCount})` : '';
+      aiModelsHint.textContent = `${aiFetchedModels.length} working model${aiFetchedModels.length === 1 ? '' : 's'} verified on your API key${testedNote}.`;
     } else {
-      aiModelsHint.textContent = 'Showing default models. Click Load available models to list all models on your account.';
+      aiModelsHint.textContent = 'Click Find working models to show only models that work with your API key.';
     }
   }
 
@@ -1649,6 +1653,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     aiKeyStatusPill.classList.toggle('is-done', status.configured);
     if (!status.configured) {
       aiFetchedModels = null;
+      aiTestedModelsCount = null;
     }
     renderAiModelSelect(status.model, status.configured);
 
@@ -2292,6 +2297,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       aiBusyLocal = false;
       aiSettingsEditing = false;
       aiFetchedModels = null;
+      aiTestedModelsCount = null;
       await refreshAiSession();
       announce('Gemini API key deleted.');
       aiKeyInput.focus();
@@ -2339,12 +2345,29 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
         if (aiSession) renderAiModelSelect(aiSession.keyStatus.model, aiSession.keyStatus.configured);
         return;
       }
+      if (result.models.length === 0) {
+        aiSettingsError.textContent = result.testedCount
+          ? `Tested ${result.testedCount} Gemini models, but none accepted a request on this API key right now.`
+          : 'No compatible Gemini models were found for this API key.';
+        aiSettingsError.hidden = false;
+        if (aiSession) renderAiModelSelect(aiSession.keyStatus.model, aiSession.keyStatus.configured);
+        return;
+      }
       aiFetchedModels = result.models;
-      if (aiSession) renderAiModelSelect(aiSession.keyStatus.model, aiSession.keyStatus.configured);
-      announce(`Loaded ${result.models.length} available Gemini models.`);
+      aiTestedModelsCount = result.testedCount ?? result.models.length;
+      const currentModel = aiSession?.keyStatus.model;
+      if (currentModel && !result.models.some((m) => m.id === currentModel)) {
+        const switched = await window.aiPlanner.setModel(result.models[0].id);
+        if (switched.ok) {
+          await refreshAiSession();
+        }
+      } else if (aiSession) {
+        renderAiModelSelect(aiSession.keyStatus.model, aiSession.keyStatus.configured);
+      }
+      announce(`Found ${result.models.length} working Gemini model${result.models.length === 1 ? '' : 's'}.`);
     } catch {
       aiLoadingModels = false;
-      aiSettingsError.textContent = 'Could not load available Gemini models. Try again.';
+      aiSettingsError.textContent = 'Could not test available Gemini models. Try again.';
       aiSettingsError.hidden = false;
       if (aiSession) renderAiModelSelect(aiSession.keyStatus.model, aiSession.keyStatus.configured);
     }

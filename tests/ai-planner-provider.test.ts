@@ -435,7 +435,7 @@ test('strictly validates Gemini envelopes and structured suggestion fields', () 
   }
 });
 
-test('lists available Gemini generateContent models for the account and supports dynamic model override', async () => {
+test('probes available Gemini models and returns only models that pass structured output check', async () => {
   const seen: AiHttpRequest[] = [];
   const provider = new GeminiPlanProvider({
     transport: async (req) => {
@@ -457,9 +457,19 @@ test('lists available Gemini generateContent models for the account and supports
                 supportedGenerationMethods: ['generateContent'],
               },
               {
+                name: 'models/gemini-2.5-pro',
+                displayName: 'Gemini 2.5 Pro',
+                supportedGenerationMethods: ['generateContent'],
+              },
+              {
                 name: 'models/text-embedding-004',
                 displayName: 'Text Embedding',
                 supportedGenerationMethods: ['embedContent'],
+              },
+              {
+                name: 'models/gemini-2.5-flash-image',
+                displayName: 'Gemini Image',
+                supportedGenerationMethods: ['generateContent'],
               },
               {
                 name: 'models/gemini-2.5-flash-tts',
@@ -469,6 +479,10 @@ test('lists available Gemini generateContent models for the account and supports
             ],
           }),
         };
+      }
+      // Simulate free-tier key: gemini-3.5-flash-lite and gemini-3.8-flash pass probe, gemini-2.5-pro returns 429 quota=0
+      if (req.url.includes('/models/gemini-2.5-pro:')) {
+        return { status: 429, headers: {}, bodyText: '{"error":{"message":"Quota exceeded"}}' };
       }
       return {
         status: 200,
@@ -488,6 +502,7 @@ test('lists available Gemini generateContent models for the account and supports
   const listed = await provider.listModels('AIzaSyListModelsKey000000000001');
   strictEqual(listed.ok, true);
   if (listed.ok) {
+    strictEqual(listed.testedCount, 3);
     deepStrictEqual(
       listed.models.map((m) => m.id),
       ['gemini-3.8-flash', 'gemini-3.5-flash-lite'],
@@ -506,5 +521,5 @@ test('lists available Gemini generateContent models for the account and supports
   );
   strictEqual(planRes.ok, true);
   if (planRes.ok) strictEqual(planRes.model, 'gemini-3.8-flash');
-  strictEqual(seen[1].url, `${GEMINI_API_ORIGIN}/v1beta/models/gemini-3.8-flash:generateContent`);
+  strictEqual(seen[seen.length - 1].url, `${GEMINI_API_ORIGIN}/v1beta/models/gemini-3.8-flash:generateContent`);
 });

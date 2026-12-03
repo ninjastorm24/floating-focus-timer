@@ -14,10 +14,14 @@ import {
 
 export const GEMINI_API_ORIGIN = 'https://generativelanguage.googleapis.com';
 export const GEMINI_MODELS_ENDPOINT = `${GEMINI_API_ORIGIN}/v1beta/models?pageSize=100`;
-const MAX_MODELS_RESPONSE_BYTES = 262_144;
+const MAX_MODELS_RESPONSE_BYTES = 524_288;
+const MAX_MODELS_TO_PROBE = 12;
+const MODEL_PROBE_CONCURRENCY = 4;
+const MODEL_PROBE_TIMEOUT_MS = 8_000;
 const VALID_MODEL_NAME = /^[a-z0-9][a-z0-9.-]{1,63}$/;
 const NON_CHAT_MODEL_PATTERN =
-  /(?:embedding|imagen|veo|lyria|aqa|tts|audio|robotics|computer-use|deep-research|vision-only)/i;
+  /(?:embedding|imagen|image|veo|lyria|aqa|tts|audio|live|robotics|computer-use|deep-research|vision|learnlm|nano|exp)/i;
+const DATED_SNAPSHOT_SUFFIX = /-(?:\d{3}|\d{2}-\d{2}|\d{2}-\d{4}|\d{4})$/;
 const BLOCKED_FINISH_REASONS = new Set([
   'SAFETY',
   'RECITATION',
@@ -26,6 +30,22 @@ const BLOCKED_FINISH_REASONS = new Set([
   'SPII',
   'IMAGE_SAFETY',
 ]);
+
+const MODEL_PROBE_BODY = JSON.stringify({
+  contents: [{ role: 'user', parts: [{ text: 'Return ok true.' }] }],
+  generationConfig: {
+    temperature: 0,
+    maxOutputTokens: 64,
+    responseMimeType: 'application/json',
+    responseSchema: {
+      type: 'OBJECT',
+      properties: {
+        ok: { type: 'BOOLEAN' },
+      },
+      required: ['ok'],
+    },
+  },
+});
 
 export const GEMINI_PLAN_RESPONSE_SCHEMA = {
   type: 'OBJECT',
@@ -56,12 +76,10 @@ export const GEMINI_PLAN_RESPONSE_SCHEMA = {
           },
         },
         required: ['title', 'learningStep', 'estimatedPomodoros'],
-        propertyOrdering: ['title', 'learningStep', 'estimatedPomodoros'],
       },
     },
   },
   required: ['reply', 'suggestions'],
-  propertyOrdering: ['reply', 'suggestions'],
 } as const;
 
 export interface AiHttpRequest {
@@ -447,6 +465,12 @@ function mapHttpError(response: AiHttpResponse): AiPlannerErrorInfo {
       message: 'Your Gemini API key was rejected. Check or replace the key and try again.',
     };
   }
+  if (response.status === 404) {
+    return {
+      code: 'INVALID_RESPONSE',
+      message: 'The selected Gemini model is not available for your API key. Open API Settings and find working models.',
+    };
+  }
   if (response.status === 429) {
     const retryAfterSeconds = parseRetryAfterSeconds(response.headers);
     return {
@@ -552,7 +576,7 @@ export function parseGeminiModelsList(
   }
 
   const seen = new Set<string>();
-  const models: AiModelOption[] = [];
+  const allChat: AiModelOption[] = [];
   for (const entry of parsed.models) {
     if (!isPlainRecord(entry) || typeof entry.name !== 'string') continue;
     if (!entry.name.startsWith('models/')) continue;
@@ -568,11 +592,13 @@ export function parseGeminiModelsList(
       typeof entry.displayName === 'string' && entry.displayName.trim().length > 0
         ? entry.displayName.trim()
         : id;
-    models.push({ id, displayName });
+    allChat.push({ id, displayName });
   }
 
-  models.sort((a, b) => b.id.localeCompare(a.id, undefined, { numeric: true }));
-  return { ok: true, models };
+  const canonical = allChat.filter((m) => !DATED_SNAPSHOT_SUFFIX.test(m.id));
+  const selected = canonical.length > 0 ? canonical : allChat;
+  selected.sort((a, b) => b.id.localeCompare(a.id, undefined, { numeric: true }));
+  return { ok: true, models: selected.slice(0, MAX_MODELS_TO_PROBE) };
 }
 
 export interface GeminiPlanProviderOptions {
@@ -604,6 +630,35 @@ export class GeminiPlanProvider implements AiPlanProvider {
     this.timeoutMs = options.timeoutMs ?? AI_PLANNER_LIMITS.timeoutMs;
   }
 
+  private async probeModel(apiKey: string, modelId: string, signal?: AbortSignal): Promise<boolean> {
+    if (signal?.aborted) return false;
+    const probeController = new AbortController();
+    const onAbort = () => probeController.abort();
+    signal?.addEventListener('abort', onAbort, { once: true });
+    const timer = setTimeout(() => probeController.abort(), Math.min(this.timeoutMs, MODEL_PROBE_TIMEOUT_MS));
+    try {
+      const response = await this.transport({
+        url: buildGeminiEndpoint(modelId),
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: MODEL_PROBE_BODY,
+        redirect: 'error',
+        maxResponseBytes: AI_PLANNER_LIMITS.maxResponseBytes,
+        signal: probeController.signal,
+      });
+      return response.status >= 200 && response.status < 300;
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+    }
+  }
+
   async listModels(apiKey: string | null | undefined, signal?: AbortSignal): Promise<AiListModelsResult> {
     const trimmedKey = typeof apiKey === 'string' ? apiKey.trim() : '';
     if (trimmedKey.length === 0) {
@@ -621,7 +676,7 @@ export class GeminiPlanProvider implements AiPlanProvider {
         ok: false,
         error: {
           code: 'CANCELLED',
-          message: 'Model refresh cancelled.',
+          message: 'Model check cancelled.',
         },
       };
     }
@@ -666,7 +721,27 @@ export class GeminiPlanProvider implements AiPlanProvider {
       if (!parsed.ok) {
         return { ok: false, error: parsed.error };
       }
-      return { ok: true, models: parsed.models };
+
+      const candidates = parsed.models;
+      const workingFlags = new Array<boolean>(candidates.length).fill(false);
+      let cursor = 0;
+      const workers = Array.from(
+        { length: Math.min(MODEL_PROBE_CONCURRENCY, candidates.length) },
+        async () => {
+          while (cursor < candidates.length && !signal?.aborted) {
+            const index = cursor++;
+            workingFlags[index] = await this.probeModel(trimmedKey, candidates[index].id, signal);
+          }
+        },
+      );
+      await Promise.all(workers);
+
+      if (signal?.aborted) {
+        return { ok: false, error: { code: 'CANCELLED', message: 'Model check cancelled.' } };
+      }
+
+      const verified = candidates.filter((_model, idx) => workingFlags[idx]);
+      return { ok: true, models: verified, testedCount: candidates.length };
     } catch (error) {
       if (signal?.aborted) {
         return { ok: false, error: { code: 'CANCELLED', message: 'Model refresh cancelled.' } };
