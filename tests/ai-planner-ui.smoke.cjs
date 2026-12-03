@@ -240,12 +240,10 @@ async function main() {
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-key-editor').hidden"), true);
     await evaluate(instance.renderer, "document.getElementById('ai-models-refresh').click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-models-hint').textContent.includes('3 Gemini models')"), 'loaded models');
-    await evaluate(instance.renderer, `(() => {
-      const sel = document.getElementById('ai-model-select');
-      sel.value = 'gemini-3.8-flash';
-      sel.dispatchEvent(new Event('change', { bubbles: true }));
-      return true;
-    })()`);
+    await evaluate(instance.renderer, "document.getElementById('ai-model-trigger').click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-model-menu').hidden === false"), 'custom model menu open');
+    await evaluate(instance.renderer, "document.querySelector('.ai-model-option[data-model-id=\"gemini-3.8-flash\"]').click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-model-trigger-id').textContent === 'gemini-3.8-flash'"), 'selected gemini-3.8-flash');
     await evaluate(instance.renderer, "document.getElementById('ai-key-edit-btn').click(); true");
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-key-editor').hidden"), false);
     await evaluate(instance.renderer, `(() => {

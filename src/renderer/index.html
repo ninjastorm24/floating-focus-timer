@@ -802,7 +802,7 @@
         </div>
         <div class="ai-model-section">
           <div class="ai-key-status-row">
-            <label for="ai-model-select" class="ai-key-status-label">Model</label>
+            <span class="ai-key-status-label">Model</span>
             <button
               id="ai-models-refresh"
               class="ghost-btn ai-key-mini-btn"
@@ -816,7 +816,26 @@
               <span id="ai-models-refresh-label">Load available models</span>
             </button>
           </div>
-          <select id="ai-model-select" class="ai-model-select" aria-label="Gemini model"></select>
+          <div class="ai-model-picker" id="ai-model-picker">
+            <button
+              id="ai-model-trigger"
+              class="ai-model-trigger"
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              aria-controls="ai-model-menu"
+            >
+              <span class="ai-model-trigger-copy">
+                <strong id="ai-model-trigger-name" class="ai-model-trigger-name">Gemini 3.5 Flash-Lite</strong>
+                <code id="ai-model-trigger-id" class="ai-model-trigger-id">gemini-3.5-flash-lite</code>
+              </span>
+              <svg class="ai-model-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M4.2 6.2 8 10l3.8-3.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div id="ai-model-menu" class="ai-model-menu" role="listbox" aria-label="Choose Gemini model" hidden></div>
+            <select id="ai-model-select" class="visually-hidden" tabindex="-1" aria-hidden="true"></select>
+          </div>
           <p id="ai-models-hint" class="ai-models-hint">Save a key and click Load available models to list models on your account.</p>
         </div>
       </div>

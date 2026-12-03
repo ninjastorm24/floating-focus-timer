@@ -693,6 +693,11 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const aiKeyStatusPill = document.querySelector<HTMLElement>('#ai-key-status-pill')!;
   const aiStoredKeyRow = document.querySelector<HTMLElement>('#ai-stored-key-row')!;
   const aiKeyEditBtn = document.querySelector<HTMLButtonElement>('#ai-key-edit-btn')!;
+  const aiModelPicker = document.querySelector<HTMLElement>('#ai-model-picker')!;
+  const aiModelTrigger = document.querySelector<HTMLButtonElement>('#ai-model-trigger')!;
+  const aiModelTriggerName = document.querySelector<HTMLElement>('#ai-model-trigger-name')!;
+  const aiModelTriggerId = document.querySelector<HTMLElement>('#ai-model-trigger-id')!;
+  const aiModelMenu = document.querySelector<HTMLElement>('#ai-model-menu')!;
   const aiModelSelect = document.querySelector<HTMLSelectElement>('#ai-model-select')!;
   const aiModelsRefreshBtn = document.querySelector<HTMLButtonElement>('#ai-models-refresh')!;
   const aiModelsRefreshLabel = document.querySelector<HTMLElement>('#ai-models-refresh-label')!;
@@ -1529,18 +1534,86 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     return 'Saved securely';
   }
 
+  function closeAiModelMenu(restoreFocus = false): void {
+    aiModelMenu.hidden = true;
+    aiModelTrigger.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) aiModelTrigger.focus();
+  }
+
+  function openAiModelMenu(): void {
+    aiModelMenu.hidden = false;
+    aiModelTrigger.setAttribute('aria-expanded', 'true');
+    const activeOpt =
+      aiModelMenu.querySelector<HTMLButtonElement>('.ai-model-option[aria-selected="true"]') ??
+      aiModelMenu.querySelector<HTMLButtonElement>('.ai-model-option');
+    activeOpt?.focus();
+  }
+
+  async function selectAiModel(modelId: string): Promise<void> {
+    closeAiModelMenu(true);
+    if (!window.aiPlanner) return;
+    if (aiSession && aiSession.keyStatus.model === modelId) return;
+    aiSettingsError.hidden = true;
+    aiSettingsError.textContent = '';
+    try {
+      const result = await window.aiPlanner.setModel(modelId);
+      if (!result.ok) {
+        aiSettingsError.textContent = result.error.message;
+        aiSettingsError.hidden = false;
+        if (aiSession) renderAiModelSelect(aiSession.keyStatus.model, aiSession.keyStatus.configured);
+        return;
+      }
+      await refreshAiSession();
+      announce(`Switched Gemini model to ${result.status.model}.`);
+    } catch {
+      aiSettingsError.textContent = 'Could not save the selected model. Try again.';
+      aiSettingsError.hidden = false;
+    }
+  }
+
   function renderAiModelSelect(selectedModel: string, configured: boolean): void {
     const baseList = aiFetchedModels ?? aiDefaultModels;
     const options: AiModelOptionView[] = baseList.some((m) => m.id === selectedModel)
       ? [...baseList]
       : [{ id: selectedModel, displayName: selectedModel }, ...baseList];
 
+    const activeItem = options.find((m) => m.id === selectedModel) ?? options[0];
+    aiModelTriggerName.textContent = activeItem.displayName;
+    aiModelTriggerId.textContent = activeItem.id;
+
     aiModelSelect.replaceChildren();
+    aiModelMenu.replaceChildren();
     for (const item of options) {
       const opt = document.createElement('option');
       opt.value = item.id;
       opt.textContent = item.displayName !== item.id ? `${item.displayName} (${item.id})` : item.id;
       aiModelSelect.append(opt);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ai-model-option';
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', String(item.id === selectedModel));
+      btn.dataset.modelId = item.id;
+
+      const copy = document.createElement('span');
+      copy.className = 'ai-model-option-copy';
+      const name = document.createElement('span');
+      name.className = 'ai-model-option-name';
+      name.textContent = item.displayName;
+      const idEl = document.createElement('code');
+      idEl.className = 'ai-model-option-id';
+      idEl.textContent = item.id;
+      copy.append(name, idEl);
+
+      const check = createCheckmarkSvg();
+      check.classList.add('ai-model-option-check');
+
+      btn.append(copy, check);
+      btn.addEventListener('click', () => {
+        void selectAiModel(item.id);
+      });
+      aiModelMenu.append(btn);
     }
     aiModelSelect.value = selectedModel;
     aiModelsRefreshBtn.disabled = !configured || aiLoadingModels;
@@ -1969,6 +2042,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   }
 
   function closeAiSettingsDialog(restoreFocus = true): void {
+    closeAiModelMenu(false);
     aiSettingsEditing = false;
     aiKeyInput.value = '';
     setAiKeyInputVisible(false);
@@ -2149,7 +2223,13 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     setTimeout(() => aiSettingsOpener?.focus(), 0);
   });
   aiSettingsDialog.addEventListener('click', (event) => {
-    if (event.target === aiSettingsDialog) closeAiSettingsDialog(true);
+    if (event.target === aiSettingsDialog) {
+      closeAiSettingsDialog(true);
+      return;
+    }
+    if (!aiModelMenu.hidden && !aiModelPicker.contains(event.target as Node)) {
+      closeAiModelMenu(false);
+    }
   });
 
   aiSettingsForm.addEventListener('submit', async (event) => {
@@ -2221,24 +2301,27 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     }
   });
 
-  aiModelSelect.addEventListener('change', async () => {
-    if (!window.aiPlanner) return;
-    aiSettingsError.hidden = true;
-    aiSettingsError.textContent = '';
-    try {
-      const result = await window.aiPlanner.setModel(aiModelSelect.value);
-      if (!result.ok) {
-        aiSettingsError.textContent = result.error.message;
-        aiSettingsError.hidden = false;
-        if (aiSession) renderAiModelSelect(aiSession.keyStatus.model, aiSession.keyStatus.configured);
-        return;
-      }
-      await refreshAiSession();
-      announce(`Switched Gemini model to ${result.status.model}.`);
-    } catch {
-      aiSettingsError.textContent = 'Could not save the selected model. Try again.';
-      aiSettingsError.hidden = false;
+  aiModelTrigger.addEventListener('click', () => {
+    if (aiModelMenu.hidden) openAiModelMenu();
+    else closeAiModelMenu(true);
+  });
+  aiModelMenu.addEventListener('keydown', (event) => {
+    const options = Array.from(aiModelMenu.querySelectorAll<HTMLButtonElement>('.ai-model-option'));
+    const index = options.indexOf(document.activeElement as HTMLButtonElement);
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeAiModelMenu(true);
+    } else if (event.key === 'ArrowDown' && options.length > 0) {
+      event.preventDefault();
+      options[(index + 1) % options.length].focus();
+    } else if (event.key === 'ArrowUp' && options.length > 0) {
+      event.preventDefault();
+      options[(index - 1 + options.length) % options.length].focus();
     }
+  });
+  aiModelSelect.addEventListener('change', () => {
+    void selectAiModel(aiModelSelect.value);
   });
 
   aiModelsRefreshBtn.addEventListener('click', async () => {
