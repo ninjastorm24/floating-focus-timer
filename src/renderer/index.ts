@@ -464,6 +464,7 @@ function mountTimerView(timer: TimerBridge): TimerController {
   const reserve = document.querySelector<HTMLProgressElement>('#reserve')!;
   const reservePills = document.querySelector<HTMLElement>('#reserve-pills')!;
   const primary = document.querySelector<HTMLButtonElement>('#primary')!;
+  const primaryLabel = primary.querySelector<HTMLSpanElement>('.primary-label')!;
   const skipBreak = document.querySelector<HTMLButtonElement>('#skip-break')!;
   const reset = document.querySelector<HTMLButtonElement>('#reset')!;
   const status = document.querySelector<HTMLElement>('#status')!;
@@ -617,8 +618,15 @@ function mountTimerView(timer: TimerBridge): TimerController {
     }
   }
 
+  let lastPrimaryText = primaryLabel.textContent ?? '';
+  let lastPrimaryAriaLabel = '';
+  let lastCycleStripKey = '';
+
   function renderCycleStrip(snapshot: ViewSnapshot): void {
     if (compactMode) return;
+    const stripKey = `${snapshot.cyclePosition}:${snapshot.focusMinutes}:${snapshot.kind}`;
+    if (stripKey === lastCycleStripKey) return;
+    lastCycleStripKey = stripKey;
     cycleStrip.replaceChildren();
     const isBreak = snapshot.kind !== 'Focus';
     for (let slot = 1; slot <= 4; slot++) {
@@ -647,10 +655,18 @@ function mountTimerView(timer: TimerBridge): TimerController {
     view.dataset.kind = snapshot.kind;
     phaseLabel.textContent = formatPhaseLabel(snapshot);
 
-    primary.textContent = compactMode ? '' : primaryMeta.button;
+    const nextPrimaryText = compactMode ? '' : primaryMeta.button;
+    if (nextPrimaryText !== lastPrimaryText) {
+      primaryLabel.textContent = nextPrimaryText;
+      lastPrimaryText = nextPrimaryText;
+    }
     if (compactMode) {
-      primary.setAttribute('aria-label', `${primaryMeta.button} timer`);
-      primary.title = `${primaryMeta.button} timer`;
+      const nextAria = `${primaryMeta.button} timer`;
+      if (nextAria !== lastPrimaryAriaLabel) {
+        primary.setAttribute('aria-label', nextAria);
+        primary.title = nextAria;
+        lastPrimaryAriaLabel = nextAria;
+      }
     }
 
     skipBreak.hidden = !isBreak;

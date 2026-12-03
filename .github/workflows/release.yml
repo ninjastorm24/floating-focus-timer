@@ -215,9 +215,9 @@ jobs:
 
           ### What's New in ${GITHUB_REF_NAME}
 
-          - **macOS (Apple Silicon / arm64) Support:** Ships native \`.dmg\` installer and portable \`.zip\` builds alongside Windows x64, complete with a Retina \`.icns\` app icon, \`hiddenInset\` traffic-light sidebar spacing, native macOS Application/Edit menu (\`⌘C\`/\`⌘V\`/\`⌘A\`/\`⌘Q\`), Dock reopen handling, macOS Keychain API-key encryption (\`safeStorage\`), and an always-on-top compact pill that follows across macOS Spaces and full-screen apps.
-          - **Optional AI Planner (BYOK Gemini):** Talk through your goals in plain language, refine editable task drafts with Pomodoro estimates, and import reviewed tasks atomically into any planned day without interrupting a running timer.
-          - **Upgraded Focus History & Dynamic Timer Pills:** Interactive 7-day **Minutes / Sessions** chart with **Focus Mix** breakdown, plus sculpted 1-pill-per-minute timer progress capsules and a full-height Daily Tasks empty state.
+          - **Five Curated Accent Themes:** Switch live between **Violet**, **Ocean Blue**, **Sage Green**, **Teal**, and **Rose Red** in **App Settings**—persisted across launches and synced seamlessly across the Full window, Windows titlebar, theme-adaptive logo, waves, minute pills, charts, AI Planner, and the Compact floating pill.
+          - **App Settings & Safe Reset App Data:** Anchored **Settings** button at the bottom of the sidebar showing live counts of planned tasks, completed Pomodoros, and Gemini API key status, with a safe **Reset app data** flow (typed \`RESET\` confirmation and optional Gemini API key/model removal).
+          - **Crisp UI & Stability Polish:** Flicker-free **Start / Pause / Resume** and button click interactions across Full and Compact windows, cleaner dialog label selection behavior, and continued dual-platform support for **Windows 11 (x64)** and **macOS (Apple Silicon / arm64)**.
 
           ### Privacy & Network Use
 

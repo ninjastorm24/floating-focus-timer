@@ -10,10 +10,14 @@ Added five curated themes (**Violet**, **Ocean**, **Sage**, **Teal**, **Rose**) 
 - **Full-surface theme tokenization & Theme Picker (`src/renderer/timer.css`, `src/renderer/index.html`, `src/renderer/index.ts`):**
   - Tokenized all CSS accents, ambient gradients, scrollbars, sidebar/timer waves, dynamic minute pills, animated empty-state checklist SVG, KPI icons, Weekly Insight & History bars, AI Planner bubbles, and compact floating pill colors across `:root`, `blue`, `green`, `teal` (with royal-blue Break contrast), and `rose`.
   - Added a 5-swatch `role="radiogroup"` Theme Picker (`#theme-picker`) with arrow-key navigation and `16px` vertical section spacing inside `#app-settings-dialog`, rendered a theme-adaptive inline `.brand-logo-svg` (matching `logo.svg` geometry while keeping `.brand-logo` intact for packaged asset smoke verification), updated Gemini star gradients and History donut colors/track to use theme tokens, eliminated all 77 remaining hardcoded purple/lavender hex and `rgba(...)` rules across `timer.css` (verified 0 leaks), and reset back to `violet` on **Reset app data**.
-- **Verification:**
+- **Flicker-free static button clicks & Start / Pause / Resume (`src/renderer/index.html`, `src/renderer/timer.css`, `src/renderer/index.ts`):**
+  - Removed all click/press animations (`transform: scale(...)`, hover lifts, icon/label animations) across every button in the app, and kept a persistent translucent sheen over `background-color` on `.primary`, `.action-primary`, `.action-danger`, and `.tasks-empty-btn-primary` so clicking any button (including Start / Pause / Resume in Full and Compact windows) has zero gradient flash or movement.
+  - Replaced `.primary`'s `clip-path` pseudo-element with crisp inline Play/Pause SVGs (`fill="currentColor"`, forced-colors safe), eliminated 1-second DOM overwrites on `#primary` and `#cycle-strip`, and widened narrow-viewport `.primary` `min-width` to `96px` so `Start`/`Pause`/`Resume` stay the same width.
+- **Release `1.0.3` packaging & verification:**
+  - Bumped `package.json` and `package-lock.json` to `1.0.3` and updated `.github/workflows/release.yml` release notes for `v1.0.3`.
   - `npm.cmd run typecheck` passed.
   - `npm.cmd test` passed all **61/61** unit tests (including `AppPreferencesStore` tests in `tests/app-reset.test.ts`).
-  - `node tests/ai-planner-keys.smoke.cjs` and `node tests/ai-planner-ui.smoke.cjs` passed on live Windows Electron (verifying live Teal switch, persistence across relaunch, and reset back to Violet).
+  - Packaged Windows x64 Electron Forge `1.0.3` build (`out/v1.0.3-release-verify/`), and updated `tests/v2-storage.smoke.cjs` `window.planner` surface assertion for `getAppDataSummary`, `getTheme`, `resetAppData`, and `setTheme`; all **5/5** packaged Windows smoke suites passed against the packaged `1.0.3` executable (`tests/v2-storage.smoke.cjs`, `tests/v2-cycle.smoke.cjs`, `tests/v2-journey.smoke.cjs`, `tests/ai-planner-keys.smoke.cjs`, `tests/ai-planner-ui.smoke.cjs`).
   - Visually captured and verified the Theme Picker modal and all 4 new themes (`blue`, `green`, `teal`, `rose`) at `1160×760`.
 
 ## 2026-12-03 · Branch `v1.0.3` — App Settings modal & Reset App Data (`DEC-044`)
