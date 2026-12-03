@@ -1,6 +1,6 @@
 # Session handoff
 
-Start 1.0.1 with the provider and credential spike in TASK-023. [AI Planner handoff](v3/HANDOFF.md)
+TASK-023 provider adapter, Windows `safeStorage` key lifecycle, and full-window-only `window.aiPlanner` IPC are implemented and verified locally; run the opt-in live Gemini spike (`scripts/verify-gemini-spike.mjs`) with a personal `GEMINI_API_KEY` or proceed to TASK-024 / TASK-025. [AI Planner handoff](v3/HANDOFF.md)
 
 - [v2 · Daily tasks and history](v2/HANDOFF.md)
 - [v1 · Floating timer and Windows qualification](v1/HANDOFF.md)

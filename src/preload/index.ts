@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import type { AiPlannerApi } from '../shared/ai-planner-types';
 import type { PublishedTimerSnapshot, TimerApi } from '../shared/timer-api';
 import type { PlannerApi } from '../shared/v2-types';
 
@@ -33,5 +34,12 @@ const planner: PlannerApi = {
   getDashboardMetrics: (selectedDay) => ipcRenderer.invoke('planner:get-dashboard', selectedDay),
 };
 
+const aiPlanner: AiPlannerApi = {
+  getKeyStatus: () => ipcRenderer.invoke('ai-planner:get-key-status'),
+  setApiKey: (input) => ipcRenderer.invoke('ai-planner:set-api-key', input),
+  forgetApiKey: () => ipcRenderer.invoke('ai-planner:forget-api-key'),
+};
+
 contextBridge.exposeInMainWorld('timer', timer);
 contextBridge.exposeInMainWorld('planner', planner);
+contextBridge.exposeInMainWorld('aiPlanner', aiPlanner);

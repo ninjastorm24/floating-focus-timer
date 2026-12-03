@@ -5,10 +5,12 @@ type PlannerBridge = import('../shared/v2-types').PlannerApi;
 type PlannerTask = import('../shared/v2-types').TaskRecord;
 type WeeklyHistory = import('../shared/v2-types').WeeklyHistorySummary;
 type DashboardData = import('../shared/v2-types').DashboardMetrics;
+type AiPlannerBridge = import('../shared/ai-planner-types').AiPlannerApi;
 
 interface Window {
   timer: TimerBridge;
   planner: PlannerBridge;
+  aiPlanner: AiPlannerBridge;
 }
 
 const compactMode = location.pathname === '/compact.html';

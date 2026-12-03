@@ -1,6 +1,6 @@
 # Project progress
 
-The 1.0.1 feature plan and baseline audit are recorded. [AI Planner progress](v3/PROGRESS.md)
+The 1.0.1 feature plan is committed (`e512acf`) and TASK-023 provider adapter, key store, full-window IPC/preload, unit tests (45/45) and Windows Electron `safeStorage` smoke are verified (live personal-key Gemini spike pending). [AI Planner progress](v3/PROGRESS.md)
 
 - [v2 · Daily tasks and history](v2/PROGRESS.md)
 - [v1 · Floating timer and Windows qualification](v1/PROGRESS.md)

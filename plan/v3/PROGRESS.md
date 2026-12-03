@@ -1,5 +1,21 @@
 # 1.0.1 progress
 
+## 2026-12-03 · TASK-023 provider adapter, key store and Windows safeStorage verification
+
+Committed the v3 planning baseline at `e512acf`. Implemented the TASK-023 main-process provider adapter and credential lifecycle (`DEC-040`):
+
+- Added shared contracts and bounds in `src/shared/ai-planner-types.ts` (default model `gemini-3.5-flash-lite`; limits: 20 turns, 2,000 chars/turn, 16,000 total chars, 12 draft items/suggestions, 240-char learning steps, 100-char task titles, 1–999 Pomodoro estimates, 32 KiB request cap, 64 KiB response cap, 30 s timeout).
+- Added Electron `safeStorage` key store in `src/main/ai-planner-keys.ts` (`gemini-api-key.enc` atomic encrypted persistence, status-only return shape, replace, forget with cancel hook, refusal of plaintext writes when encryption is unavailable, explicit `sessionOnly` fallback, corrupt-file fail-closed handling, and `redactSecrets`).
+- Added fixed-endpoint Gemini REST adapter in `src/main/ai-planner-provider.ts` (`https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent`, `x-goog-api-key` header, `redirect: 'error'`, structured `responseMimeType` + `responseSchema`, `thought: true` part filtering, bounded response reading, timeout/cancel handling, sanitized error mapping, and injectable `AiHttpTransport`).
+- Wired full-window-only key IPC (`ai-planner:get-key-status`, `ai-planner:set-api-key`, `ai-planner:forget-api-key`) in `src/main/ipc.ts`, `src/main/index.ts`, and `window.aiPlanner` in `src/preload/index.ts`.
+- Added opt-in live verification harness `scripts/verify-gemini-spike.mjs` for running the non-sensitive SMC two-topic prompt and 50-minute budget revision against a personal `GEMINI_API_KEY`.
+
+Verification:
+- `npm.cmd run typecheck` passed.
+- `npm.cmd test` passed all **45/45** tests (including 4 new key-store tests in `tests/ai-planner-keys.test.ts` and 6 new fake-transport provider tests in `tests/ai-planner-provider.test.ts`).
+- `node tests/ai-planner-keys.smoke.cjs` passed against live Electron on Windows: confirmed `safeStorage.isEncryptionAvailable() === true`, opaque encrypted file on disk, persistence across relaunch, replace, forget, compact-window IPC rejection (`Invalid planner sender`), intact `window.planner` surface, and zero startup network requests.
+- `GEMINI_API_KEY` was not set in the local environment, so the opt-in live Gemini API spike remains open to close out TASK-023.
+
 ## 2026-12-03 · Release planning and baseline audit
 
 Reviewed the v1 and v2 roadmaps, package and release configuration, authorized IPC, renderer navigation and CSP, planner validators, SQLite initialization, local mockup and existing test inventory. The package declares 0.4.2 and the database declares schema version 2. The planner creates one task per command. Live chat, key management and batch import require implementation. The old roadmap records portable and automated checks and leaves manual Windows qualification open.

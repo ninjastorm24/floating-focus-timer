@@ -2,6 +2,7 @@ import { ipcMain, type IpcMainInvokeEvent } from 'electron';
 import { isValidFocusDurationMinutes } from '../core/focus';
 import { isAnchor } from '../core/placement';
 import type { TimerCommand, TimerSnapshot } from '../core/timer';
+import type { AiKeyStore } from './ai-planner-keys';
 import { PlannerService } from './planner';
 import type { TimerSession } from './session';
 import type { FocusStore } from './storage';
@@ -27,7 +28,18 @@ const plannerChannels = [
   'planner:get-dashboard',
 ] as const;
 
-export function registerTimerIpc(windows: TimerWindows, timer: TimerSession, store: FocusStore) {
+const aiPlannerChannels = [
+  'ai-planner:get-key-status',
+  'ai-planner:set-api-key',
+  'ai-planner:forget-api-key',
+] as const;
+
+export function registerTimerIpc(
+  windows: TimerWindows,
+  timer: TimerSession,
+  store: FocusStore,
+  aiKeys: AiKeyStore,
+) {
   const planner = new PlannerService(store);
   let revision = 0;
   let lastCompactKind: TimerSnapshot['kind'] | undefined;
@@ -195,6 +207,24 @@ export function registerTimerIpc(windows: TimerWindows, timer: TimerSession, sto
     return planner.getDashboardMetrics(args[0]);
   });
 
+  ipcMain.handle('ai-planner:get-key-status', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 0) throw new Error('Invalid AI planner request');
+    return aiKeys.getStatus();
+  });
+
+  ipcMain.handle('ai-planner:set-api-key', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 1) throw new Error('Invalid AI planner request');
+    return aiKeys.setKey(args[0]);
+  });
+
+  ipcMain.handle('ai-planner:forget-api-key', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 0) throw new Error('Invalid AI planner request');
+    return aiKeys.forgetKey();
+  });
+
   function dispose() {
     unsubscribe();
     for (const [channel] of simpleCommands) ipcMain.removeHandler(channel);
@@ -203,6 +233,7 @@ export function registerTimerIpc(windows: TimerWindows, timer: TimerSession, sto
     ipcMain.removeHandler('timer:float');
     ipcMain.removeHandler('timer:expand');
     for (const channel of plannerChannels) ipcMain.removeHandler(channel);
+    for (const channel of aiPlannerChannels) ipcMain.removeHandler(channel);
   }
   return { dispose, publishPresentation: () => broadcast(timer.dispatch('refresh')) };
 }
