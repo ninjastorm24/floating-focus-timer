@@ -1137,7 +1137,6 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       void loadDashboard(selectedDay);
       if (activeTab === 'ai-planner') {
         aiPendingImportOpId = null;
-        heroSubtitle.textContent = `Plan for ${formatReadableDay(selectedDay)} · Talk through your day and choose what goes into Daily Tasks.`;
         renderAiDraftMeta();
       }
     } catch {
@@ -2601,7 +2600,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     heroSubtitle.textContent = showingHistory
       ? 'Review your weekly progress and per-task focus breakdown.'
       : showingAi
-        ? `Plan for ${formatReadableDay(selectedDay)} · Talk through your day and choose what goes into Daily Tasks.`
+        ? 'Talk through your day and choose what goes into Daily Tasks.'
         : 'Stay focused, complete your tasks, and make steady progress.';
     updateActiveTimerPill();
     if (showingHistory) {
