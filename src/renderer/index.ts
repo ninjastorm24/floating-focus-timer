@@ -2922,12 +2922,12 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   });
 
   const HISTORY_SERIES_COLORS = [
-    '#6246d4',
+    'var(--violet)',
     '#1f8a70',
     '#d96b43',
     '#3b82f6',
-    '#9b5de5',
     '#e08e26',
+    '#c259b5',
   ] as const;
 
   let historyUnit: 'minutes' | 'sessions' = 'minutes';
@@ -2951,7 +2951,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     track.setAttribute('cy', String(size / 2));
     track.setAttribute('r', String(radius));
     track.setAttribute('fill', 'none');
-    track.setAttribute('stroke', '#ece7fb');
+    track.setAttribute('stroke', 'var(--bar-empty)');
     track.setAttribute('stroke-width', String(stroke));
     svg.append(track);
 
