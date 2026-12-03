@@ -260,6 +260,7 @@ function mountTimerView(timer: TimerBridge): TimerController {
   const remaining = document.querySelector<HTMLElement>('#remaining')!;
   const duration = document.querySelector<HTMLElement>('#duration')!;
   const reserve = document.querySelector<HTMLProgressElement>('#reserve')!;
+  const reservePills = document.querySelector<HTMLElement>('#reserve-pills')!;
   const primary = document.querySelector<HTMLButtonElement>('#primary')!;
   const skipBreak = document.querySelector<HTMLButtonElement>('#skip-break')!;
   const reset = document.querySelector<HTMLButtonElement>('#reset')!;
@@ -334,6 +335,53 @@ function mountTimerView(timer: TimerBridge): TimerController {
       return 'Timer reset.';
     }
     return null;
+  }
+
+  let renderedPillCount = 0;
+  let reservePillEls: Array<{ pill: HTMLSpanElement; fill: HTMLSpanElement }> = [];
+
+  function renderReservePills(snapshot: ViewSnapshot, fraction: number): void {
+    if (compactMode) return;
+    const totalPills = Math.max(1, Math.round(snapshot.configuredSeconds / 60));
+    if (totalPills !== renderedPillCount) {
+      renderedPillCount = totalPills;
+      reservePills.classList.toggle('is-cozy', totalPills <= 10);
+      reservePills.classList.toggle('is-medium', totalPills > 10 && totalPills <= 25);
+      reservePills.classList.toggle('is-dense', totalPills > 25);
+      reservePills.dataset.count = String(totalPills);
+      reservePills.replaceChildren();
+      reservePillEls = [];
+      for (let i = 0; i < totalPills; i++) {
+        const pill = document.createElement('span');
+        pill.className = 'reserve-pill';
+        const fill = document.createElement('span');
+        fill.className = 'reserve-pill-fill';
+        pill.append(fill);
+        reservePills.append(pill);
+        reservePillEls.push({ pill, fill });
+      }
+    }
+
+    const clamped = Math.max(0, Math.min(1, fraction));
+    const units = clamped * totalPills;
+    const fullCount = Math.floor(units);
+    const activeFrac = units - fullCount;
+
+    for (let i = 0; i < reservePillEls.length; i++) {
+      const { pill, fill } = reservePillEls[i]!;
+      if (i < fullCount) {
+        fill.style.width = '100%';
+        pill.classList.add('is-full');
+        pill.classList.remove('is-active');
+      } else if (i === fullCount && activeFrac > 0.001) {
+        fill.style.width = `${(activeFrac * 100).toFixed(1)}%`;
+        pill.classList.remove('is-full');
+        pill.classList.add('is-active');
+      } else {
+        fill.style.width = '0%';
+        pill.classList.remove('is-full', 'is-active');
+      }
+    }
   }
 
   function renderFocusTarget(snapshot: ViewSnapshot): void {
@@ -433,9 +481,11 @@ function mountTimerView(timer: TimerBridge): TimerController {
     }
 
     remaining.textContent = snapshot.displayText;
-    reserve.value = snapshot.configuredSeconds > 0
+    const reserveFraction = snapshot.configuredSeconds > 0
       ? snapshot.remainingMs / (snapshot.configuredSeconds * 1000)
       : 0;
+    reserve.value = reserveFraction;
+    renderReservePills(snapshot, reserveFraction);
     duration.textContent = formatDurationLabel(snapshot);
 
     if (prev?.selectedAnchor !== snapshot.selectedAnchor) {
