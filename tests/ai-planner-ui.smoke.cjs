@@ -110,6 +110,16 @@ async function launchElectron(profile, exeArg) {
     globalThis.mockGeminiCalls = [];
     globalThis.fetch = async (url, init) => {
       const target = String(url);
+      if (target === 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=100') {
+        globalThis.mockGeminiCalls.push({ url: target, method: init?.method ?? 'GET' });
+        return new Response(JSON.stringify({
+          models: [
+            { name: 'models/gemini-3.8-flash', displayName: 'Gemini 3.8 Flash', supportedGenerationMethods: ['generateContent'] },
+            { name: 'models/gemini-3.5-flash-lite', displayName: 'Gemini 3.5 Flash-Lite', supportedGenerationMethods: ['generateContent'] },
+            { name: 'models/gemini-2.5-pro', displayName: 'Gemini 2.5 Pro', supportedGenerationMethods: ['generateContent'] },
+          ],
+        }), { status: 200, headers: { 'content-type': 'application/json' } });
+      }
       if (!target.startsWith('https://generativelanguage.googleapis.com/v1beta/models/')) {
         throw new Error('Unexpected fetch URL: ' + target);
       }
@@ -223,11 +233,19 @@ async function main() {
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-setup-banner').hidden"), true);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-settings-label').textContent"), 'API Key Saved');
 
-    // Reopen Settings modal -> stored key card visible with Update & Delete buttons; update key cleanly
+    // Reopen Settings modal -> load available models for account, switch to gemini-3.8-flash, and update key cleanly
     await evaluate(instance.renderer, "document.getElementById('ai-settings-btn').click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-settings-dialog').open === true"), 'settings dialog reopen');
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-stored-key-row').hidden"), false);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-key-editor').hidden"), true);
+    await evaluate(instance.renderer, "document.getElementById('ai-models-refresh').click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-models-hint').textContent.includes('3 Gemini models')"), 'loaded models');
+    await evaluate(instance.renderer, `(() => {
+      const sel = document.getElementById('ai-model-select');
+      sel.value = 'gemini-3.8-flash';
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    })()`);
     await evaluate(instance.renderer, "document.getElementById('ai-key-edit-btn').click(); true");
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-key-editor').hidden"), false);
     await evaluate(instance.renderer, `(() => {
@@ -238,14 +256,15 @@ async function main() {
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-settings-dialog').open === false"), 'settings dialog closed after update');
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-key-input').value"), '');
 
-    // Send SMC prompt via multiline composer
+    // Send SMC prompt via multiline composer -> verify selected model gemini-3.8-flash was used
     await evaluate(instance.renderer, `(() => {
       document.getElementById('ai-composer').value = 'Today I want to learn SMC order blocks and mitigation blocks.';
       document.getElementById('ai-composer-form').requestSubmit();
       return true;
     })()`);
     await waitFor(() => evaluate(instance.renderer, "document.querySelectorAll('.ai-draft-row').length === 2"), '2 draft rows rendered');
-    assert.equal(await evaluate(instance.mainClient, 'globalThis.mockGeminiCalls.length'), 1);
+    assert.equal(await evaluate(instance.mainClient, 'globalThis.mockGeminiCalls.length'), 2);
+    assert.match(await evaluate(instance.mainClient, 'globalThis.mockGeminiCalls[1].url'), /\/models\/gemini-3\.8-flash:generateContent$/);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-draft-summary').textContent"), '2 selected · 100 min of focus');
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-composer').value"), '');
 
@@ -319,12 +338,13 @@ async function main() {
     await instance.closeCleanly();
     instance = null;
 
-    // Launch 2 (Relaunch): verify imported task persists offline on Dashboard and saved key persists encrypted
+    // Launch 2 (Relaunch): verify imported task persists offline on Dashboard, saved key and chosen model persist
     instance = await launchElectron(profile, exeArg);
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('detail-title').textContent === 'Learn SMC order blocks (focused)'"), 'persisted imported task');
     await evaluate(instance.renderer, "document.getElementById('tab-ai-planner').click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-planner-view').hidden === false"), 'AI Planner after relaunch');
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-setup-banner').hidden"), true);
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-model-select').value"), 'gemini-3.8-flash');
     assert.equal(await evaluate(instance.mainClient, 'globalThis.mockGeminiCalls.length'), 0);
     await instance.closeCleanly();
     instance = null;

@@ -94,7 +94,7 @@ test('sends only disclosed planning context with x-goog-api-key header, redirect
   strictEqual(req.headers['x-goog-api-key'], secretKey);
   strictEqual(req.headers['Content-Type'], 'application/json');
 
-  const body = JSON.parse(req.body) as Record<string, unknown>;
+  const body = JSON.parse(req.body ?? '{}') as Record<string, unknown>;
   strictEqual('tools' in body, false);
   strictEqual('toolConfig' in body, false);
   deepStrictEqual((body.generationConfig as Record<string, unknown>).responseMimeType, 'application/json');
@@ -126,7 +126,7 @@ test('sends only disclosed planning context with x-goog-api-key header, redirect
 test('supports clarifying question with empty suggestions and multi-turn draft revision context', async () => {
   const capturedBodies: Array<Record<string, unknown>> = [];
   const transport: AiHttpTransport = async (req) => {
-    capturedBodies.push(JSON.parse(req.body) as Record<string, unknown>);
+    capturedBodies.push(JSON.parse(req.body ?? '{}') as Record<string, unknown>);
     if (capturedBodies.length === 1) {
       return {
         status: 200,
@@ -433,4 +433,78 @@ test('strictly validates Gemini envelopes and structured suggestion fields', () 
     strictEqual(parsed.ok, false);
     if (!parsed.ok) strictEqual(parsed.error.code, 'INVALID_RESPONSE');
   }
+});
+
+test('lists available Gemini generateContent models for the account and supports dynamic model override', async () => {
+  const seen: AiHttpRequest[] = [];
+  const provider = new GeminiPlanProvider({
+    transport: async (req) => {
+      seen.push(req);
+      if (req.method === 'GET') {
+        return {
+          status: 200,
+          headers: {},
+          bodyText: JSON.stringify({
+            models: [
+              {
+                name: 'models/gemini-3.8-flash',
+                displayName: 'Gemini 3.8 Flash',
+                supportedGenerationMethods: ['generateContent', 'countTokens'],
+              },
+              {
+                name: 'models/gemini-3.5-flash-lite',
+                displayName: 'Gemini 3.5 Flash-Lite',
+                supportedGenerationMethods: ['generateContent'],
+              },
+              {
+                name: 'models/text-embedding-004',
+                displayName: 'Text Embedding',
+                supportedGenerationMethods: ['embedContent'],
+              },
+              {
+                name: 'models/gemini-2.5-flash-tts',
+                displayName: 'Gemini TTS',
+                supportedGenerationMethods: ['generateContent'],
+              },
+            ],
+          }),
+        };
+      }
+      return {
+        status: 200,
+        headers: {},
+        bodyText: makeGeminiSuccessBody({
+          reply: 'Planned with selected model.',
+          suggestions: [{ title: 'Task 1', learningStep: 'Step 1', estimatedPomodoros: 1 }],
+        }),
+      };
+    },
+  });
+
+  const missingKey = await provider.listModels(null);
+  strictEqual(missingKey.ok, false);
+  strictEqual(seen.length, 0);
+
+  const listed = await provider.listModels('AIzaSyListModelsKey000000000001');
+  strictEqual(listed.ok, true);
+  if (listed.ok) {
+    deepStrictEqual(
+      listed.models.map((m) => m.id),
+      ['gemini-3.8-flash', 'gemini-3.5-flash-lite'],
+    );
+  }
+  strictEqual(seen[0].method, 'GET');
+  strictEqual(seen[0].redirect, 'error');
+  strictEqual(seen[0].url, `${GEMINI_API_ORIGIN}/v1beta/models?pageSize=100`);
+  strictEqual(seen[0].headers['x-goog-api-key'], 'AIzaSyListModelsKey000000000001');
+
+  const planRes = await provider.generatePlan(
+    'AIzaSyListModelsKey000000000001',
+    smcRequest,
+    undefined,
+    'gemini-3.8-flash',
+  );
+  strictEqual(planRes.ok, true);
+  if (planRes.ok) strictEqual(planRes.model, 'gemini-3.8-flash');
+  strictEqual(seen[1].url, `${GEMINI_API_ORIGIN}/v1beta/models/gemini-3.8-flash:generateContent`);
 });

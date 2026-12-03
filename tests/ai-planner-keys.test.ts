@@ -245,3 +245,26 @@ test('strictly validates API key inputs and redacts secrets from arbitrary text'
   strictEqual(cleaned.includes('AIzaSySecretToken'), false);
   strictEqual(redactSecrets('failed custom-secret here', ['custom-secret']), 'failed [REDACTED] here');
 });
+
+test('persists selected Gemini model across relaunch and rejects invalid model identifiers', () => {
+  withTempDir((dir) => {
+    const keyPath = join(dir, AI_KEY_FILENAME);
+    const storage = createFakeSafeStorage();
+    const store = new AiKeyStore(keyPath, storage);
+
+    strictEqual(store.getModel(), DEFAULT_GEMINI_MODEL);
+    strictEqual(store.setModel('../bad').ok, false);
+    strictEqual(store.setModel('').ok, false);
+    strictEqual(store.setModel(123).ok, false);
+
+    const updated = store.setModel('gemini-3.8-flash');
+    strictEqual(updated.ok, true);
+    if (updated.ok) {
+      strictEqual(updated.status.model, 'gemini-3.8-flash');
+    }
+
+    const relaunched = new AiKeyStore(keyPath, storage);
+    strictEqual(relaunched.getModel(), 'gemini-3.8-flash');
+    strictEqual(relaunched.getStatus().model, 'gemini-3.8-flash');
+  });
+});

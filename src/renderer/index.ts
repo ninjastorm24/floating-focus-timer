@@ -8,6 +8,7 @@ type DashboardData = import('../shared/v2-types').DashboardMetrics;
 type AiPlannerBridge = import('../shared/ai-planner-types').AiPlannerApi;
 type AiSessionView = import('../shared/ai-planner-types').AiPlannerSessionSnapshot;
 type AiKeyStatusView = import('../shared/ai-planner-types').AiKeyStatus;
+type AiModelOptionView = import('../shared/ai-planner-types').AiModelOption;
 type AiDraftRowEditView = import('../shared/ai-planner-types').AiDraftRowEdit;
 type ImportDraftRowView = import('../shared/ai-planner-types').ImportDraftRowInput;
 
@@ -692,7 +693,10 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const aiKeyStatusPill = document.querySelector<HTMLElement>('#ai-key-status-pill')!;
   const aiStoredKeyRow = document.querySelector<HTMLElement>('#ai-stored-key-row')!;
   const aiKeyEditBtn = document.querySelector<HTMLButtonElement>('#ai-key-edit-btn')!;
-  const aiKeyModelLabel = document.querySelector<HTMLElement>('#ai-key-model-label')!;
+  const aiModelSelect = document.querySelector<HTMLSelectElement>('#ai-model-select')!;
+  const aiModelsRefreshBtn = document.querySelector<HTMLButtonElement>('#ai-models-refresh')!;
+  const aiModelsRefreshLabel = document.querySelector<HTMLElement>('#ai-models-refresh-label')!;
+  const aiModelsHint = document.querySelector<HTMLElement>('#ai-models-hint')!;
   const aiKeyEditor = document.querySelector<HTMLElement>('#ai-key-editor')!;
   const aiKeyInputLabel = document.querySelector<HTMLLabelElement>('#ai-key-input-label')!;
   const aiKeyInput = document.querySelector<HTMLInputElement>('#ai-key-input')!;
@@ -801,7 +805,14 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   let aiPendingImportOpId: string | null = null;
   let aiSettingsOpener: HTMLElement | null = null;
   let aiSettingsEditing = false;
+  let aiLoadingModels = false;
+  let aiFetchedModels: readonly AiModelOptionView[] | null = null;
   let aiResetOpener: HTMLElement | null = null;
+  const aiDefaultModels: readonly AiModelOptionView[] = [
+    { id: 'gemini-3.5-flash-lite', displayName: 'Gemini 3.5 Flash-Lite' },
+    { id: 'gemini-3.8-flash', displayName: 'Gemini 3.8 Flash' },
+    { id: 'gemini-2.5-flash-lite', displayName: 'Gemini 2.5 Flash-Lite' },
+  ];
   const aiDraftEdits = new Map<string, { title: string; estimateText: string; selected: boolean }>();
 
   function selectedTask(): PlannerTask | undefined {
@@ -1518,6 +1529,35 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     return 'Saved securely';
   }
 
+  function renderAiModelSelect(selectedModel: string, configured: boolean): void {
+    const baseList = aiFetchedModels ?? aiDefaultModels;
+    const options: AiModelOptionView[] = baseList.some((m) => m.id === selectedModel)
+      ? [...baseList]
+      : [{ id: selectedModel, displayName: selectedModel }, ...baseList];
+
+    aiModelSelect.replaceChildren();
+    for (const item of options) {
+      const opt = document.createElement('option');
+      opt.value = item.id;
+      opt.textContent = item.displayName !== item.id ? `${item.displayName} (${item.id})` : item.id;
+      aiModelSelect.append(opt);
+    }
+    aiModelSelect.value = selectedModel;
+    aiModelsRefreshBtn.disabled = !configured || aiLoadingModels;
+    aiModelsRefreshLabel.textContent = aiLoadingModels
+      ? 'Loading…'
+      : aiFetchedModels
+        ? 'Refresh models'
+        : 'Load available models';
+    if (!configured) {
+      aiModelsHint.textContent = 'Save your API key to load all models available on your account.';
+    } else if (aiFetchedModels) {
+      aiModelsHint.textContent = `Showing ${aiFetchedModels.length} Gemini model${aiFetchedModels.length === 1 ? '' : 's'} available on your API key.`;
+    } else {
+      aiModelsHint.textContent = 'Showing default models. Click Load available models to list all models on your account.';
+    }
+  }
+
   function syncAiKeyStatusUi(status: AiKeyStatusView): void {
     aiSettingsDot.classList.toggle('needs-setup', !status.configured);
     aiSettingsBtn.classList.toggle('is-ready', status.configured);
@@ -1534,7 +1574,10 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
 
     aiKeyStatusPill.textContent = formatKeyStatusLabel(status);
     aiKeyStatusPill.classList.toggle('is-done', status.configured);
-    aiKeyModelLabel.textContent = status.model;
+    if (!status.configured) {
+      aiFetchedModels = null;
+    }
+    renderAiModelSelect(status.model, status.configured);
 
     const showEditor = !status.configured || aiSettingsEditing;
     aiStoredKeyRow.hidden = !status.configured;
@@ -2168,12 +2211,59 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       }
       aiBusyLocal = false;
       aiSettingsEditing = false;
+      aiFetchedModels = null;
       await refreshAiSession();
       announce('Gemini API key deleted.');
       aiKeyInput.focus();
     } catch {
       aiSettingsError.textContent = 'Could not delete the Gemini API key. Try again.';
       aiSettingsError.hidden = false;
+    }
+  });
+
+  aiModelSelect.addEventListener('change', async () => {
+    if (!window.aiPlanner) return;
+    aiSettingsError.hidden = true;
+    aiSettingsError.textContent = '';
+    try {
+      const result = await window.aiPlanner.setModel(aiModelSelect.value);
+      if (!result.ok) {
+        aiSettingsError.textContent = result.error.message;
+        aiSettingsError.hidden = false;
+        if (aiSession) renderAiModelSelect(aiSession.keyStatus.model, aiSession.keyStatus.configured);
+        return;
+      }
+      await refreshAiSession();
+      announce(`Switched Gemini model to ${result.status.model}.`);
+    } catch {
+      aiSettingsError.textContent = 'Could not save the selected model. Try again.';
+      aiSettingsError.hidden = false;
+    }
+  });
+
+  aiModelsRefreshBtn.addEventListener('click', async () => {
+    if (!window.aiPlanner || aiLoadingModels) return;
+    aiSettingsError.hidden = true;
+    aiSettingsError.textContent = '';
+    aiLoadingModels = true;
+    if (aiSession) renderAiModelSelect(aiSession.keyStatus.model, aiSession.keyStatus.configured);
+    try {
+      const result = await window.aiPlanner.listModels();
+      aiLoadingModels = false;
+      if (!result.ok) {
+        aiSettingsError.textContent = result.error.message;
+        aiSettingsError.hidden = false;
+        if (aiSession) renderAiModelSelect(aiSession.keyStatus.model, aiSession.keyStatus.configured);
+        return;
+      }
+      aiFetchedModels = result.models;
+      if (aiSession) renderAiModelSelect(aiSession.keyStatus.model, aiSession.keyStatus.configured);
+      announce(`Loaded ${result.models.length} available Gemini models.`);
+    } catch {
+      aiLoadingModels = false;
+      aiSettingsError.textContent = 'Could not load available Gemini models. Try again.';
+      aiSettingsError.hidden = false;
+      if (aiSession) renderAiModelSelect(aiSession.keyStatus.model, aiSession.keyStatus.configured);
     }
   });
 

@@ -3,6 +3,8 @@ import {
   AI_PLANNER_LIMITS,
   DEFAULT_GEMINI_MODEL,
   type AiDraftTaskContext,
+  type AiListModelsResult,
+  type AiModelOption,
   type AiPlannerErrorInfo,
   type AiProviderPlanRequest,
   type AiProviderPlanResponse,
@@ -11,7 +13,11 @@ import {
 } from '../shared/ai-planner-types';
 
 export const GEMINI_API_ORIGIN = 'https://generativelanguage.googleapis.com';
+export const GEMINI_MODELS_ENDPOINT = `${GEMINI_API_ORIGIN}/v1beta/models?pageSize=100`;
+const MAX_MODELS_RESPONSE_BYTES = 262_144;
 const VALID_MODEL_NAME = /^[a-z0-9][a-z0-9.-]{1,63}$/;
+const NON_CHAT_MODEL_PATTERN =
+  /(?:embedding|imagen|veo|lyria|aqa|tts|audio|robotics|computer-use|deep-research|vision-only)/i;
 const BLOCKED_FINISH_REASONS = new Set([
   'SAFETY',
   'RECITATION',
@@ -60,9 +66,9 @@ export const GEMINI_PLAN_RESPONSE_SCHEMA = {
 
 export interface AiHttpRequest {
   readonly url: string;
-  readonly method: 'POST';
+  readonly method: 'GET' | 'POST';
   readonly headers: Readonly<Record<string, string>>;
-  readonly body: string;
+  readonly body?: string;
   readonly redirect: 'error';
   readonly maxResponseBytes: number;
   readonly signal: AbortSignal;
@@ -502,7 +508,7 @@ export const defaultFetchTransport: AiHttpTransport = async (request) => {
   const response = await fetch(request.url, {
     method: request.method,
     headers: request.headers,
-    body: request.body,
+    ...(request.body !== undefined ? { body: request.body } : {}),
     redirect: request.redirect,
     signal: request.signal,
   });
@@ -520,6 +526,55 @@ export const defaultFetchTransport: AiHttpTransport = async (request) => {
   };
 };
 
+export function parseGeminiModelsList(
+  rawBody: string,
+): { ok: true; models: readonly AiModelOption[] } | { ok: false; error: AiPlannerErrorInfo } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawBody);
+  } catch {
+    return {
+      ok: false,
+      error: {
+        code: 'INVALID_RESPONSE',
+        message: 'Could not read the list of Gemini models.',
+      },
+    };
+  }
+  if (!isPlainRecord(parsed) || !Array.isArray(parsed.models)) {
+    return {
+      ok: false,
+      error: {
+        code: 'INVALID_RESPONSE',
+        message: 'Gemini returned an unexpected model list.',
+      },
+    };
+  }
+
+  const seen = new Set<string>();
+  const models: AiModelOption[] = [];
+  for (const entry of parsed.models) {
+    if (!isPlainRecord(entry) || typeof entry.name !== 'string') continue;
+    if (!entry.name.startsWith('models/')) continue;
+    const id = entry.name.slice('models/'.length).trim();
+    if (!id.startsWith('gemini-') || !VALID_MODEL_NAME.test(id) || NON_CHAT_MODEL_PATTERN.test(id)) {
+      continue;
+    }
+    const methods = Array.isArray(entry.supportedGenerationMethods) ? entry.supportedGenerationMethods : [];
+    if (!methods.includes('generateContent')) continue;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const displayName =
+      typeof entry.displayName === 'string' && entry.displayName.trim().length > 0
+        ? entry.displayName.trim()
+        : id;
+    models.push({ id, displayName });
+  }
+
+  models.sort((a, b) => b.id.localeCompare(a.id, undefined, { numeric: true }));
+  return { ok: true, models };
+}
+
 export interface GeminiPlanProviderOptions {
   readonly model?: string;
   readonly transport?: AiHttpTransport;
@@ -532,27 +587,129 @@ export interface AiPlanProvider {
     apiKey: string | null | undefined,
     request: AiProviderPlanRequest,
     signal?: AbortSignal,
+    modelOverride?: string,
   ): Promise<AiProviderResult>;
+  listModels?(apiKey: string | null | undefined, signal?: AbortSignal): Promise<AiListModelsResult>;
 }
 
 export class GeminiPlanProvider implements AiPlanProvider {
   readonly model: string;
-  private readonly endpointUrl: string;
   private readonly transport: AiHttpTransport;
   private readonly timeoutMs: number;
 
   constructor(options: GeminiPlanProviderOptions = {}) {
     this.model = options.model ?? DEFAULT_GEMINI_MODEL;
-    this.endpointUrl = buildGeminiEndpoint(this.model);
+    buildGeminiEndpoint(this.model);
     this.transport = options.transport ?? defaultFetchTransport;
     this.timeoutMs = options.timeoutMs ?? AI_PLANNER_LIMITS.timeoutMs;
+  }
+
+  async listModels(apiKey: string | null | undefined, signal?: AbortSignal): Promise<AiListModelsResult> {
+    const trimmedKey = typeof apiKey === 'string' ? apiKey.trim() : '';
+    if (trimmedKey.length === 0) {
+      return {
+        ok: false,
+        error: {
+          code: 'MISSING_KEY',
+          message: 'Add your Gemini API key before loading available models.',
+        },
+      };
+    }
+
+    if (signal?.aborted) {
+      return {
+        ok: false,
+        error: {
+          code: 'CANCELLED',
+          message: 'Model refresh cancelled.',
+        },
+      };
+    }
+
+    const controller = new AbortController();
+    let timedOut = false;
+    const onCallerAbort = () => controller.abort();
+    signal?.addEventListener('abort', onCallerAbort, { once: true });
+    const timeoutHandle = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, this.timeoutMs);
+
+    try {
+      const httpResponse = await this.transport({
+        url: GEMINI_MODELS_ENDPOINT,
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+          'x-goog-api-key': trimmedKey,
+        },
+        redirect: 'error',
+        maxResponseBytes: MAX_MODELS_RESPONSE_BYTES,
+        signal: controller.signal,
+      });
+
+      if (Buffer.byteLength(httpResponse.bodyText, 'utf8') > MAX_MODELS_RESPONSE_BYTES) {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_RESPONSE',
+            message: 'Gemini returned an oversized model list.',
+          },
+        };
+      }
+
+      if (httpResponse.status < 200 || httpResponse.status >= 300) {
+        return { ok: false, error: mapHttpError(httpResponse) };
+      }
+
+      const parsed = parseGeminiModelsList(httpResponse.bodyText);
+      if (!parsed.ok) {
+        return { ok: false, error: parsed.error };
+      }
+      return { ok: true, models: parsed.models };
+    } catch (error) {
+      if (signal?.aborted) {
+        return { ok: false, error: { code: 'CANCELLED', message: 'Model refresh cancelled.' } };
+      }
+      if (timedOut) {
+        return { ok: false, error: { code: 'TIMEOUT', message: 'Loading Gemini models timed out.' } };
+      }
+      if (error instanceof ResponseTooLargeError) {
+        return { ok: false, error: { code: 'INVALID_RESPONSE', message: 'Gemini returned an oversized model list.' } };
+      }
+      return {
+        ok: false,
+        error: {
+          code: 'PROVIDER_UNAVAILABLE',
+          message: 'Could not reach Gemini to load models. Check your connection and try again.',
+        },
+      };
+    } finally {
+      clearTimeout(timeoutHandle);
+      signal?.removeEventListener('abort', onCallerAbort);
+    }
   }
 
   async generatePlan(
     apiKey: string | null | undefined,
     request: AiProviderPlanRequest,
     signal?: AbortSignal,
+    modelOverride?: string,
   ): Promise<AiProviderResult> {
+    const targetModel = modelOverride ?? this.model;
+    let endpointUrl: string;
+    try {
+      endpointUrl = buildGeminiEndpoint(targetModel);
+    } catch {
+      return {
+        ok: false,
+        error: {
+          code: 'INVALID_INPUT',
+          message: 'Invalid Gemini model selected.',
+        },
+      };
+    }
+
     const trimmedKey = typeof apiKey === 'string' ? apiKey.trim() : '';
     if (trimmedKey.length === 0) {
       return {
@@ -601,7 +758,7 @@ export class GeminiPlanProvider implements AiPlanProvider {
 
     try {
       const httpResponse = await this.transport({
-        url: this.endpointUrl,
+        url: endpointUrl,
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -635,7 +792,7 @@ export class GeminiPlanProvider implements AiPlanProvider {
       return {
         ok: true,
         response: parsed.response,
-        model: this.model,
+        model: targetModel,
       };
     } catch (error) {
       if (signal?.aborted) {

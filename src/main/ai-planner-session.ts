@@ -11,6 +11,7 @@ import {
   type AiDraftRow,
   type AiDraftRowEdit,
   type AiDraftTaskContext,
+  type AiListModelsResult,
   type AiPendingDraftRevision,
   type AiPlannerErrorInfo,
   type AiPlannerSessionSnapshot,
@@ -622,6 +623,26 @@ export class AiPlannerService {
     }
   }
 
+  async listModels(): Promise<AiListModelsResult> {
+    const apiKey = this.keys.getKey();
+    if (!apiKey) {
+      return {
+        ok: false,
+        error: {
+          code: 'MISSING_KEY',
+          message: 'Save your Gemini API key first to load models available for your account.',
+        },
+      };
+    }
+    if (!this.provider.listModels) {
+      return {
+        ok: true,
+        models: [{ id: this.keys.getModel(), displayName: this.keys.getModel() }],
+      };
+    }
+    return this.provider.listModels(apiKey);
+  }
+
   async sendTurn(rawInput: unknown): Promise<AiSessionActionResult> {
     if (this.activeRequest !== null) {
       const error: AiPlannerErrorInfo = {
@@ -702,6 +723,7 @@ export class AiPlannerService {
         currentDraft,
       },
       controller.signal,
+      this.keys.getModel(),
     );
 
     // Discard stale completions after cancellation, reset, key forget, or a newer epoch

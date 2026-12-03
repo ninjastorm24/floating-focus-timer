@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import {
   AI_PLANNER_LIMITS,
   DEFAULT_GEMINI_MODEL,
@@ -11,10 +11,13 @@ import {
 } from '../shared/ai-planner-types';
 
 export const AI_KEY_FILENAME = 'gemini-api-key.enc';
+export const AI_CONFIG_FILENAME = 'ai-planner-config.json';
 
 const KEY_ENVELOPE_VERSION = 1;
 const KEY_ENVELOPE_CIPHER = 'electron-safe-storage';
+const CONFIG_VERSION = 1;
 const PRINTABLE_ASCII_NO_SPACE = /^[\x21-\x7E]+$/;
+const VALID_MODEL_ID = /^[a-z0-9][a-z0-9.-]{1,63}$/;
 
 export interface SafeStorageAdapter {
   isEncryptionAvailable(): boolean;
@@ -104,13 +107,19 @@ function parseEncryptedEnvelope(rawContent: string): Buffer | null {
   }
 }
 
+export function isValidGeminiModelId(value: unknown): value is string {
+  return typeof value === 'string' && VALID_MODEL_ID.test(value.trim());
+}
+
 export interface AiKeyStoreOptions {
   readonly model?: string;
+  readonly configPath?: string;
   readonly onForget?: () => void;
 }
 
 export class AiKeyStore {
-  private readonly model: string;
+  private model: string;
+  private readonly configPath: string;
   private onForget?: () => void;
   private cachedKey: string | null = null;
   private mode: AiKeyStorageMode = 'none';
@@ -120,8 +129,77 @@ export class AiKeyStore {
     private readonly storage: SafeStorageAdapter,
     options: AiKeyStoreOptions = {},
   ) {
-    this.model = options.model ?? DEFAULT_GEMINI_MODEL;
+    this.configPath = options.configPath ?? join(dirname(filePath), AI_CONFIG_FILENAME);
+    this.model = this.loadPersistedModel() ?? options.model ?? DEFAULT_GEMINI_MODEL;
     this.onForget = options.onForget;
+  }
+
+  private loadPersistedModel(): string | null {
+    if (!existsSync(this.configPath)) return null;
+    try {
+      const raw = readFileSync(this.configPath, 'utf8');
+      const parsed: unknown = JSON.parse(raw);
+      if (isPlainRecord(parsed) && parsed.version === CONFIG_VERSION && isValidGeminiModelId(parsed.model)) {
+        return parsed.model.trim();
+      }
+    } catch {
+      // Fall back cleanly to default model
+    }
+    return null;
+  }
+
+  private writeModelAtomically(model: string): void {
+    const dir = dirname(this.configPath);
+    mkdirSync(dir, { recursive: true });
+    const tempPath = `${this.configPath}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
+    try {
+      writeFileSync(
+        tempPath,
+        JSON.stringify({ version: CONFIG_VERSION, model }),
+        { encoding: 'utf8', mode: 0o600 },
+      );
+      renameSync(tempPath, this.configPath);
+    } catch (error) {
+      try {
+        rmSync(tempPath, { force: true });
+      } catch {
+        // Best-effort cleanup
+      }
+      throw error;
+    }
+  }
+
+  getModel(): string {
+    return this.model;
+  }
+
+  setModel(rawModel: unknown): AiKeyActionResult {
+    if (!isValidGeminiModelId(rawModel)) {
+      return {
+        ok: false,
+        error: {
+          code: 'INVALID_INPUT',
+          message: 'Choose a valid Gemini model identifier.',
+        },
+      };
+    }
+    const normalized = rawModel.trim();
+    try {
+      this.writeModelAtomically(normalized);
+    } catch {
+      return {
+        ok: false,
+        error: {
+          code: 'STORAGE_FAILED',
+          message: 'Could not save the selected Gemini model.',
+        },
+      };
+    }
+    this.model = normalized;
+    return {
+      ok: true,
+      status: this.getStatus(),
+    };
   }
 
   setOnForget(handler: (() => void) | undefined): void {

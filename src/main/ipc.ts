@@ -33,6 +33,8 @@ const aiPlannerChannels = [
   'ai-planner:get-key-status',
   'ai-planner:set-api-key',
   'ai-planner:forget-api-key',
+  'ai-planner:set-model',
+  'ai-planner:list-models',
   'ai-planner:get-session',
   'ai-planner:reset-session',
   'ai-planner:send-turn',
@@ -231,6 +233,18 @@ export function registerTimerIpc(
     authorizeFull(event);
     if (args.length !== 0) throw new Error('Invalid AI planner request');
     return aiKeys.forgetKey();
+  });
+
+  ipcMain.handle('ai-planner:set-model', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 1) throw new Error('Invalid AI planner request');
+    return aiKeys.setModel(args[0]);
+  });
+
+  ipcMain.handle('ai-planner:list-models', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 0) throw new Error('Invalid AI planner request');
+    return aiPlanner.listModels();
   });
 
   ipcMain.handle('ai-planner:get-session', (event, ...args: unknown[]) => {

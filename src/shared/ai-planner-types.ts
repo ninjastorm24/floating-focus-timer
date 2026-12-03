@@ -8,6 +8,21 @@ import type { TaskRecord } from './v2-types';
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
+export const RECOMMENDED_GEMINI_MODELS: readonly AiModelOption[] = [
+  { id: 'gemini-3.5-flash-lite', displayName: 'Gemini 3.5 Flash-Lite' },
+  { id: 'gemini-3.8-flash', displayName: 'Gemini 3.8 Flash' },
+  { id: 'gemini-2.5-flash-lite', displayName: 'Gemini 2.5 Flash-Lite' },
+];
+
+export interface AiModelOption {
+  readonly id: string;
+  readonly displayName: string;
+}
+
+export type AiListModelsResult =
+  | { readonly ok: true; readonly models: readonly AiModelOption[] }
+  | { readonly ok: false; readonly error: AiPlannerErrorInfo };
+
 export const AI_PLANNER_LIMITS = {
   maxApiKeyChars: 512,
   maxTurns: 20,
@@ -193,6 +208,8 @@ export interface AiPlannerApi {
   getKeyStatus(): Promise<AiKeyStatus>;
   setApiKey(input: SetAiApiKeyInput): Promise<AiKeyActionResult>;
   forgetApiKey(): Promise<AiKeyActionResult>;
+  setModel(model: string): Promise<AiKeyActionResult>;
+  listModels(): Promise<AiListModelsResult>;
   getSession(): Promise<AiPlannerSessionSnapshot>;
   resetSession(): Promise<AiPlannerSessionSnapshot>;
   sendTurn(input: SendAiTurnInput): Promise<AiSessionActionResult>;
