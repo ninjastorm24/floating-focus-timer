@@ -229,19 +229,181 @@ function formatGreeting(): string {
   return 'GOOD EVENING';
 }
 
+function createSvgEl<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string>,
+): SVGElementTagNameMap[K] {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    el.setAttribute(key, value);
+  }
+  return el;
+}
+
 function createCheckmarkSvg(): SVGSVGElement {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 14 14');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', 'm3 7.3 2.5 2.5L11 4.2');
-  path.setAttribute('stroke', 'currentColor');
-  path.setAttribute('stroke-width', '2');
-  path.setAttribute('stroke-linecap', 'round');
-  path.setAttribute('stroke-linejoin', 'round');
-  svg.append(path);
+  const svg = createSvgEl('svg', { viewBox: '0 0 14 14', fill: 'none', 'aria-hidden': 'true' });
+  svg.append(createSvgEl('path', {
+    d: 'm3 7.3 2.5 2.5L11 4.2',
+    stroke: 'currentColor',
+    'stroke-width': '2',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+  }));
+  return svg;
+}
+
+function createPlusIconSvg(): SVGSVGElement {
+  const svg = createSvgEl('svg', { class: 'btn-icon', viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' });
+  svg.append(createSvgEl('path', {
+    d: 'M8 3.25v9.5M3.25 8h9.5',
+    stroke: 'currentColor',
+    'stroke-width': '1.9',
+    'stroke-linecap': 'round',
+  }));
+  return svg;
+}
+
+function createSparkleIconSvg(): SVGSVGElement {
+  const svg = createSvgEl('svg', { class: 'btn-icon', viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' });
+  svg.append(createSvgEl('path', {
+    d: 'M8 1.75c.42 3.15 1.85 4.58 5 5-3.15.42-4.58 1.85-5 5-.42-3.15-1.85-4.58-5-5 3.15-.42 4.58-1.85 5-5Z',
+    fill: 'currentColor',
+  }));
+  svg.append(createSvgEl('path', {
+    d: 'M12.75 10.6c.18 1.05.6 1.47 1.65 1.65-1.05.18-1.47.6-1.65 1.65-.18-1.05-.6-1.47-1.65-1.65 1.05-.18 1.47-.6 1.65-1.65Z',
+    fill: 'currentColor',
+    opacity: '0.72',
+  }));
+  return svg;
+}
+
+function createEmptyTasksIllustrationSvg(): SVGSVGElement {
+  const svg = createSvgEl('svg', {
+    class: 'tasks-empty-svg',
+    viewBox: '0 0 120 96',
+    fill: 'none',
+    'aria-hidden': 'true',
+  });
+
+  const defs = createSvgEl('defs', {});
+  const haloGrad = createSvgEl('radialGradient', { id: 'emptyHaloGrad', cx: '50%', cy: '50%', r: '50%' });
+  haloGrad.append(
+    createSvgEl('stop', { offset: '0%', 'stop-color': '#9b7ff7', 'stop-opacity': '0.26' }),
+    createSvgEl('stop', { offset: '65%', 'stop-color': '#b9a3fb', 'stop-opacity': '0.10' }),
+    createSvgEl('stop', { offset: '100%', 'stop-color': '#ffffff', 'stop-opacity': '0' }),
+  );
+  const badgeGrad = createSvgEl('linearGradient', { id: 'emptyBadgeGrad', x1: '0', y1: '0', x2: '1', y2: '1' });
+  badgeGrad.append(
+    createSvgEl('stop', { offset: '0%', 'stop-color': '#8869f6' }),
+    createSvgEl('stop', { offset: '100%', 'stop-color': '#5b3fd1' }),
+  );
+  defs.append(haloGrad, badgeGrad);
+  svg.append(defs);
+
+  // Ambient halo & ground shadow
+  svg.append(createSvgEl('ellipse', {
+    class: 'empty-illu-halo',
+    cx: '60', cy: '48', rx: '48', ry: '36',
+    fill: 'url(#emptyHaloGrad)',
+  }));
+  svg.append(createSvgEl('ellipse', {
+    class: 'empty-illu-shadow',
+    cx: '60', cy: '86', rx: '27', ry: '4.2',
+    fill: '#5b3fd1',
+    opacity: '0.13',
+  }));
+
+  // Soft tilted back card
+  const backGroup = createSvgEl('g', { class: 'empty-illu-back' });
+  backGroup.append(createSvgEl('rect', {
+    x: '27', y: '20', width: '60', height: '54', rx: '12',
+    transform: 'rotate(-7 57 47)',
+    fill: '#ede7ff',
+    stroke: '#d6c9fa',
+    'stroke-width': '1.2',
+  }));
+  svg.append(backGroup);
+
+  // Levitating front checklist card
+  const cardGroup = createSvgEl('g', { class: 'empty-illu-card' });
+  cardGroup.append(
+    createSvgEl('rect', {
+      x: '31', y: '18', width: '60', height: '56', rx: '13',
+      fill: '#ffffff',
+      stroke: '#ddd3f9',
+      'stroke-width': '1.4',
+    }),
+    // Subtle header accent bar
+    createSvgEl('rect', {
+      x: '49', y: '24', width: '24', height: '3.5', rx: '1.75',
+      fill: '#e3d9fb',
+    }),
+    // Row 1
+    createSvgEl('rect', {
+      x: '39', y: '34', width: '8', height: '8', rx: '2.5',
+      fill: '#f1ecff',
+      stroke: '#b6a1f6',
+      'stroke-width': '1.2',
+    }),
+    createSvgEl('rect', {
+      class: 'empty-illu-bar empty-illu-bar-1',
+      x: '51', y: '36', width: '31', height: '4', rx: '2',
+      fill: '#cfc1fa',
+    }),
+    // Row 2
+    createSvgEl('rect', {
+      x: '39', y: '47', width: '8', height: '8', rx: '2.5',
+      fill: '#f6f3ff',
+      stroke: '#cdc0f7',
+      'stroke-width': '1.2',
+    }),
+    createSvgEl('rect', {
+      class: 'empty-illu-bar empty-illu-bar-2',
+      x: '51', y: '49', width: '23', height: '4', rx: '2',
+      fill: '#dfd5fb',
+    }),
+    // Row 3 (open dashed slot)
+    createSvgEl('rect', {
+      x: '39', y: '60', width: '43', height: '6.5', rx: '3.25',
+      fill: '#faf8ff',
+      stroke: '#d6cbf8',
+      'stroke-width': '1.1',
+      'stroke-dasharray': '3 2.5',
+    }),
+  );
+  svg.append(cardGroup);
+
+  // Floating violet check badge
+  const badgeGroup = createSvgEl('g', { class: 'empty-illu-badge' });
+  badgeGroup.append(
+    createSvgEl('circle', {
+      cx: '89', cy: '23', r: '11',
+      fill: 'url(#emptyBadgeGrad)',
+      stroke: '#ffffff',
+      'stroke-width': '2.2',
+    }),
+    createSvgEl('path', {
+      d: 'm84.8 23.2 2.7 2.7 5.3-5.6',
+      stroke: '#ffffff',
+      'stroke-width': '2',
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+    }),
+  );
+  svg.append(badgeGroup);
+
+  // Twinkling sparkles
+  svg.append(createSvgEl('path', {
+    class: 'empty-illu-sparkle empty-illu-sparkle-a',
+    d: 'M20 28c.45 2.7 1.65 3.9 4.35 4.35-2.7.45-3.9 1.65-4.35 4.35-.45-2.7-1.65-3.9-4.35-4.35 2.7-.45 3.9-1.65 4.35-4.35Z',
+    fill: '#8b6cf6',
+  }));
+  svg.append(createSvgEl('path', {
+    class: 'empty-illu-sparkle empty-illu-sparkle-b',
+    d: 'M102 54c.32 1.9 1.15 2.75 3.05 3.05-1.9.32-2.75 1.15-3.05 3.05-.32-1.9-1.15-2.75-3.05-3.05 1.9-.32 2.75-1.15 3.05-3.05Z',
+    fill: '#a68df8',
+  }));
+
   return svg;
 }
 
@@ -1162,25 +1324,44 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     if (tasks.length === 0) {
       const emptyBox = document.createElement('div');
       emptyBox.className = 'tasks-empty-box';
-      const empty = document.createElement('p');
-      empty.className = 'empty-state';
-      empty.textContent = 'No tasks planned for this day.';
+
+      const visual = document.createElement('div');
+      visual.className = 'tasks-empty-visual';
+      visual.append(createEmptyTasksIllustrationSvg());
+
+      const copy = document.createElement('div');
+      copy.className = 'tasks-empty-copy';
+      const title = document.createElement('p');
+      title.className = 'tasks-empty-title';
+      title.textContent = 'No tasks planned for this day';
+      const subtitle = document.createElement('p');
+      subtitle.className = 'tasks-empty-subtitle';
+      subtitle.textContent = 'Add a focus task or let AI turn your goals into a Pomodoro plan.';
+      copy.append(title, subtitle);
+
       const actions = document.createElement('div');
       actions.className = 'tasks-empty-actions';
+
       const addBtn = document.createElement('button');
       addBtn.id = 'empty-add-task';
       addBtn.type = 'button';
-      addBtn.className = 'subtle-primary';
-      addBtn.textContent = 'Add a task';
+      addBtn.className = 'tasks-empty-btn-primary';
+      const addLabel = document.createElement('span');
+      addLabel.textContent = 'Add a task';
+      addBtn.append(createPlusIconSvg(), addLabel);
       addBtn.addEventListener('click', () => openDialog('add', addBtn));
+
       const planAiBtn = document.createElement('button');
       planAiBtn.id = 'empty-plan-ai';
       planAiBtn.type = 'button';
-      planAiBtn.className = 'link-btn';
-      planAiBtn.textContent = 'Plan with AI';
+      planAiBtn.className = 'tasks-empty-btn-ai';
+      const planAiLabel = document.createElement('span');
+      planAiLabel.textContent = 'Plan with AI';
+      planAiBtn.append(createSparkleIconSvg(), planAiLabel);
       planAiBtn.addEventListener('click', () => switchTab('ai-planner'));
+
       actions.append(addBtn, planAiBtn);
-      emptyBox.append(empty, actions);
+      emptyBox.append(visual, copy, actions);
       taskList.append(emptyBox);
     } else {
       for (const task of tasks) {
