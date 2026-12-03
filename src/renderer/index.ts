@@ -658,6 +658,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const activeTimerPill = document.querySelector<HTMLButtonElement>('#active-timer-pill')!;
   const aiSettingsBtn = document.querySelector<HTMLButtonElement>('#ai-settings-btn')!;
   const aiSettingsDot = document.querySelector<HTMLElement>('#ai-settings-dot')!;
+  const aiSettingsLabel = document.querySelector<HTMLElement>('#ai-settings-label')!;
 
   const aiPlannerView = document.querySelector<HTMLElement>('#ai-planner-view')!;
   const aiThreadMeta = document.querySelector<HTMLElement>('#ai-thread-meta')!;
@@ -689,9 +690,15 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const aiSettingsClose = document.querySelector<HTMLButtonElement>('#ai-settings-close')!;
   const aiSettingsCancel = document.querySelector<HTMLButtonElement>('#ai-settings-cancel')!;
   const aiKeyStatusPill = document.querySelector<HTMLElement>('#ai-key-status-pill')!;
+  const aiStoredKeyRow = document.querySelector<HTMLElement>('#ai-stored-key-row')!;
+  const aiKeyEditBtn = document.querySelector<HTMLButtonElement>('#ai-key-edit-btn')!;
   const aiKeyModelLabel = document.querySelector<HTMLElement>('#ai-key-model-label')!;
+  const aiKeyEditor = document.querySelector<HTMLElement>('#ai-key-editor')!;
   const aiKeyInputLabel = document.querySelector<HTMLLabelElement>('#ai-key-input-label')!;
   const aiKeyInput = document.querySelector<HTMLInputElement>('#ai-key-input')!;
+  const aiKeyToggleVis = document.querySelector<HTMLButtonElement>('#ai-key-toggle-vis')!;
+  const aiEyeOpen = aiKeyToggleVis.querySelector<SVGElement>('.ai-eye-open')!;
+  const aiEyeClosed = aiKeyToggleVis.querySelector<SVGElement>('.ai-eye-closed')!;
   const aiSessionOnlyRow = document.querySelector<HTMLLabelElement>('#ai-session-only-row')!;
   const aiKeySessionOnly = document.querySelector<HTMLInputElement>('#ai-key-session-only')!;
   const aiSettingsError = document.querySelector<HTMLElement>('#ai-settings-error')!;
@@ -793,6 +800,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   let aiRenderedFocusMinutes: FocusDuration | null = null;
   let aiPendingImportOpId: string | null = null;
   let aiSettingsOpener: HTMLElement | null = null;
+  let aiSettingsEditing = false;
   let aiResetOpener: HTMLElement | null = null;
   const aiDraftEdits = new Map<string, { title: string; estimateText: string; selected: boolean }>();
 
@@ -1496,6 +1504,14 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     return latestSnapshot?.focusMinutes ?? 25;
   }
 
+  function setAiKeyInputVisible(visible: boolean): void {
+    aiKeyInput.type = visible ? 'text' : 'password';
+    aiKeyToggleVis.setAttribute('aria-pressed', String(visible));
+    aiKeyToggleVis.setAttribute('aria-label', visible ? 'Hide API key' : 'Show API key while typing');
+    aiEyeOpen.toggleAttribute('hidden', visible);
+    aiEyeClosed.toggleAttribute('hidden', !visible);
+  }
+
   function formatKeyStatusLabel(status: AiKeyStatusView): string {
     if (!status.configured) return 'Not configured';
     if (status.storageMode === 'session') return 'Session only';
@@ -1504,19 +1520,31 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
 
   function syncAiKeyStatusUi(status: AiKeyStatusView): void {
     aiSettingsDot.classList.toggle('needs-setup', !status.configured);
+    aiSettingsBtn.classList.toggle('is-ready', status.configured);
+    aiSettingsLabel.textContent = !status.configured
+      ? 'Add API Key'
+      : status.storageMode === 'session'
+        ? 'Session Key'
+        : 'API Key Saved';
     aiSettingsBtn.setAttribute(
       'aria-label',
-      status.configured ? 'Gemini API settings (key configured)' : 'Gemini API settings (key required)',
+      status.configured ? 'Gemini API settings (key saved)' : 'Gemini API settings (no key saved)',
     );
     aiSetupBanner.hidden = status.configured;
 
     aiKeyStatusPill.textContent = formatKeyStatusLabel(status);
     aiKeyStatusPill.classList.toggle('is-done', status.configured);
     aiKeyModelLabel.textContent = status.model;
-    aiKeyInputLabel.textContent = status.configured ? 'Replace Gemini API key' : 'Gemini API key';
-    aiKeySaveBtn.textContent = status.configured ? 'Replace key' : 'Save key';
-    aiKeyForgetBtn.hidden = !status.configured;
-    aiSessionOnlyRow.hidden = status.encryptionAvailable;
+
+    const showEditor = !status.configured || aiSettingsEditing;
+    aiStoredKeyRow.hidden = !status.configured;
+    aiKeyEditor.hidden = !showEditor;
+    aiKeySaveBtn.hidden = !showEditor;
+    aiKeyInputLabel.textContent = status.configured ? 'New Gemini API key' : 'Add Gemini API key';
+    aiKeySaveBtn.textContent = status.configured ? 'Update API key' : 'Save API key';
+    aiSettingsCancel.textContent = status.configured && aiSettingsEditing ? 'Cancel edit' : 'Close';
+
+    aiSessionOnlyRow.hidden = !showEditor || status.encryptionAvailable;
     if (!status.encryptionAvailable) {
       aiKeySessionOnly.checked = true;
     } else if (!aiSettingsDialog.open) {
@@ -1879,20 +1907,28 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     return edits.length > 0 ? edits : undefined;
   }
 
-  function openAiSettingsDialog(opener?: HTMLElement | null): void {
+  function openAiSettingsDialog(opener?: HTMLElement | null, startEditing = false): void {
     aiSettingsOpener = opener ?? (document.activeElement as HTMLElement | null);
+    aiSettingsEditing = startEditing;
     aiSettingsError.hidden = true;
     aiSettingsError.textContent = '';
     aiKeyInput.value = '';
+    setAiKeyInputVisible(false);
     if (aiSession) {
       syncAiKeyStatusUi(aiSession.keyStatus);
     }
     aiSettingsDialog.showModal();
-    aiKeyInput.focus();
+    if (!aiKeyEditor.hidden) {
+      aiKeyInput.focus();
+    } else {
+      aiKeyEditBtn.focus();
+    }
   }
 
   function closeAiSettingsDialog(restoreFocus = true): void {
+    aiSettingsEditing = false;
     aiKeyInput.value = '';
+    setAiKeyInputVisible(false);
     if (aiSettingsDialog.open) aiSettingsDialog.close();
     if (restoreFocus) aiSettingsOpener?.focus();
   }
@@ -2032,13 +2068,38 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     }
   }
 
-  aiSettingsBtn.addEventListener('click', () => openAiSettingsDialog(aiSettingsBtn));
-  aiSetupOpenSettings.addEventListener('click', () => openAiSettingsDialog(aiSetupOpenSettings));
-  aiErrorSettingsBtn.addEventListener('click', () => openAiSettingsDialog(aiErrorSettingsBtn));
+  aiSettingsBtn.addEventListener('click', () => openAiSettingsDialog(aiSettingsBtn, false));
+  aiSetupOpenSettings.addEventListener('click', () => openAiSettingsDialog(aiSetupOpenSettings, true));
+  aiErrorSettingsBtn.addEventListener('click', () => openAiSettingsDialog(aiErrorSettingsBtn, true));
   aiSettingsClose.addEventListener('click', () => closeAiSettingsDialog(true));
-  aiSettingsCancel.addEventListener('click', () => closeAiSettingsDialog(true));
-  aiSettingsDialog.addEventListener('cancel', () => {
+  aiSettingsCancel.addEventListener('click', () => {
+    if (aiSession?.keyStatus.configured && aiSettingsEditing) {
+      aiSettingsEditing = false;
+      aiKeyInput.value = '';
+      setAiKeyInputVisible(false);
+      aiSettingsError.hidden = true;
+      syncAiKeyStatusUi(aiSession.keyStatus);
+      aiKeyEditBtn.focus();
+      return;
+    }
+    closeAiSettingsDialog(true);
+  });
+  aiKeyEditBtn.addEventListener('click', () => {
+    aiSettingsEditing = true;
+    aiSettingsError.hidden = true;
     aiKeyInput.value = '';
+    setAiKeyInputVisible(false);
+    if (aiSession) syncAiKeyStatusUi(aiSession.keyStatus);
+    aiKeyInput.focus();
+  });
+  aiKeyToggleVis.addEventListener('click', () => {
+    setAiKeyInputVisible(aiKeyInput.type === 'password');
+    aiKeyInput.focus();
+  });
+  aiSettingsDialog.addEventListener('cancel', () => {
+    aiSettingsEditing = false;
+    aiKeyInput.value = '';
+    setAiKeyInputVisible(false);
     setTimeout(() => aiSettingsOpener?.focus(), 0);
   });
   aiSettingsDialog.addEventListener('click', (event) => {
@@ -2047,10 +2108,11 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
 
   aiSettingsForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!window.aiPlanner) return;
+    if (!window.aiPlanner || aiKeyEditor.hidden) return;
     aiSettingsError.hidden = true;
     aiSettingsError.textContent = '';
 
+    const wasConfigured = Boolean(aiSession?.keyStatus.configured);
     const rawKey = aiKeyInput.value;
     const sessionOnly = !aiSessionOnlyRow.hidden && aiKeySessionOnly.checked;
     try {
@@ -2059,6 +2121,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
         ...(sessionOnly ? { sessionOnly: true } : {}),
       });
       aiKeyInput.value = '';
+      setAiKeyInputVisible(false);
       if (!result.ok) {
         if (result.error.code === 'ENCRYPTION_UNAVAILABLE') {
           aiSessionOnlyRow.hidden = false;
@@ -2069,15 +2132,19 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
         aiKeyInput.focus();
         return;
       }
+      aiSettingsEditing = false;
       await refreshAiSession();
       closeAiSettingsDialog(true);
       announce(
         result.status.storageMode === 'session'
           ? 'Gemini API key saved for this session only.'
-          : 'Gemini API key saved securely.',
+          : wasConfigured
+            ? 'Gemini API key updated securely.'
+            : 'Gemini API key saved securely.',
       );
     } catch {
       aiKeyInput.value = '';
+      setAiKeyInputVisible(false);
       aiSettingsError.textContent = 'Could not save the Gemini API key. Try again.';
       aiSettingsError.hidden = false;
     }
@@ -2088,6 +2155,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     aiSettingsError.hidden = true;
     aiSettingsError.textContent = '';
     aiKeyInput.value = '';
+    setAiKeyInputVisible(false);
     try {
       const result = await window.aiPlanner.forgetApiKey();
       if (!result.ok) {
@@ -2096,10 +2164,12 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
         return;
       }
       aiBusyLocal = false;
+      aiSettingsEditing = false;
       await refreshAiSession();
-      announce('Gemini API key forgotten.');
+      announce('Gemini API key deleted.');
+      aiKeyInput.focus();
     } catch {
-      aiSettingsError.textContent = 'Could not forget the Gemini API key. Try again.';
+      aiSettingsError.textContent = 'Could not delete the Gemini API key. Try again.';
       aiSettingsError.hidden = false;
     }
   });

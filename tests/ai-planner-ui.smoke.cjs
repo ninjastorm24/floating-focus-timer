@@ -207,9 +207,12 @@ async function main() {
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-settings-btn').hidden"), false);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-setup-banner').hidden"), false);
 
-    // Open Settings modal via gear icon and save key (verify input clears after submit)
+    // Open Settings modal via Gemini status pill, add key, verify topbar status pill shows "API Key Saved", then test Update
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-settings-label').textContent"), 'Add API Key');
     await evaluate(instance.renderer, "document.getElementById('ai-settings-btn').click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-settings-dialog').open === true"), 'settings dialog open');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-stored-key-row').hidden"), true);
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-key-editor').hidden"), false);
     await evaluate(instance.renderer, `(() => {
       document.getElementById('ai-key-input').value = 'AIzaSyMockedUiTestKey00000000001';
       document.getElementById('ai-settings-form').requestSubmit();
@@ -218,6 +221,22 @@ async function main() {
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-settings-dialog').open === false"), 'settings dialog closed');
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-key-input').value"), '');
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-setup-banner').hidden"), true);
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-settings-label').textContent"), 'API Key Saved');
+
+    // Reopen Settings modal -> stored key card visible with Update & Delete buttons; update key cleanly
+    await evaluate(instance.renderer, "document.getElementById('ai-settings-btn').click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-settings-dialog').open === true"), 'settings dialog reopen');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-stored-key-row').hidden"), false);
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-key-editor').hidden"), true);
+    await evaluate(instance.renderer, "document.getElementById('ai-key-edit-btn').click(); true");
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-key-editor').hidden"), false);
+    await evaluate(instance.renderer, `(() => {
+      document.getElementById('ai-key-input').value = 'AIzaSyMockedUiTestKey00000000002';
+      document.getElementById('ai-settings-form').requestSubmit();
+      return true;
+    })()`);
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-settings-dialog').open === false"), 'settings dialog closed after update');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-key-input').value"), '');
 
     // Send SMC prompt via multiline composer
     await evaluate(instance.renderer, `(() => {

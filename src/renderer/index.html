@@ -31,9 +31,8 @@
             <span>Dashboard</span>
           </button>
           <button id="tab-ai-planner" class="nav-btn" type="button" aria-pressed="false">
-            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <path d="M10 3.2 11.75 7.75 16.3 9.5 11.75 11.25 10 15.8 8.25 11.25 3.7 9.5 8.25 7.75 10 3.2Z" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"/>
-              <path d="M15.4 3.4v2.4M14.2 4.6h2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 2C12.35 7.45 16.55 11.65 22 12C16.55 12.35 12.35 16.55 12 22C11.65 16.55 7.45 12.35 2 12C7.45 11.65 11.65 7.45 12 2Z" fill="currentColor"/>
             </svg>
             <span>AI Planner</span>
           </button>
@@ -78,17 +77,28 @@
           <button id="active-timer-pill" class="active-timer-pill" type="button" hidden></button>
           <button
             id="ai-settings-btn"
-            class="icon-btn ai-settings-btn"
+            class="ai-settings-pill"
             type="button"
             aria-label="Gemini API settings"
-            title="Gemini API settings"
+            title="Manage Gemini API key"
             hidden
           >
-            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <circle cx="10" cy="10" r="2.75" stroke="currentColor" stroke-width="1.6"/>
-              <path d="M10 2.75v1.8M10 15.45v1.8M2.75 10h1.8M15.45 10h1.8M4.88 4.88l1.27 1.27M13.85 13.85l1.27 1.27M15.12 4.88l-1.27 1.27M6.15 13.85l-1.27 1.27" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>
+            <svg class="ai-gemini-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="geminiPillGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#4285f4"/>
+                  <stop offset="52%" stop-color="#7b5cf6"/>
+                  <stop offset="100%" stop-color="#a855f7"/>
+                </linearGradient>
+              </defs>
+              <path d="M12 2C12.35 7.45 16.55 11.65 22 12C16.55 12.35 12.35 16.55 12 22C11.65 16.55 7.45 12.35 2 12C7.45 11.65 11.65 7.45 12 2Z" fill="url(#geminiPillGrad)"/>
             </svg>
             <span id="ai-settings-dot" class="ai-settings-dot" aria-hidden="true"></span>
+            <span id="ai-settings-label" class="ai-settings-label">Add API Key</span>
+            <svg class="ai-settings-cog" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M8.3 2.75a1.2 1.2 0 0 1 1.18-.98h1.04a1.2 1.2 0 0 1 1.18.98l.22 1.12a5.8 5.8 0 0 1 1.28.53l.95-.63a1.2 1.2 0 0 1 1.52.15l.74.74a1.2 1.2 0 0 1 .15 1.52l-.63.95c.22.4.4.84.53 1.28l1.12.22a1.2 1.2 0 0 1 .98 1.18v1.04a1.2 1.2 0 0 1-.98 1.18l-1.12.22a5.8 5.8 0 0 1-.53 1.28l.63.95a1.2 1.2 0 0 1-.15 1.52l-.74.74a1.2 1.2 0 0 1-1.52.15l-.95-.63a5.8 5.8 0 0 1-1.28.53l-.22 1.12a1.2 1.2 0 0 1-1.18.98H9.48a1.2 1.2 0 0 1-1.18-.98l-.22-1.12a5.8 5.8 0 0 1-1.28-.53l-.95.63a1.2 1.2 0 0 1-1.52-.15l-.74-.74a1.2 1.2 0 0 1-.15-1.52l.63-.95a5.8 5.8 0 0 1-.53-1.28l-1.12-.22a1.2 1.2 0 0 1-.98-1.18V9.48a1.2 1.2 0 0 1 .98-1.18l1.12-.22c.13-.44.31-.88.53-1.28l-.63-.95a1.2 1.2 0 0 1 .15-1.52l.74-.74a1.2 1.2 0 0 1 1.52-.15l.95.63c.4-.22.84-.4 1.28-.53l.22-1.12Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/>
+              <circle cx="10" cy="10" r="2.35" stroke="currentColor" stroke-width="1.45"/>
+            </svg>
           </button>
           <nav id="day-nav" class="day-nav" aria-label="Select day">
             <button id="prev-day" class="icon-btn" type="button" aria-label="Previous day" title="Previous day">
@@ -734,19 +744,25 @@
       </footer>
     </form>
   </dialog>
-  <dialog id="ai-settings-dialog" class="task-dialog full-only" aria-labelledby="ai-settings-heading">
+  <dialog id="ai-settings-dialog" class="task-dialog ai-settings-dialog full-only" aria-labelledby="ai-settings-heading">
     <form id="ai-settings-form" method="dialog" novalidate>
       <header class="dialog-header">
         <div class="dialog-title-group">
-          <span class="icon-badge icon-badge-violet" aria-hidden="true">
-            <svg viewBox="0 0 20 20" fill="none">
-              <circle cx="10" cy="10" r="2.75" stroke="currentColor" stroke-width="1.6"/>
-              <path d="M10 2.75v1.8M10 15.45v1.8M2.75 10h1.8M15.45 10h1.8M4.88 4.88l1.27 1.27M13.85 13.85l1.27 1.27M15.12 4.88l-1.27 1.27M6.15 13.85l-1.27 1.27" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>
+          <span class="icon-badge icon-badge-gemini" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <defs>
+                <linearGradient id="geminiDialogGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#4285f4"/>
+                  <stop offset="52%" stop-color="#7b5cf6"/>
+                  <stop offset="100%" stop-color="#a855f7"/>
+                </linearGradient>
+              </defs>
+              <path d="M12 2C12.35 7.45 16.55 11.65 22 12C16.55 12.35 12.35 16.55 12 22C11.65 16.55 7.45 12.35 2 12C7.45 11.65 11.65 7.45 12 2Z" fill="url(#geminiDialogGrad)"/>
             </svg>
           </span>
           <div>
             <h3 id="ai-settings-heading">Gemini API Settings</h3>
-            <p id="ai-settings-subtitle" class="dialog-subtitle">Manage your personal API key for AI Planner</p>
+            <p id="ai-settings-subtitle" class="dialog-subtitle">Add, update, or remove your personal Gemini API key</p>
           </div>
         </div>
         <button id="ai-settings-close" class="dialog-close-btn" type="button" aria-label="Close API settings" title="Close (Esc)">
@@ -758,28 +774,70 @@
 
       <div class="ai-key-status-box">
         <div class="ai-key-status-row">
-          <span class="ai-key-status-label">Key status</span>
+          <span class="ai-key-status-label">API key</span>
           <span id="ai-key-status-pill" class="status-pill">Not configured</span>
         </div>
-        <div class="ai-key-status-row">
+        <div id="ai-stored-key-row" class="ai-stored-key-row" hidden>
+          <div class="ai-stored-key-mask">
+            <svg class="ai-key-lock-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="3" y="7" width="10" height="7" rx="2" stroke="currentColor" stroke-width="1.45"/>
+              <path d="M5.5 7V5.25a2.5 2.5 0 0 1 5 0V7" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>
+            </svg>
+            <code class="ai-masked-key-text">••••••••••••••••••••••••</code>
+          </div>
+          <div class="ai-stored-key-actions">
+            <button id="ai-key-edit-btn" class="ghost-btn ai-key-mini-btn" type="button">
+              <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M11.2 2.9a1.45 1.45 0 0 1 2.05 2.05L6.1 12.1 3.2 12.9l.8-2.9 7.2-7.1Z" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>Update</span>
+            </button>
+            <button id="ai-key-forget" class="ghost-btn danger-btn ai-key-mini-btn" type="button">
+              <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3.25 4.5h9.5M6.25 4.5V3.4a.9.9 0 0 1 .9-.9h1.7a.9.9 0 0 1 .9.9v1.1m-5.1 0 .58 7.55a1.25 1.25 0 0 0 1.24 1.15h3.06a1.25 1.25 0 0 0 1.24-1.15l.58-7.55" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>Delete</span>
+            </button>
+          </div>
+        </div>
+        <div class="ai-key-status-row ai-model-row">
           <span class="ai-key-status-label">Model</span>
           <code id="ai-key-model-label" class="ai-model-code">gemini-3.5-flash-lite</code>
         </div>
       </div>
 
-      <div class="dialog-field">
+      <div id="ai-key-editor" class="dialog-field">
         <div class="dialog-label-row">
-          <label for="ai-key-input" id="ai-key-input-label">Gemini API key</label>
-          <span class="field-hint">Stored locally, never shown again</span>
+          <label for="ai-key-input" id="ai-key-input-label">Add Gemini API key</label>
+          <span class="field-hint">Encrypted locally via Windows DPAPI</span>
         </div>
-        <input
-          id="ai-key-input"
-          type="password"
-          maxlength="512"
-          autocomplete="off"
-          spellcheck="false"
-          placeholder="Paste your Google AI Studio API key"
-        >
+        <div class="ai-key-input-wrap">
+          <input
+            id="ai-key-input"
+            class="ai-key-input"
+            type="password"
+            maxlength="512"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Paste your Google AI Studio API key"
+          >
+          <button
+            id="ai-key-toggle-vis"
+            class="ai-key-vis-btn"
+            type="button"
+            aria-label="Show API key while typing"
+            aria-pressed="false"
+            title="Show or hide while typing"
+          >
+            <svg class="ai-eye-open" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+              <path d="M1.75 9s2.7-4.75 7.25-4.75S16.25 9 16.25 9s-2.7 4.75-7.25 4.75S1.75 9 1.75 9Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/>
+              <circle cx="9" cy="9" r="2.25" stroke="currentColor" stroke-width="1.45"/>
+            </svg>
+            <svg class="ai-eye-closed" viewBox="0 0 18 18" fill="none" aria-hidden="true" hidden>
+              <path d="M2.5 2.5 15.5 15.5M7.5 4.45A6.9 6.9 0 0 1 9 4.25c4.55 0 7.25 4.75 7.25 4.75a13.2 13.2 0 0 1-2.55 2.95M11.15 13.45A6.9 6.9 0 0 1 9 13.75C4.45 13.75 1.75 9 1.75 9a13.1 13.1 0 0 1 3.1-3.35" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
       </div>
 
       <label id="ai-session-only-row" class="ai-checkbox-field" hidden>
@@ -787,19 +845,23 @@
         <span>Keep key in memory for this session only (do not write to disk)</span>
       </label>
 
-      <p class="ai-settings-disclosure">
-        Opening Floating Pomodoro or AI Planner makes zero network requests. When you press Send, only your
-        conversation, current draft, and selected Pomodoro duration are sent to Google Gemini. Your saved tasks and
-        History stay offline on this device.
-      </p>
+      <div class="ai-settings-disclosure">
+        <svg class="ai-disclosure-shield" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <path d="M9 2.25 14.5 4.5v4.2c0 3.45-2.3 6.05-5.5 7.05-3.2-1-5.5-3.6-5.5-7.05V4.5L9 2.25Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/>
+          <path d="m6.7 9.1 1.6 1.6 3.1-3.2" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <p>
+          Opening Floating Pomodoro or AI Planner makes zero network requests. Only your conversation, current draft,
+          and selected Pomodoro length are sent to Google Gemini when you press Send.
+        </p>
+      </div>
 
       <p id="ai-settings-error" class="error dialog-error" role="alert" hidden></p>
 
       <footer class="dialog-footer">
-        <button id="ai-key-forget" class="ghost-btn danger-btn" type="button" hidden>Forget key</button>
         <div class="dialog-actions">
           <button id="ai-settings-cancel" class="ghost-btn" type="button">Close</button>
-          <button id="ai-key-save" class="action-primary" type="submit">Save key</button>
+          <button id="ai-key-save" class="action-primary" type="submit">Save API key</button>
         </div>
       </footer>
     </form>
