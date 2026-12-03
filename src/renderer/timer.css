@@ -2033,13 +2033,22 @@ button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
+}
+.ai-pane-actions button,
+.ai-setup-banner button,
+.ai-error-actions button,
+.ai-pending-actions button {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .ai-setup-banner {
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px 12px;
   padding: 10px 12px;
   border-radius: 12px;
   border: 1px solid var(--violet-border);
@@ -2050,6 +2059,7 @@ button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  flex: 1 1 200px;
 }
 .ai-setup-banner-copy strong {
   font-size: 13px;
