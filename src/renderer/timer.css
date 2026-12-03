@@ -165,7 +165,6 @@ textarea,
   background: linear-gradient(135deg, #ffffff 0%, #f4f0ff 100%);
   border-color: rgba(184, 165, 245, 0.85);
   color: var(--violet-ink);
-  font-weight: 700;
   box-shadow:
     0 5px 14px rgba(91, 63, 209, 0.11),
     0 1px 2px rgba(31, 25, 55, 0.04),
