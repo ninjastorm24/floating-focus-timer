@@ -2521,23 +2521,28 @@ button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
   border-color: var(--violet);
   box-shadow: 0 0 0 3px rgba(98, 70, 212, 0.14);
 }
-.ai-key-input {
+.task-dialog input.ai-key-input {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 36px;
   padding: 4px 0;
   border: 0;
+  border-radius: 0;
   background: transparent;
+  box-shadow: none;
   color: var(--ink);
   font-family: Consolas, "Cascadia Mono", monospace;
   font-size: 13px;
 }
-.ai-key-input::placeholder {
+.task-dialog input.ai-key-input::placeholder {
   font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   color: #a8a0be;
 }
-.ai-key-input:focus {
+.task-dialog input.ai-key-input:focus {
   outline: none;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 .ai-key-vis-btn {
   width: 32px;
