@@ -2002,7 +2002,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     aiSettingsBtn.classList.toggle('is-ready', status.configured);
     aiSettingsBtn.classList.toggle('is-quiet', !status.configured);
     aiSettingsLabel.textContent = !status.configured
-      ? 'Settings'
+      ? 'API Key'
       : status.storageMode === 'session'
         ? 'Session Key'
         : 'API Key Saved';

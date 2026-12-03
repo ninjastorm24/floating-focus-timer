@@ -261,8 +261,8 @@ async function main() {
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-setup-banner').hidden"), false);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-draft-footer').hidden"), true);
 
-    // Open Settings modal via quiet header Settings button, verify Google model-discovery disclosure, add key
-    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-settings-label').textContent"), 'Settings');
+    // Open Settings modal via quiet header API Key button, verify Google model-discovery disclosure, add key
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-settings-label').textContent"), 'API Key');
     await evaluate(instance.renderer, "document.getElementById('ai-settings-btn').click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-settings-dialog').open === true"), 'settings dialog open');
     assert.match(await evaluate(instance.renderer, "document.getElementById('ai-models-disclosure').textContent"), /Checks available models with Google/);
