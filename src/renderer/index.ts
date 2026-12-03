@@ -6,6 +6,10 @@ type PlannerTask = import('../shared/v2-types').TaskRecord;
 type WeeklyHistory = import('../shared/v2-types').WeeklyHistorySummary;
 type DashboardData = import('../shared/v2-types').DashboardMetrics;
 type AiPlannerBridge = import('../shared/ai-planner-types').AiPlannerApi;
+type AiSessionView = import('../shared/ai-planner-types').AiPlannerSessionSnapshot;
+type AiKeyStatusView = import('../shared/ai-planner-types').AiKeyStatus;
+type AiDraftRowEditView = import('../shared/ai-planner-types').AiDraftRowEdit;
+type ImportDraftRowView = import('../shared/ai-planner-types').ImportDraftRowInput;
 
 interface Window {
   timer: TimerBridge;
@@ -649,8 +653,55 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const plannerWorkspace = document.querySelector<HTMLElement>('#planner-workspace')!;
   const dayNav = document.querySelector<HTMLElement>('#day-nav')!;
   const tabPlanner = document.querySelector<HTMLButtonElement>('#tab-planner')!;
+  const tabAiPlanner = document.querySelector<HTMLButtonElement>('#tab-ai-planner')!;
   const tabHistory = document.querySelector<HTMLButtonElement>('#tab-history')!;
   const activeTimerPill = document.querySelector<HTMLButtonElement>('#active-timer-pill')!;
+  const aiSettingsBtn = document.querySelector<HTMLButtonElement>('#ai-settings-btn')!;
+  const aiSettingsDot = document.querySelector<HTMLElement>('#ai-settings-dot')!;
+
+  const aiPlannerView = document.querySelector<HTMLElement>('#ai-planner-view')!;
+  const aiThreadMeta = document.querySelector<HTMLElement>('#ai-thread-meta')!;
+  const aiNewThreadBtn = document.querySelector<HTMLButtonElement>('#ai-new-thread')!;
+  const aiSetupBanner = document.querySelector<HTMLElement>('#ai-setup-banner')!;
+  const aiSetupOpenSettings = document.querySelector<HTMLButtonElement>('#ai-setup-open-settings')!;
+  const aiThread = document.querySelector<HTMLElement>('#ai-thread')!;
+  const aiErrorBanner = document.querySelector<HTMLElement>('#ai-error-banner')!;
+  const aiErrorText = document.querySelector<HTMLElement>('#ai-error-text')!;
+  const aiErrorSettingsBtn = document.querySelector<HTMLButtonElement>('#ai-error-settings')!;
+  const aiErrorRetryBtn = document.querySelector<HTMLButtonElement>('#ai-error-retry')!;
+  const aiJumpWrap = document.querySelector<HTMLElement>('#ai-jump-wrap')!;
+  const aiJumpDraftBtn = document.querySelector<HTMLButtonElement>('#ai-jump-draft')!;
+  const aiComposerForm = document.querySelector<HTMLFormElement>('#ai-composer-form')!;
+  const aiComposer = document.querySelector<HTMLTextAreaElement>('#ai-composer')!;
+  const aiCancelBtn = document.querySelector<HTMLButtonElement>('#ai-cancel-btn')!;
+  const aiSendBtn = document.querySelector<HTMLButtonElement>('#ai-send-btn')!;
+  const aiDraftCard = document.querySelector<HTMLElement>('#ai-draft-card')!;
+  const aiDraftMeta = document.querySelector<HTMLElement>('#ai-draft-meta')!;
+  const aiPendingRevision = document.querySelector<HTMLElement>('#ai-pending-revision')!;
+  const aiDiscardRevisionBtn = document.querySelector<HTMLButtonElement>('#ai-discard-revision')!;
+  const aiAcceptRevisionBtn = document.querySelector<HTMLButtonElement>('#ai-accept-revision')!;
+  const aiDraftList = document.querySelector<HTMLElement>('#ai-draft-list')!;
+  const aiDraftSummary = document.querySelector<HTMLElement>('#ai-draft-summary')!;
+  const aiImportBtn = document.querySelector<HTMLButtonElement>('#ai-import-btn')!;
+
+  const aiSettingsDialog = document.querySelector<HTMLDialogElement>('#ai-settings-dialog')!;
+  const aiSettingsForm = document.querySelector<HTMLFormElement>('#ai-settings-form')!;
+  const aiSettingsClose = document.querySelector<HTMLButtonElement>('#ai-settings-close')!;
+  const aiSettingsCancel = document.querySelector<HTMLButtonElement>('#ai-settings-cancel')!;
+  const aiKeyStatusPill = document.querySelector<HTMLElement>('#ai-key-status-pill')!;
+  const aiKeyModelLabel = document.querySelector<HTMLElement>('#ai-key-model-label')!;
+  const aiKeyInputLabel = document.querySelector<HTMLLabelElement>('#ai-key-input-label')!;
+  const aiKeyInput = document.querySelector<HTMLInputElement>('#ai-key-input')!;
+  const aiSessionOnlyRow = document.querySelector<HTMLLabelElement>('#ai-session-only-row')!;
+  const aiKeySessionOnly = document.querySelector<HTMLInputElement>('#ai-key-session-only')!;
+  const aiSettingsError = document.querySelector<HTMLElement>('#ai-settings-error')!;
+  const aiKeyForgetBtn = document.querySelector<HTMLButtonElement>('#ai-key-forget')!;
+  const aiKeySaveBtn = document.querySelector<HTMLButtonElement>('#ai-key-save')!;
+
+  const aiResetDialog = document.querySelector<HTMLDialogElement>('#ai-reset-dialog')!;
+  const aiResetForm = document.querySelector<HTMLFormElement>('#ai-reset-form')!;
+  const aiResetClose = document.querySelector<HTMLButtonElement>('#ai-reset-close')!;
+  const aiResetCancel = document.querySelector<HTMLButtonElement>('#ai-reset-cancel')!;
 
   const listCard = document.querySelector<HTMLElement>('#planner-list-card')!;
   const detailCard = document.querySelector<HTMLElement>('#task-detail-card')!;
@@ -726,7 +777,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
 
   let selectedDay = formatTodayLocal();
   let historyDay = selectedDay;
-  let activeTab: 'planner' | 'history' = 'planner';
+  let activeTab: 'planner' | 'ai-planner' | 'history' = 'planner';
   let latestSnapshot: ViewSnapshot | null = null;
   let tasks: PlannerTask[] = [];
   let selectedTaskId: string | null = null;
@@ -734,6 +785,16 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   let loadSequence = 0;
   let historySequence = 0;
   let dashboardSequence = 0;
+
+  let aiSession: AiSessionView | null = null;
+  let aiBusyLocal = false;
+  let aiImporting = false;
+  let aiSyncedDraftRevision: number | null = null;
+  let aiRenderedFocusMinutes: FocusDuration | null = null;
+  let aiPendingImportOpId: string | null = null;
+  let aiSettingsOpener: HTMLElement | null = null;
+  let aiResetOpener: HTMLElement | null = null;
+  const aiDraftEdits = new Map<string, { title: string; estimateText: string; selected: boolean }>();
 
   function selectedTask(): PlannerTask | undefined {
     return tasks.find((task) => task.id === selectedTaskId);
@@ -1049,6 +1110,11 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       }
       renderPlanner(!keepStandalone);
       void loadDashboard(selectedDay);
+      if (activeTab === 'ai-planner') {
+        aiPendingImportOpId = null;
+        heroSubtitle.textContent = `Plan for ${formatReadableDay(selectedDay)} · Talk through your day and choose what goes into Daily Tasks.`;
+        renderAiDraftMeta();
+      }
     } catch {
       if (sequence === loadSequence) {
         showPlannerError('Could not load tasks for that day. Try again.');
@@ -1305,7 +1371,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   });
 
   document.addEventListener('keydown', (event) => {
-    if (dialog.open || activeTab !== 'planner') return;
+    if (dialog.open || aiSettingsDialog.open || aiResetDialog.open || activeTab !== 'planner') return;
     if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'n') {
       event.preventDefault();
       openDialog('add', addButton);
@@ -1407,7 +1473,10 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   });
 
   function updateActiveTimerPill(): void {
-    const showPill = activeTab === 'history' && latestSnapshot !== null && latestSnapshot.phase !== 'Ready';
+    const showPill =
+      (activeTab === 'history' || activeTab === 'ai-planner') &&
+      latestSnapshot !== null &&
+      latestSnapshot.phase !== 'Ready';
     activeTimerPill.hidden = !showPill;
     if (!showPill || !latestSnapshot) return;
     const isBreak = latestSnapshot.kind !== 'Focus';
@@ -1422,6 +1491,644 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     activeTimerPill.textContent = `${kindText} · ${latestSnapshot.displayText}`;
     activeTimerPill.title = 'Return to timer';
   }
+
+  function currentFocusMinutes(): FocusDuration {
+    return latestSnapshot?.focusMinutes ?? 25;
+  }
+
+  function formatKeyStatusLabel(status: AiKeyStatusView): string {
+    if (!status.configured) return 'Not configured';
+    if (status.storageMode === 'session') return 'Session only';
+    return 'Saved securely';
+  }
+
+  function syncAiKeyStatusUi(status: AiKeyStatusView): void {
+    aiSettingsDot.classList.toggle('needs-setup', !status.configured);
+    aiSettingsBtn.setAttribute(
+      'aria-label',
+      status.configured ? 'Gemini API settings (key configured)' : 'Gemini API settings (key required)',
+    );
+    aiSetupBanner.hidden = status.configured;
+
+    aiKeyStatusPill.textContent = formatKeyStatusLabel(status);
+    aiKeyStatusPill.classList.toggle('is-done', status.configured);
+    aiKeyModelLabel.textContent = status.model;
+    aiKeyInputLabel.textContent = status.configured ? 'Replace Gemini API key' : 'Gemini API key';
+    aiKeySaveBtn.textContent = status.configured ? 'Replace key' : 'Save key';
+    aiKeyForgetBtn.hidden = !status.configured;
+    aiSessionOnlyRow.hidden = status.encryptionAvailable;
+    if (!status.encryptionAvailable) {
+      aiKeySessionOnly.checked = true;
+    } else if (!aiSettingsDialog.open) {
+      aiKeySessionOnly.checked = false;
+    }
+  }
+
+  function renderAiDraftMeta(): void {
+    const unit = currentFocusMinutes();
+    aiDraftMeta.textContent = `For ${formatTriggerDay(selectedDay)} · ${unit} min per Pomodoro`;
+  }
+
+  function syncDraftLocalStateFromSession(session: AiSessionView): void {
+    const draft = session.draft;
+    if (!draft) {
+      aiSyncedDraftRevision = null;
+      aiDraftEdits.clear();
+      aiPendingImportOpId = null;
+      return;
+    }
+    if (aiSyncedDraftRevision !== draft.revision) {
+      aiSyncedDraftRevision = draft.revision;
+      aiDraftEdits.clear();
+      aiPendingImportOpId = null;
+      for (const row of draft.rows) {
+        aiDraftEdits.set(row.rowId, {
+          title: row.title,
+          estimateText: String(row.estimatedPomodoros),
+          selected: row.selected && !row.imported,
+        });
+      }
+      return;
+    }
+    for (const row of draft.rows) {
+      const existing = aiDraftEdits.get(row.rowId);
+      if (!existing || row.imported) {
+        aiDraftEdits.set(row.rowId, {
+          title: row.title,
+          estimateText: String(row.estimatedPomodoros),
+          selected: row.imported ? false : existing?.selected ?? row.selected,
+        });
+      }
+    }
+  }
+
+  function updateAiDraftSummary(): void {
+    const draft = aiSession?.draft ?? null;
+    if (!draft || draft.rows.length === 0) {
+      aiDraftSummary.textContent = '0 selected · 0 min of focus';
+      aiDraftSummary.classList.remove('is-invalid');
+      aiImportBtn.disabled = true;
+      return;
+    }
+
+    const unit = currentFocusMinutes();
+    let selectedCount = 0;
+    let totalPomodoros = 0;
+    let hasInvalid = false;
+
+    for (const row of draft.rows) {
+      if (row.imported) continue;
+      const local = aiDraftEdits.get(row.rowId);
+      if (!local || !local.selected) continue;
+      selectedCount++;
+      const trimmedTitle = local.title.trim();
+      const parsedEst = Number(local.estimateText);
+      const validEst = Number.isInteger(parsedEst) && parsedEst >= 1 && parsedEst <= 999;
+      if (trimmedTitle.length === 0 || trimmedTitle.length > 100 || !validEst) {
+        hasInvalid = true;
+      } else {
+        totalPomodoros += parsedEst;
+      }
+    }
+
+    if (hasInvalid) {
+      aiDraftSummary.textContent = 'Enter a valid title (1–100 chars) and whole Pomodoro estimate (1–999).';
+      aiDraftSummary.classList.add('is-invalid');
+      aiImportBtn.disabled = true;
+      return;
+    }
+
+    const totalMinutes = totalPomodoros * unit;
+    aiDraftSummary.textContent = `${selectedCount} selected · ${totalMinutes} min of focus`;
+    aiDraftSummary.classList.remove('is-invalid');
+    aiImportBtn.disabled = selectedCount === 0 || aiImporting;
+  }
+
+  function renderAiDraftList(): void {
+    renderAiDraftMeta();
+    aiRenderedFocusMinutes = currentFocusMinutes();
+    const draft = aiSession?.draft ?? null;
+    aiPendingRevision.hidden = !aiSession?.pendingDraft;
+
+    aiDraftList.replaceChildren();
+    if (!draft || draft.rows.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'empty-state';
+      empty.textContent = 'Your suggested tasks will appear here for review before anything is added to Daily Tasks.';
+      aiDraftList.append(empty);
+      updateAiDraftSummary();
+      return;
+    }
+
+    const unit = currentFocusMinutes();
+    for (const row of draft.rows) {
+      const local = aiDraftEdits.get(row.rowId) ?? {
+        title: row.title,
+        estimateText: String(row.estimatedPomodoros),
+        selected: row.selected && !row.imported,
+      };
+      aiDraftEdits.set(row.rowId, local);
+
+      const item = document.createElement('div');
+      item.className = `ai-draft-row${row.imported ? ' is-imported' : ''}`;
+      item.setAttribute('role', 'listitem');
+      item.dataset.rowId = row.rowId;
+
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.className = 'ai-draft-check';
+      checkbox.checked = row.imported ? false : local.selected;
+      checkbox.disabled = row.imported;
+      checkbox.setAttribute('aria-label', `Select ${local.title || row.title}`);
+
+      const body = document.createElement('div');
+      body.className = 'ai-draft-row-body';
+
+      const titleInput = document.createElement('input');
+      titleInput.type = 'text';
+      titleInput.className = 'ai-draft-title-input';
+      titleInput.maxLength = 100;
+      titleInput.value = local.title;
+      titleInput.disabled = row.imported;
+      titleInput.setAttribute('aria-label', `Task title for ${row.title}`);
+
+      const step = document.createElement('p');
+      step.className = 'ai-draft-step';
+      step.textContent = row.imported ? '✓ Added to Daily Tasks' : row.learningStep;
+
+      const controls = document.createElement('div');
+      controls.className = 'ai-draft-controls';
+
+      const estLabel = document.createElement('label');
+      estLabel.className = 'ai-draft-estimate-label';
+
+      const estInput = document.createElement('input');
+      estInput.type = 'number';
+      estInput.className = 'ai-draft-estimate-input';
+      estInput.min = '1';
+      estInput.max = '999';
+      estInput.step = '1';
+      estInput.inputMode = 'numeric';
+      estInput.value = local.estimateText;
+      estInput.disabled = row.imported;
+      estInput.setAttribute('aria-label', `Estimated Pomodoros for ${local.title || row.title}`);
+
+      const estUnit = document.createElement('span');
+      estUnit.textContent = 'Pomodoros';
+      estLabel.append(estInput, estUnit);
+
+      const rowMins = document.createElement('span');
+      rowMins.className = 'ai-draft-row-mins';
+      const syncRowMins = () => {
+        const parsed = Number(estInput.value);
+        rowMins.textContent =
+          Number.isInteger(parsed) && parsed >= 1 && parsed <= 999
+            ? `· ${parsed * unit} min`
+            : '· invalid';
+      };
+      syncRowMins();
+
+      checkbox.addEventListener('change', () => {
+        local.selected = checkbox.checked;
+        aiPendingImportOpId = null;
+        updateAiDraftSummary();
+      });
+      titleInput.addEventListener('input', () => {
+        local.title = titleInput.value;
+        checkbox.setAttribute('aria-label', `Select ${local.title || row.title}`);
+        estInput.setAttribute('aria-label', `Estimated Pomodoros for ${local.title || row.title}`);
+        aiPendingImportOpId = null;
+        updateAiDraftSummary();
+      });
+      estInput.addEventListener('input', () => {
+        local.estimateText = estInput.value;
+        syncRowMins();
+        aiPendingImportOpId = null;
+        updateAiDraftSummary();
+      });
+
+      controls.append(estLabel, rowMins);
+      body.append(titleInput, step, controls);
+      item.append(checkbox, body);
+      aiDraftList.append(item);
+    }
+
+    updateAiDraftSummary();
+  }
+
+  function renderAiThread(session: AiSessionView, showThinking: boolean): void {
+    aiThread.replaceChildren();
+
+    if (session.messages.length === 0 && !showThinking) {
+      const empty = document.createElement('div');
+      empty.className = 'ai-empty-state';
+      const intro = document.createElement('p');
+      intro.textContent = 'Describe what you want to work on today. Gemini will suggest concrete Daily Tasks with Pomodoro estimates that you can revise before importing.';
+      const chips = document.createElement('div');
+      chips.className = 'ai-prompt-chips';
+      const examples = [
+        'Today I want to learn SMC order blocks and mitigation blocks.',
+        'I only have 50 minutes to study and review notes.',
+        'Break my project report into focused writing and review tasks.',
+      ];
+      for (const sample of examples) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'ai-prompt-chip';
+        chip.textContent = sample;
+        chip.addEventListener('click', () => {
+          aiComposer.value = sample;
+          aiComposer.focus();
+        });
+        chips.append(chip);
+      }
+      empty.append(intro, chips);
+      aiThread.append(empty);
+      return;
+    }
+
+    for (const msg of session.messages) {
+      const bubble = document.createElement('article');
+      bubble.className = `ai-bubble${msg.role === 'user' ? ' is-user' : ''}`;
+      const author = document.createElement('span');
+      author.className = 'ai-bubble-author';
+      author.textContent = msg.role === 'user' ? 'You' : 'Gemini';
+      const body = document.createElement('p');
+      body.className = 'ai-bubble-text';
+      body.textContent = msg.text;
+      bubble.append(author, body);
+      aiThread.append(bubble);
+    }
+
+    if (showThinking) {
+      const thinking = document.createElement('article');
+      thinking.className = 'ai-bubble is-thinking';
+      const author = document.createElement('span');
+      author.className = 'ai-bubble-author';
+      author.textContent = 'Gemini';
+      const body = document.createElement('p');
+      body.className = 'ai-bubble-text';
+      body.textContent = 'Planning your tasks…';
+      thinking.append(author, body);
+      aiThread.append(thinking);
+    }
+
+    aiThread.scrollTop = aiThread.scrollHeight;
+  }
+
+  function renderAiSession(session: AiSessionView): void {
+    aiSession = session;
+    const isBusy = aiBusyLocal || session.busy;
+    syncAiKeyStatusUi(session.keyStatus);
+    syncDraftLocalStateFromSession(session);
+
+    aiThreadMeta.textContent = session.atTurnLimit
+      ? 'Conversation limit reached · Review draft or start a new thread'
+      : `${session.remainingTurns} turn${session.remainingTurns === 1 ? '' : 's'} remaining in this thread`;
+
+    renderAiThread(session, isBusy);
+    renderAiDraftList();
+
+    aiCancelBtn.hidden = !isBusy;
+    aiSendBtn.disabled = isBusy || session.atTurnLimit;
+    aiComposer.disabled = isBusy;
+    aiJumpWrap.hidden = !(session.draft && session.draft.rows.length > 0);
+
+    if (session.lastError && !isBusy) {
+      aiErrorText.textContent = session.lastError.message;
+      const needsKey = session.lastError.code === 'MISSING_KEY' || session.lastError.code === 'INVALID_KEY';
+      const canRetry = !needsKey && Boolean(session.pendingMessage);
+      aiErrorSettingsBtn.hidden = !needsKey;
+      aiErrorRetryBtn.hidden = !canRetry;
+      aiErrorBanner.hidden = false;
+    } else {
+      aiErrorBanner.hidden = true;
+      aiErrorText.textContent = '';
+      aiErrorSettingsBtn.hidden = true;
+      aiErrorRetryBtn.hidden = true;
+    }
+  }
+
+  async function refreshAiSession(): Promise<void> {
+    if (!window.aiPlanner) return;
+    try {
+      const session = await window.aiPlanner.getSession();
+      renderAiSession(session);
+    } catch {
+      showPlannerError('Could not load AI Planner state.');
+    }
+  }
+
+  function collectDraftEditsForSend(): AiDraftRowEditView[] | undefined {
+    const draft = aiSession?.draft;
+    if (!draft || draft.rows.length === 0) return undefined;
+    const edits: AiDraftRowEditView[] = [];
+    for (const row of draft.rows) {
+      if (row.imported) continue;
+      const local = aiDraftEdits.get(row.rowId);
+      if (!local) continue;
+      const trimmed = local.title.trim();
+      const est = Number(local.estimateText);
+      if (trimmed.length >= 1 && trimmed.length <= 100 && Number.isInteger(est) && est >= 1 && est <= 999) {
+        edits.push({
+          rowId: row.rowId,
+          title: trimmed,
+          estimatedPomodoros: est,
+          selected: local.selected,
+        });
+      }
+    }
+    return edits.length > 0 ? edits : undefined;
+  }
+
+  function openAiSettingsDialog(opener?: HTMLElement | null): void {
+    aiSettingsOpener = opener ?? (document.activeElement as HTMLElement | null);
+    aiSettingsError.hidden = true;
+    aiSettingsError.textContent = '';
+    aiKeyInput.value = '';
+    if (aiSession) {
+      syncAiKeyStatusUi(aiSession.keyStatus);
+    }
+    aiSettingsDialog.showModal();
+    aiKeyInput.focus();
+  }
+
+  function closeAiSettingsDialog(restoreFocus = true): void {
+    aiKeyInput.value = '';
+    if (aiSettingsDialog.open) aiSettingsDialog.close();
+    if (restoreFocus) aiSettingsOpener?.focus();
+  }
+
+  async function submitAiTurn(textToSend: string, retry = false): Promise<void> {
+    if (!window.aiPlanner || aiBusyLocal) return;
+    const trimmed = textToSend.trim();
+    if (!trimmed) {
+      aiComposer.focus();
+      return;
+    }
+    if (!aiSession) {
+      await refreshAiSession();
+    }
+    if (!aiSession) return;
+    if (!aiSession.keyStatus.configured) {
+      openAiSettingsDialog(aiSendBtn);
+      return;
+    }
+
+    aiBusyLocal = true;
+    const draftEdits = collectDraftEditsForSend();
+    renderAiSession({
+      ...aiSession,
+      busy: true,
+      lastError: null,
+    });
+
+    try {
+      const result = await window.aiPlanner.sendTurn({
+        text: trimmed,
+        destinationDate: selectedDay,
+        focusDurationMinutes: currentFocusMinutes(),
+        draftRevision: aiSession.draft?.revision ?? null,
+        ...(draftEdits ? { draftEdits } : {}),
+        ...(retry ? { retry: true } : {}),
+      });
+      aiBusyLocal = false;
+      renderAiSession(result.session);
+      if (result.ok) {
+        aiComposer.value = '';
+        const count = result.session.draft?.rows.length ?? 0;
+        announce(
+          result.session.pendingDraft
+            ? 'Gemini suggested a revised draft. Choose whether to apply it or keep your edits.'
+            : count > 0
+              ? `Gemini replied with ${count} task suggestion${count === 1 ? '' : 's'}.`
+              : 'Gemini replied.',
+        );
+      } else {
+        announce(result.error.message);
+      }
+    } catch {
+      aiBusyLocal = false;
+      await refreshAiSession();
+      announce('Could not complete the AI planning request.');
+    } finally {
+      aiComposer.focus();
+    }
+  }
+
+  function hasUnimportedDraftWork(): boolean {
+    if (!aiSession) return false;
+    if (aiSession.pendingDraft) return true;
+    return Boolean(aiSession.draft?.rows.some((row) => !row.imported));
+  }
+
+  async function performResetAiThread(): Promise<void> {
+    if (!window.aiPlanner) return;
+    aiBusyLocal = false;
+    aiPendingImportOpId = null;
+    const reset = await window.aiPlanner.resetSession();
+    aiComposer.value = '';
+    renderAiSession(reset);
+    announce('Started a new AI planning conversation.');
+    aiComposer.focus();
+  }
+
+  function closeAiResetDialog(restoreFocus = true): void {
+    if (aiResetDialog.open) aiResetDialog.close();
+    if (restoreFocus) aiResetOpener?.focus();
+  }
+
+  async function performImportDraft(): Promise<void> {
+    if (!window.aiPlanner || !aiSession?.draft || aiImporting) return;
+    const rowsToImport: ImportDraftRowView[] = [];
+    for (const row of aiSession.draft.rows) {
+      if (row.imported) continue;
+      const local = aiDraftEdits.get(row.rowId);
+      if (!local || !local.selected) continue;
+      const title = local.title.trim();
+      const est = Number(local.estimateText);
+      if (title.length === 0 || title.length > 100 || !Number.isInteger(est) || est < 1 || est > 999) {
+        updateAiDraftSummary();
+        return;
+      }
+      rowsToImport.push({
+        rowId: row.rowId,
+        title,
+        estimatedPomodoros: est,
+      });
+    }
+    if (rowsToImport.length === 0) return;
+
+    aiPendingImportOpId ??= crypto.randomUUID();
+    aiImporting = true;
+    updateAiDraftSummary();
+    clearPlannerError();
+
+    try {
+      const result = await window.aiPlanner.importDraft({
+        operationId: aiPendingImportOpId,
+        draftRevision: aiSession.draft.revision,
+        plannedDate: selectedDay,
+        rows: rowsToImport,
+      });
+      renderAiSession(result.session);
+      if (!result.ok) {
+        showPlannerError(result.error.message);
+        return;
+      }
+      aiPendingImportOpId = null;
+      const importedCount = result.outcome.createdTaskIds.length;
+      const targetDate = result.outcome.plannedDate;
+      await loadDay(targetDate, result.outcome.createdTaskIds[0] ?? null, true);
+      switchTab('planner');
+      announce(
+        `Added ${importedCount} task${importedCount === 1 ? '' : 's'} to Daily Tasks for ${formatTriggerDay(targetDate)}.`,
+      );
+      const firstRow = taskList.querySelector<HTMLElement>('.task-row');
+      (firstRow ?? addButton).focus();
+    } catch {
+      showPlannerError('Could not import the selected tasks. Try again.');
+    } finally {
+      aiImporting = false;
+      updateAiDraftSummary();
+    }
+  }
+
+  aiSettingsBtn.addEventListener('click', () => openAiSettingsDialog(aiSettingsBtn));
+  aiSetupOpenSettings.addEventListener('click', () => openAiSettingsDialog(aiSetupOpenSettings));
+  aiErrorSettingsBtn.addEventListener('click', () => openAiSettingsDialog(aiErrorSettingsBtn));
+  aiSettingsClose.addEventListener('click', () => closeAiSettingsDialog(true));
+  aiSettingsCancel.addEventListener('click', () => closeAiSettingsDialog(true));
+  aiSettingsDialog.addEventListener('cancel', () => {
+    aiKeyInput.value = '';
+    setTimeout(() => aiSettingsOpener?.focus(), 0);
+  });
+  aiSettingsDialog.addEventListener('click', (event) => {
+    if (event.target === aiSettingsDialog) closeAiSettingsDialog(true);
+  });
+
+  aiSettingsForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!window.aiPlanner) return;
+    aiSettingsError.hidden = true;
+    aiSettingsError.textContent = '';
+
+    const rawKey = aiKeyInput.value;
+    const sessionOnly = !aiSessionOnlyRow.hidden && aiKeySessionOnly.checked;
+    try {
+      const result = await window.aiPlanner.setApiKey({
+        apiKey: rawKey,
+        ...(sessionOnly ? { sessionOnly: true } : {}),
+      });
+      aiKeyInput.value = '';
+      if (!result.ok) {
+        if (result.error.code === 'ENCRYPTION_UNAVAILABLE') {
+          aiSessionOnlyRow.hidden = false;
+          aiKeySessionOnly.checked = true;
+        }
+        aiSettingsError.textContent = result.error.message;
+        aiSettingsError.hidden = false;
+        aiKeyInput.focus();
+        return;
+      }
+      await refreshAiSession();
+      closeAiSettingsDialog(true);
+      announce(
+        result.status.storageMode === 'session'
+          ? 'Gemini API key saved for this session only.'
+          : 'Gemini API key saved securely.',
+      );
+    } catch {
+      aiKeyInput.value = '';
+      aiSettingsError.textContent = 'Could not save the Gemini API key. Try again.';
+      aiSettingsError.hidden = false;
+    }
+  });
+
+  aiKeyForgetBtn.addEventListener('click', async () => {
+    if (!window.aiPlanner) return;
+    aiSettingsError.hidden = true;
+    aiSettingsError.textContent = '';
+    aiKeyInput.value = '';
+    try {
+      const result = await window.aiPlanner.forgetApiKey();
+      if (!result.ok) {
+        aiSettingsError.textContent = result.error.message;
+        aiSettingsError.hidden = false;
+        return;
+      }
+      aiBusyLocal = false;
+      await refreshAiSession();
+      announce('Gemini API key forgotten.');
+    } catch {
+      aiSettingsError.textContent = 'Could not forget the Gemini API key. Try again.';
+      aiSettingsError.hidden = false;
+    }
+  });
+
+  aiComposerForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    void submitAiTurn(aiComposer.value, false);
+  });
+  aiComposer.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      aiComposerForm.requestSubmit();
+    }
+  });
+  aiCancelBtn.addEventListener('click', async () => {
+    if (!window.aiPlanner) return;
+    aiBusyLocal = false;
+    const session = await window.aiPlanner.cancelTurn();
+    renderAiSession(session);
+    announce('Request cancelled.');
+    aiComposer.focus();
+  });
+  aiErrorRetryBtn.addEventListener('click', () => {
+    const pendingText = aiSession?.pendingMessage ?? aiComposer.value;
+    void submitAiTurn(pendingText, true);
+  });
+  aiJumpDraftBtn.addEventListener('click', () => {
+    aiDraftCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    aiDraftCard.focus();
+  });
+  aiAcceptRevisionBtn.addEventListener('click', async () => {
+    if (!window.aiPlanner) return;
+    const res = await window.aiPlanner.resolvePendingRevision(true);
+    renderAiSession(res.session);
+    announce('Applied the revised task draft.');
+  });
+  aiDiscardRevisionBtn.addEventListener('click', async () => {
+    if (!window.aiPlanner) return;
+    const res = await window.aiPlanner.resolvePendingRevision(false);
+    renderAiSession(res.session);
+    announce('Kept your edited task draft.');
+  });
+  aiNewThreadBtn.addEventListener('click', () => {
+    if (hasUnimportedDraftWork()) {
+      aiResetOpener = aiNewThreadBtn;
+      aiResetDialog.showModal();
+      aiResetCancel.focus();
+      return;
+    }
+    void performResetAiThread();
+  });
+  aiResetClose.addEventListener('click', () => closeAiResetDialog(true));
+  aiResetCancel.addEventListener('click', () => closeAiResetDialog(true));
+  aiResetDialog.addEventListener('cancel', () => {
+    setTimeout(() => aiResetOpener?.focus(), 0);
+  });
+  aiResetDialog.addEventListener('click', (event) => {
+    if (event.target === aiResetDialog) closeAiResetDialog(true);
+  });
+  aiResetForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    closeAiResetDialog(false);
+    await performResetAiThread();
+  });
+  aiImportBtn.addEventListener('click', () => {
+    void performImportDraft();
+  });
 
   function renderHistory(summary: WeeklyHistory, focusDayIndex: number | null = null): void {
     const today = formatTodayLocal();
@@ -1526,29 +2233,39 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     }
   }
 
-  function switchTab(nextTab: 'planner' | 'history'): void {
+  function switchTab(nextTab: 'planner' | 'ai-planner' | 'history'): void {
     activeTab = nextTab;
+    const showingDashboard = nextTab === 'planner';
+    const showingAi = nextTab === 'ai-planner';
     const showingHistory = nextTab === 'history';
-    tabPlanner.setAttribute('aria-pressed', String(!showingHistory));
+    tabPlanner.setAttribute('aria-pressed', String(showingDashboard));
+    tabAiPlanner.setAttribute('aria-pressed', String(showingAi));
     tabHistory.setAttribute('aria-pressed', String(showingHistory));
-    kpiGrid.hidden = showingHistory;
-    plannerWorkspace.hidden = showingHistory;
-    weeklyInsightCard.hidden = showingHistory;
+    kpiGrid.hidden = !showingDashboard;
+    plannerWorkspace.hidden = !showingDashboard;
+    weeklyInsightCard.hidden = !showingDashboard;
+    aiPlannerView.hidden = !showingAi;
+    aiSettingsBtn.hidden = !showingAi;
     dayNav.hidden = showingHistory;
     historyView.hidden = !showingHistory;
-    heroTitle.textContent = showingHistory ? 'Focus History' : 'Daily Focus';
+    heroTitle.textContent = showingHistory ? 'Focus History' : showingAi ? 'AI Planner' : 'Daily Focus';
     heroSubtitle.textContent = showingHistory
       ? 'Review your weekly progress and per-task focus breakdown.'
-      : 'Stay focused, complete your tasks, and make steady progress.';
+      : showingAi
+        ? `Plan for ${formatReadableDay(selectedDay)} · Talk through your day and choose what goes into Daily Tasks.`
+        : 'Stay focused, complete your tasks, and make steady progress.';
     updateActiveTimerPill();
     if (showingHistory) {
       void loadHistory(historyDay);
+    } else if (showingAi) {
+      void refreshAiSession();
     } else {
       void loadDashboard(selectedDay);
     }
   }
 
   tabPlanner.addEventListener('click', () => switchTab('planner'));
+  tabAiPlanner.addEventListener('click', () => switchTab('ai-planner'));
   tabHistory.addEventListener('click', () => switchTab('history'));
   openFullHistory.addEventListener('click', () => {
     historyDay = selectedDay;
@@ -1576,6 +2293,9 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   timerController.onSnapshotUpdate((snapshot) => {
     latestSnapshot = snapshot;
     updateActiveTimerPill();
+    if (activeTab === 'ai-planner' && aiSession && snapshot.focusMinutes !== aiRenderedFocusMinutes) {
+      renderAiDraftList();
+    }
   });
 
   heroGreeting.textContent = formatGreeting();

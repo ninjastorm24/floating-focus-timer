@@ -1,5 +1,7 @@
 # 1.0.1 handoff
 
-**TASK-024** and **TASK-025** are Done (55/55 unit tests + Windows Electron `safeStorage` smoke pass). **TASK-023** remains In Progress only for the live Gemini personal-key round trip.
+**TASK-024**, **TASK-025**, and **TASK-026** are Done (55/55 unit tests + `tests/ai-planner-keys.smoke.cjs` + `tests/ai-planner-ui.smoke.cjs` pass).
 
-Next up: **TASK-026** (AI Planner sidebar view, header Settings gear icon + API key modal per `DEC-041`, multiline composer, draft editor, pending-revision conflict controls, Dashboard refresh, narrow/keyboard layout, and end-to-end mocked Electron smoke). See the [roadmap](IMPLEMENTATION_PLAN.md).
+**Next actionable steps:**
+1. Launch the app (`npm.cmd start`), open **AI Planner**, click the **Settings gear icon** in the top right, save your personal Gemini API key, and run one live SMC conversation + revision round trip to close out the live-provider check in **TASK-023** (and record the confirmed model & redacted outcome in [progress](PROGRESS.md)).
+2. Proceed to **TASK-027** (packaged Windows acceptance: package build + full regression smokes + mocked AI smoke against the packaged executable) and **TASK-028** (prepare release 1.0.1). See the [roadmap](IMPLEMENTATION_PLAN.md).

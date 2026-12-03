@@ -1,6 +1,6 @@
 # Session handoff
 
-TASK-024 and TASK-025 are Done (55/55 unit tests + Windows `safeStorage` smoke pass). Next up: TASK-026 (AI Planner UI with header Settings icon and Dashboard integration). [AI Planner handoff](v3/HANDOFF.md)
+TASK-024, TASK-025, and TASK-026 are Done (55/55 unit tests + Windows Electron key & UI smokes pass). Launch the app to test Gemini live via the AI Planner Settings icon (closing TASK-023's live check), then proceed to TASK-027 (packaged acceptance). [AI Planner handoff](v3/HANDOFF.md)
 
 - [v2 · Daily tasks and history](v2/HANDOFF.md)
 - [v1 · Floating timer and Windows qualification](v1/HANDOFF.md)

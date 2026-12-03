@@ -30,6 +30,13 @@
             </svg>
             <span>Dashboard</span>
           </button>
+          <button id="tab-ai-planner" class="nav-btn" type="button" aria-pressed="false">
+            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M10 3.2 11.75 7.75 16.3 9.5 11.75 11.25 10 15.8 8.25 11.25 3.7 9.5 8.25 7.75 10 3.2Z" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"/>
+              <path d="M15.4 3.4v2.4M14.2 4.6h2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+            <span>AI Planner</span>
+          </button>
           <button id="tab-history" class="nav-btn" type="button" aria-pressed="false">
             <svg class="nav-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <rect x="3.5" y="10.5" width="3" height="6" rx="1" stroke="currentColor" stroke-width="1.6"/>
@@ -69,6 +76,20 @@
 
         <div class="topbar-right">
           <button id="active-timer-pill" class="active-timer-pill" type="button" hidden></button>
+          <button
+            id="ai-settings-btn"
+            class="icon-btn ai-settings-btn"
+            type="button"
+            aria-label="Gemini API settings"
+            title="Gemini API settings"
+            hidden
+          >
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="10" cy="10" r="2.75" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M10 2.75v1.8M10 15.45v1.8M2.75 10h1.8M15.45 10h1.8M4.88 4.88l1.27 1.27M13.85 13.85l1.27 1.27M15.12 4.88l-1.27 1.27M6.15 13.85l-1.27 1.27" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>
+            </svg>
+            <span id="ai-settings-dot" class="ai-settings-dot" aria-hidden="true"></span>
+          </button>
           <nav id="day-nav" class="day-nav" aria-label="Select day">
             <button id="prev-day" class="icon-btn" type="button" aria-label="Previous day" title="Previous day">
               <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -445,6 +466,111 @@
         </div>
       </section>
 
+      <section id="ai-planner-view" class="ai-planner-view full-only" aria-label="AI Planner" hidden>
+        <section id="ai-conversation-card" class="card ai-conversation-card" aria-labelledby="ai-conversation-heading">
+          <header class="card-header ai-pane-header">
+            <div class="card-title-group">
+              <span class="icon-badge icon-badge-violet" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="none">
+                  <path d="M4.25 5.75A2.25 2.25 0 0 1 6.5 3.5h7a2.25 2.25 0 0 1 2.25 2.25v5.5a2.25 2.25 0 0 1-2.25 2.25H8.8l-3.05 2.5v-2.5H6.5a2.25 2.25 0 0 1-2.25-2.25v-5.5Z" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <div>
+                <h2 id="ai-conversation-heading">Conversation</h2>
+                <p id="ai-thread-meta" class="card-subtitle">Describe your goals to draft Daily Tasks</p>
+              </div>
+            </div>
+            <div class="ai-pane-actions">
+              <button id="ai-new-thread" class="ghost-btn" type="button" title="Start a new conversation">
+                <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M3.5 6.5A4.75 4.75 0 1 1 4.1 10.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  <path d="M3.25 3.5v3.25H6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>New thread</span>
+              </button>
+            </div>
+          </header>
+
+          <div id="ai-setup-banner" class="ai-setup-banner" hidden>
+            <div class="ai-setup-banner-copy">
+              <strong>Gemini API key not configured</strong>
+              <span>Click the settings icon or open API Settings to add your personal key.</span>
+            </div>
+            <button id="ai-setup-open-settings" class="subtle-primary" type="button">API Settings</button>
+          </div>
+
+          <div id="ai-thread" class="ai-thread" role="log" aria-live="polite" aria-label="AI planning conversation"></div>
+
+          <div id="ai-error-banner" class="ai-error-banner" role="alert" hidden>
+            <p id="ai-error-text" class="ai-error-text"></p>
+            <div class="ai-error-actions">
+              <button id="ai-error-settings" class="ghost-btn" type="button" hidden>Open API Settings</button>
+              <button id="ai-error-retry" class="subtle-primary" type="button" hidden>Retry</button>
+            </div>
+          </div>
+
+          <div id="ai-jump-wrap" class="ai-jump-wrap" hidden>
+            <button id="ai-jump-draft" class="link-btn" type="button">Jump to task draft ↓</button>
+          </div>
+
+          <form id="ai-composer-form" class="ai-composer-form" novalidate>
+            <label for="ai-composer" class="visually-hidden">What would you like to work on?</label>
+            <textarea
+              id="ai-composer"
+              class="ai-composer"
+              rows="2"
+              maxlength="2000"
+              placeholder="What would you like to work on? (e.g. Today I want to learn SMC order blocks and mitigation blocks.)"
+            ></textarea>
+            <div class="ai-composer-footer">
+              <p id="ai-disclosure-note" class="ai-disclosure-note">
+                Send shares this thread, current draft, and focus length with Google Gemini.
+              </p>
+              <div class="ai-composer-buttons">
+                <button id="ai-cancel-btn" class="ghost-btn" type="button" hidden>Cancel</button>
+                <button id="ai-send-btn" class="action-primary" type="submit">Send</button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <section id="ai-draft-card" class="card ai-draft-card" aria-labelledby="ai-draft-heading" tabindex="-1">
+          <header class="card-header ai-pane-header">
+            <div class="card-title-group">
+              <span class="icon-badge icon-badge-violet" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="none">
+                  <rect x="3.5" y="4.5" width="13" height="12" rx="2.5" stroke="currentColor" stroke-width="1.6"/>
+                  <path d="M7 2.8v3M13 2.8v3M7.3 11.1l1.8 1.8 3.6-3.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <div>
+                <h2 id="ai-draft-heading">Task Draft</h2>
+                <p id="ai-draft-meta" class="card-subtitle"></p>
+              </div>
+            </div>
+          </header>
+
+          <div id="ai-pending-revision" class="ai-pending-revision" hidden>
+            <p class="ai-pending-text">
+              Gemini suggested an updated draft, but you have local edits. Apply the new draft or keep your edits?
+            </p>
+            <div class="ai-pending-actions">
+              <button id="ai-discard-revision" class="ghost-btn" type="button">Keep my edits</button>
+              <button id="ai-accept-revision" class="subtle-primary" type="button">Apply new draft</button>
+            </div>
+          </div>
+
+          <div id="ai-draft-list" class="ai-draft-list" role="list" aria-label="Suggested tasks"></div>
+
+          <footer class="ai-draft-footer">
+            <p id="ai-draft-summary" class="ai-draft-summary" aria-live="polite">0 selected · 0 min of focus</p>
+            <button id="ai-import-btn" class="action-primary ai-import-btn" type="button" disabled>
+              Add selected to Daily Tasks
+            </button>
+          </footer>
+        </section>
+      </section>
+
       <section id="history-view" class="history-view full-only" aria-labelledby="history-heading" hidden>
         <div class="card history-chart-card">
           <header class="history-header">
@@ -604,6 +730,112 @@
             <span id="dialog-save-icon" class="btn-icon-slot" aria-hidden="true"></span>
             <span id="dialog-save-label">Save</span>
           </button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+  <dialog id="ai-settings-dialog" class="task-dialog full-only" aria-labelledby="ai-settings-heading">
+    <form id="ai-settings-form" method="dialog" novalidate>
+      <header class="dialog-header">
+        <div class="dialog-title-group">
+          <span class="icon-badge icon-badge-violet" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none">
+              <circle cx="10" cy="10" r="2.75" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M10 2.75v1.8M10 15.45v1.8M2.75 10h1.8M15.45 10h1.8M4.88 4.88l1.27 1.27M13.85 13.85l1.27 1.27M15.12 4.88l-1.27 1.27M6.15 13.85l-1.27 1.27" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div>
+            <h3 id="ai-settings-heading">Gemini API Settings</h3>
+            <p id="ai-settings-subtitle" class="dialog-subtitle">Manage your personal API key for AI Planner</p>
+          </div>
+        </div>
+        <button id="ai-settings-close" class="dialog-close-btn" type="button" aria-label="Close API settings" title="Close (Esc)">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="m4.2 4.2 7.6 7.6m0-7.6-7.6 7.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </header>
+
+      <div class="ai-key-status-box">
+        <div class="ai-key-status-row">
+          <span class="ai-key-status-label">Key status</span>
+          <span id="ai-key-status-pill" class="status-pill">Not configured</span>
+        </div>
+        <div class="ai-key-status-row">
+          <span class="ai-key-status-label">Model</span>
+          <code id="ai-key-model-label" class="ai-model-code">gemini-3.5-flash-lite</code>
+        </div>
+      </div>
+
+      <div class="dialog-field">
+        <div class="dialog-label-row">
+          <label for="ai-key-input" id="ai-key-input-label">Gemini API key</label>
+          <span class="field-hint">Stored locally, never shown again</span>
+        </div>
+        <input
+          id="ai-key-input"
+          type="password"
+          maxlength="512"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Paste your Google AI Studio API key"
+        >
+      </div>
+
+      <label id="ai-session-only-row" class="ai-checkbox-field" hidden>
+        <input id="ai-key-session-only" type="checkbox">
+        <span>Keep key in memory for this session only (do not write to disk)</span>
+      </label>
+
+      <p class="ai-settings-disclosure">
+        Opening Floating Pomodoro or AI Planner makes zero network requests. When you press Send, only your
+        conversation, current draft, and selected Pomodoro duration are sent to Google Gemini. Your saved tasks and
+        History stay offline on this device.
+      </p>
+
+      <p id="ai-settings-error" class="error dialog-error" role="alert" hidden></p>
+
+      <footer class="dialog-footer">
+        <button id="ai-key-forget" class="ghost-btn danger-btn" type="button" hidden>Forget key</button>
+        <div class="dialog-actions">
+          <button id="ai-settings-cancel" class="ghost-btn" type="button">Close</button>
+          <button id="ai-key-save" class="action-primary" type="submit">Save key</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="ai-reset-dialog" class="task-dialog full-only" aria-labelledby="ai-reset-heading">
+    <form id="ai-reset-form" method="dialog" novalidate>
+      <header class="dialog-header">
+        <div class="dialog-title-group">
+          <span class="icon-badge icon-badge-coral" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none">
+              <path d="M4.5 7.5A5.5 5.5 0 1 1 5.2 12.4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>
+              <path d="M4.2 4v3.8H8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div>
+            <h3 id="ai-reset-heading">Start a new conversation?</h3>
+            <p class="dialog-subtitle">Unimported suggestions in the current draft will be cleared</p>
+          </div>
+        </div>
+        <button id="ai-reset-close" class="dialog-close-btn" type="button" aria-label="Close confirmation" title="Close (Esc)">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="m4.2 4.2 7.6 7.6m0-7.6-7.6 7.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </header>
+      <div class="dialog-field delete-confirm-box">
+        <p class="delete-confirm-text">
+          You have unimported tasks in this draft. Starting a new conversation clears this thread and draft.
+        </p>
+        <p class="delete-confirm-note">Tasks already added to Daily Tasks are kept.</p>
+      </div>
+      <footer class="dialog-footer">
+        <div class="dialog-actions">
+          <button id="ai-reset-cancel" class="ghost-btn" type="button">Keep current draft</button>
+          <button id="ai-reset-confirm" class="action-danger" type="submit">Start new conversation</button>
         </div>
       </footer>
     </form>

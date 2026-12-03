@@ -1,5 +1,21 @@
 # 1.0.1 progress
 
+## 2026-12-03 · TASK-026 AI Planner UI, header Settings key dialog and Dashboard integration
+
+Committed TASK-025 at `0803866` and completed TASK-026 (`DEC-041`):
+
+- Added the **AI Planner** navigation tab between Dashboard and History in `src/renderer/index.html`, styled in `src/renderer/timer.css` (lavender theme, viewport-fit desktop split panes, narrow-window stacking + jump-to-draft control, compact floating pill untouched) and wired in `src/renderer/index.ts`.
+- Added the **Settings icon button** (`#ai-settings-btn`) in the AI Planner topbar opening `#ai-settings-dialog` (status pill, active model display, masked API key input cleared immediately on submit, Save/Replace, Forget, session-only fallback when Windows encryption is unavailable, and Google data-sharing disclosure).
+- Built the full conversation pane (empty-state prompt chips, plain-text bubbles, multiline composer, Send/Cancel/Retry, turn limit display, and `#ai-reset-dialog` confirmation before discarding unimported drafts) and task draft pane (destination date + Pomodoro basis, inline title/estimate/selection editing with live focus-minute totals, pending-revision conflict controls, imported-row state, idempotent `operationId` batch import, and destination-day Dashboard refresh with focus return).
+- Preserved `#active-timer-pill` visibility and non-disruptive timer updates across AI Planner editing and import.
+- Added end-to-end mocked Electron smoke test `tests/ai-planner-ui.smoke.cjs`.
+
+Verification:
+- `npm.cmd run typecheck` passed.
+- `npm.cmd test` passed all **55/55** unit tests.
+- `node tests/ai-planner-keys.smoke.cjs` passed against live Windows Electron.
+- `node tests/ai-planner-ui.smoke.cjs` passed against live Windows Electron (verified sidebar order, zero startup/nav network requests, Settings icon key modal, running timer continuity, SMC conversation, inline edit + subset import, Dashboard refresh, imported-row state, narrow `720×560` zero-overflow layout + jump-to-draft, compact pill bounds `<= 260×68`, and relaunch persistence).
+
 ## 2026-12-03 · TASK-025 atomic draft import and schema v3 migration
 
 Committed TASK-024 at `6e853dd` and completed TASK-025 (`DEC-039`):

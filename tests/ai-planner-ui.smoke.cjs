@@ -1,0 +1,324 @@
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { mkdtemp, readFile, rm } = require('node:fs/promises');
+const { tmpdir } = require('node:os');
+const { join, resolve } = require('node:path');
+const { setTimeout: delay } = require('node:timers/promises');
+
+async function waitFor(check, label = 'condition') {
+  for (let attempt = 0; attempt < 120; attempt++) {
+    const result = await check();
+    if (result) return result;
+    await delay(100);
+  }
+  throw new Error(`Timed out waiting for ${label}`);
+}
+
+async function connect(url) {
+  const socket = new WebSocket(url);
+  await new Promise((res, rej) => {
+    socket.addEventListener('open', res, { once: true });
+    socket.addEventListener('error', rej, { once: true });
+  });
+
+  let nextId = 0;
+  return {
+    close: () => socket.close(),
+    send(method, params = {}) {
+      const id = ++nextId;
+      return new Promise((res, rej) => {
+        const timeout = setTimeout(() => {
+          socket.removeEventListener('message', receive);
+          rej(new Error(`Timed out calling ${method}`));
+        }, 5000);
+        function receive(event) {
+          const reply = JSON.parse(event.data);
+          if (reply.id !== id) return;
+          clearTimeout(timeout);
+          socket.removeEventListener('message', receive);
+          if (reply.error) rej(new Error(reply.error.message));
+          else res(reply.result);
+        }
+        socket.addEventListener('message', receive);
+        socket.send(JSON.stringify({ id, method, params }));
+      });
+    },
+  };
+}
+
+async function evaluate(client, expression) {
+  const { result, exceptionDetails } = await client.send('Runtime.evaluate', {
+    expression,
+    returnByValue: true,
+    awaitPromise: true,
+  });
+  if (exceptionDetails) {
+    throw new Error(result?.description || JSON.stringify(exceptionDetails));
+  }
+  return result.value;
+}
+
+async function launchElectron(profile, exeArg) {
+  await rm(join(profile, 'DevToolsActivePort'), { force: true });
+  const isDevElectron = !exeArg;
+  const command = isDevElectron ? require('electron') : resolve(exeArg);
+  const args = [
+    ...(isDevElectron ? [resolve('.')] : []),
+    '--inspect=127.0.0.1:0',
+    '--remote-debugging-port=0',
+    `--user-data-dir=${profile}`,
+  ];
+  const child = spawn(command, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+
+  let stderr = '';
+  child.stderr.on('data', (chunk) => { stderr += chunk.toString(); });
+  const exit = new Promise((res) => child.once('exit', res));
+  let spawnError;
+  child.on('error', (err) => { spawnError = err; });
+
+  const inspectorUrl = await waitFor(() => {
+    if (spawnError) throw spawnError;
+    return /Debugger listening on (ws:\/\/\S+)/.exec(stderr)?.[1];
+  }, 'main inspector');
+  const mainClient = await connect(inspectorUrl);
+
+  const port = await waitFor(async () => {
+    try {
+      return (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0];
+    } catch (err) {
+      if (err.code !== 'ENOENT' && err.code !== 'EBUSY') throw err;
+    }
+  }, 'DevToolsActivePort');
+
+  const page = await waitFor(async () => {
+    const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+    return pages.find(({ url }) => url === 'app://timer/index.html');
+  }, 'full renderer page');
+
+  const renderer = await connect(page.webSocketDebuggerUrl);
+  await waitFor(() => evaluate(renderer, "typeof timerViewReady !== 'undefined'"), 'renderer script');
+  await waitFor(() => evaluate(renderer, "document.querySelector('#session-view')?.hidden === false"), 'hydrated timer');
+
+  // Block browser-level external traffic and intercept Node fetch for Gemini in main
+  await evaluate(mainClient, `(() => {
+    const session = process.mainModule.require('electron').session.defaultSession;
+    globalThis.smokeNetworkRequests = [];
+    session.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, ({ url }, respond) => {
+      smokeNetworkRequests.push(url);
+      respond({ cancel: true });
+    });
+    globalThis.mockGeminiCalls = [];
+    globalThis.fetch = async (url, init) => {
+      const target = String(url);
+      if (!target.startsWith('https://generativelanguage.googleapis.com/v1beta/models/')) {
+        throw new Error('Unexpected fetch URL: ' + target);
+      }
+      globalThis.mockGeminiCalls.push({
+        url: target,
+        hasKeyHeader: Boolean(init?.headers && init.headers['x-goog-api-key']),
+        redirect: init?.redirect,
+        body: JSON.parse(String(init?.body ?? '{}')),
+      });
+      const payload = {
+        reply: 'I split this into one focused task per SMC concept.',
+        suggestions: [
+          {
+            title: 'Learn SMC order blocks',
+            learningStep: 'Read an introduction and label two chart examples.',
+            estimatedPomodoros: 2,
+          },
+          {
+            title: 'Learn SMC mitigation blocks',
+            learningStep: 'Review a worked example and mark one independently.',
+            estimatedPomodoros: 2,
+          },
+        ],
+      };
+      return new Response(JSON.stringify({
+        candidates: [{
+          finishReason: 'STOP',
+          content: { role: 'model', parts: [{ text: JSON.stringify(payload) }] },
+        }],
+      }), { status: 200, headers: { 'content-type': 'application/json' } });
+    };
+    return true;
+  })()`);
+
+  async function closeCleanly() {
+    const networkRequests = await evaluate(mainClient, 'smokeNetworkRequests');
+    assert.deepEqual(networkRequests, [], `Unexpected renderer network requests: ${JSON.stringify(networkRequests)}`);
+    const pids = await evaluate(mainClient, `(() => {
+      const { app, BrowserWindow } = process.mainModule.require('electron');
+      const visible = BrowserWindow.getAllWindows().find(w => w.isVisible()) ?? BrowserWindow.getAllWindows()[0];
+      setTimeout(() => visible?.close(), 100);
+      return app.getAppMetrics().map(metric => metric.pid);
+    })()`);
+    renderer.close();
+    mainClient.close();
+    const exitCode = await Promise.race([exit, delay(5000, 'timeout', { ref: false })]);
+    assert.equal(exitCode, 0, `Expected clean exit code 0, got ${String(exitCode)}`);
+    await waitFor(() => pids.every((pid) => {
+      try { process.kill(pid, 0); return false; }
+      catch (err) { if (err.code === 'ESRCH') return true; throw err; }
+    }), 'all app processes to exit');
+  }
+
+  return {
+    mainClient,
+    renderer,
+    closeCleanly,
+    forceCleanup: async () => {
+      renderer.close();
+      mainClient.close();
+      if (child.exitCode === null) {
+        child.kill();
+        await exit;
+      }
+    },
+  };
+}
+
+async function main() {
+  const exeArg = process.argv[2];
+  const profile = await mkdtemp(join(tmpdir(), 'fp-v3-ui-'));
+  let instance;
+
+  try {
+    // Launch 1: verify sidebar order, zero calls on navigation, Settings icon key modal,
+    // running timer continuity, SMC conversation, subset edit + import, imported-row state, narrow layout, compact pill
+    instance = await launchElectron(profile, exeArg);
+
+    // Verify sidebar tab order: Dashboard -> AI Planner -> History
+    const navOrder = await evaluate(
+      instance.renderer,
+      "Array.from(document.querySelectorAll('.sidebar-nav .nav-btn')).map(b => b.id).join(',')",
+    );
+    assert.equal(navOrder, 'tab-planner,tab-ai-planner,tab-history');
+
+    // Start a focus timer on Dashboard so we can prove active timer continuity across AI Planner + import
+    await evaluate(instance.renderer, "document.getElementById('primary').click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('session-view').dataset.phase === 'Running'"), 'timer running');
+
+    // Navigate to AI Planner -> zero provider calls, active timer pill visible, Settings icon visible
+    await evaluate(instance.renderer, "document.getElementById('tab-ai-planner').click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-planner-view').hidden === false"), 'AI Planner visible');
+    assert.equal(await evaluate(instance.mainClient, 'globalThis.mockGeminiCalls.length'), 0);
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('active-timer-pill').hidden"), false);
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-settings-btn').hidden"), false);
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-setup-banner').hidden"), false);
+
+    // Open Settings modal via gear icon and save key (verify input clears after submit)
+    await evaluate(instance.renderer, "document.getElementById('ai-settings-btn').click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-settings-dialog').open === true"), 'settings dialog open');
+    await evaluate(instance.renderer, `(() => {
+      document.getElementById('ai-key-input').value = 'AIzaSyMockedUiTestKey00000000001';
+      document.getElementById('ai-settings-form').requestSubmit();
+      return true;
+    })()`);
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-settings-dialog').open === false"), 'settings dialog closed');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-key-input').value"), '');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-setup-banner').hidden"), true);
+
+    // Send SMC prompt via multiline composer
+    await evaluate(instance.renderer, `(() => {
+      document.getElementById('ai-composer').value = 'Today I want to learn SMC order blocks and mitigation blocks.';
+      document.getElementById('ai-composer-form').requestSubmit();
+      return true;
+    })()`);
+    await waitFor(() => evaluate(instance.renderer, "document.querySelectorAll('.ai-draft-row').length === 2"), '2 draft rows rendered');
+    assert.equal(await evaluate(instance.mainClient, 'globalThis.mockGeminiCalls.length'), 1);
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-draft-summary').textContent"), '2 selected · 100 min of focus');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-composer').value"), '');
+
+    // Edit first task title & estimate to 3 Pomodoros, uncheck second task -> live total = 75 min
+    await evaluate(instance.renderer, `(() => {
+      const rows = document.querySelectorAll('.ai-draft-row');
+      const title1 = rows[0].querySelector('.ai-draft-title-input');
+      const est1 = rows[0].querySelector('.ai-draft-estimate-input');
+      title1.value = 'Learn SMC order blocks (focused)';
+      title1.dispatchEvent(new Event('input', { bubbles: true }));
+      est1.value = '3';
+      est1.dispatchEvent(new Event('input', { bubbles: true }));
+      const check2 = rows[1].querySelector('.ai-draft-check');
+      check2.checked = false;
+      check2.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    })()`);
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-draft-summary').textContent"), '1 selected · 75 min of focus');
+
+    // Import selected task -> switches to Dashboard with new task & running timer untouched
+    await evaluate(instance.renderer, "document.getElementById('ai-import-btn').click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('planner-workspace').hidden === false"), 'switched back to Dashboard');
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('detail-title').textContent === 'Learn SMC order blocks (focused)'"), 'imported task shown');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('detail-progress').textContent"), '0 of 3 Pomodoros completed');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('session-view').dataset.phase"), 'Running');
+
+    // Return to AI Planner -> row 1 marked imported, row 2 still available
+    await evaluate(instance.renderer, "document.getElementById('tab-ai-planner').click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-planner-view').hidden === false"), 'returned to AI Planner');
+    const rowStates = await evaluate(instance.renderer, `(() => {
+      const rows = Array.from(document.querySelectorAll('.ai-draft-row'));
+      return rows.map(r => ({
+        imported: r.classList.contains('is-imported'),
+        disabled: r.querySelector('.ai-draft-check').disabled,
+      }));
+    })()`);
+    assert.deepEqual(rowStates, [
+      { imported: true, disabled: true },
+      { imported: false, disabled: false },
+    ]);
+
+    // Check narrow-window layout has zero horizontal overflow and shows jump-to-draft control
+    await instance.renderer.send('Emulation.setDeviceMetricsOverride', {
+      width: 720,
+      height: 560,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    const narrowLayout = await evaluate(instance.renderer, `(() => ({
+      noHorizontalOverflow: document.documentElement.scrollWidth <= window.innerWidth,
+      jumpVisible: getComputedStyle(document.getElementById('ai-jump-wrap')).display !== 'none',
+    }))()`);
+    assert.deepEqual(narrowLayout, { noHorizontalOverflow: true, jumpVisible: true });
+    await instance.renderer.send('Emulation.clearDeviceMetricsOverride');
+
+    // Check compact floating pill stays compact (<= 260 x 68)
+    await evaluate(instance.renderer, "document.getElementById('tab-planner').click(); true");
+    const floated = await evaluate(instance.renderer, "window.timer.float('top-right')");
+    assert.equal(floated.ok, true);
+    const compactBounds = await evaluate(instance.mainClient, `(() => {
+      const { BrowserWindow } = process.mainModule.require('electron');
+      const compact = BrowserWindow.getAllWindows().find(w => w.webContents.getURL().endsWith('/compact.html'));
+      return compact.getBounds();
+    })()`);
+    assert.ok(compactBounds.width <= 260 && compactBounds.height <= 68, `Compact pill bloated: ${JSON.stringify(compactBounds)}`);
+    await evaluate(instance.mainClient, `(() => {
+      const { BrowserWindow } = process.mainModule.require('electron');
+      const compact = BrowserWindow.getAllWindows().find(w => w.webContents.getURL().endsWith('/compact.html'));
+      return compact.webContents.executeJavaScript("window.timer.expand()");
+    })()`);
+
+    await instance.closeCleanly();
+    instance = null;
+
+    // Launch 2 (Relaunch): verify imported task persists offline on Dashboard and saved key persists encrypted
+    instance = await launchElectron(profile, exeArg);
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('detail-title').textContent === 'Learn SMC order blocks (focused)'"), 'persisted imported task');
+    await evaluate(instance.renderer, "document.getElementById('tab-ai-planner').click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-planner-view').hidden === false"), 'AI Planner after relaunch');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-setup-banner').hidden"), true);
+    assert.equal(await evaluate(instance.mainClient, 'globalThis.mockGeminiCalls.length'), 0);
+    await instance.closeCleanly();
+    instance = null;
+
+    console.log('PASS: TASK-026 AI Planner UI, header Settings key modal, SMC conversation, draft edits, Dashboard import, timer continuity, narrow layout, compact pill, and relaunch persistence');
+  } finally {
+    if (instance) await instance.forceCleanup();
+    await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
