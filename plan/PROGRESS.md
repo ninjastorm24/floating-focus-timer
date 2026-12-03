@@ -1,5 +1,7 @@
 # Project progress
 
+The 1.0.1 feature plan and baseline audit are recorded. [AI Planner progress](v3/PROGRESS.md)
+
 - [v2 · Daily tasks and history](v2/PROGRESS.md)
 - [v1 · Floating timer and Windows qualification](v1/PROGRESS.md)
 

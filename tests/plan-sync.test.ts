@@ -39,6 +39,20 @@ test('flags product/code changes when no plan/ files were updated and maps affec
   deepStrictEqual(readmeOnly.relevantFiles, []);
 });
 
+test('includes AI Planner milestone docs for feature files and shared changes with a v3 plan', async () => {
+  const { analyzePlanSync } = await loadAnalyzer();
+  const feature = analyzePlanSync(['src/main/ai-planner.ts', 'tests/ai-planner.test.ts']);
+  strictEqual(feature.needsPlanReview, true);
+  ok(feature.recommendedDocs.includes('plan/v3/ARCHITECTURE.md'));
+  ok(feature.recommendedDocs.includes('plan/v3/TEST_STRATEGY.md'));
+
+  const shared = analyzePlanSync(['src/main/storage.ts', 'plan/v3/PROGRESS.md']);
+  strictEqual(shared.needsPlanReview, false);
+  ok(shared.recommendedDocs.includes('plan/v2/DATA_MODEL_AND_API.md'));
+  ok(shared.recommendedDocs.includes('plan/v3/DATA_MODEL_AND_API.md'));
+  ok(!analyzePlanSync(['src/core/focus.ts']).recommendedDocs.includes('plan/v3/PRD.md'));
+});
+
 test('Stop hook mode exits cleanly without looping when continuationActive is true or termination is non-normal', () => {
   const contOut = execFileSync(process.execPath, [scriptPath, '--hook'], {
     input: JSON.stringify({

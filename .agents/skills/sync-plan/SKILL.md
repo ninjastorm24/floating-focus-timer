@@ -18,7 +18,7 @@ Run the workspace plan-sync checker:
 npm.cmd run check:plan-sync
 ```
 
-Inspect the changed files and map each changed area to the affected version folder (`plan/v2/` for current product changes, `plan/v1/` for inherited v1 qualification):
+Inspect the changed files and map each changed area to the affected version folder (see the milestone index in `plan/README.md`). For 1.0.1 AI Planner changes, review `plan/v3/`. Review v2 planner contracts and v1 qualification records when their behavior or evidence changes:
 
 | Changed files | `plan/` documents to review and update if behavior changed |
 |---|---|

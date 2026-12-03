@@ -1,0 +1,9 @@
+# Architecture for the optional Gemini planner
+
+1. The full renderer collects text and displays plain-text replies and draft fields. Keep local assets, existing CSP, sandbox and context isolation. Preload exposes named commands. Each handler applies the existing full-window, main-frame and URL checks.
+2. A main-process AI planner service owns the session, draft revisions and one cancellable request at a time. Snapshot the selected session duration for the plan and show that basis. Send the current thread, draft, duration and planning instructions through a replaceable provider adapter. Use a fixed Google Gemini HTTPS endpoint with redirects disabled, bounded payloads, timeout and structured replies. The model receives no database access, tools or shell commands.
+3. Validate the entire response before replacing a draft. Discard stale completions after cancellation, reset or a newer revision. Keep the full thread within an explicit size limit. At the limit, let the user review/import and start a new conversation. Keep retry explicit to avoid duplicate billed sends.
+4. Use Electron safeStorage in main to encrypt the personal key under the Windows user profile. The setup form clears its input after submission. Main returns configured status only. If encryption is unavailable, offer a session-only key. Forget clears stored and in-memory credentials and cancels pending work. Omit transcripts, keys and raw provider errors from logs.
+5. The local import service validates selected rows and writes a single SQLite transaction. It refreshes the ordinary planner using existing queries. TimerSession and History continue to own live runs and completed-session credit.
+
+The release documentation must distinguish optional online generation from offline task management. Opening a view, importing a prepared draft, and running a timer require no provider connection. Network access is confined to a user-initiated send or retry.

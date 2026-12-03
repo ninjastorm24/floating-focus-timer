@@ -1,5 +1,7 @@
 # Session handoff
 
+Start 1.0.1 with the provider and credential spike in TASK-023. [AI Planner handoff](v3/HANDOFF.md)
+
 - [v2 · Daily tasks and history](v2/HANDOFF.md)
 - [v1 · Floating timer and Windows qualification](v1/HANDOFF.md)
 

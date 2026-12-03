@@ -61,6 +61,14 @@ function normalizePath(rawPath) {
 export function analyzePlanSync(rawFiles) {
   const files = [...new Set(rawFiles.map(normalizePath).filter(Boolean))].sort();
   const planFiles = files.filter((file) => file.startsWith('plan/'));
+  // Shared modules still have v2 contracts. Include the new milestone when the
+  // diff contains its plan or an AI Planner-specific source or test.
+  const reviewsAiPlanner = files.some(file =>
+    file.startsWith('plan/v3/') || /^(?:src|tests)\/(?:[^/]+\/)*ai-planner[./-]/.test(file)
+  );
+  const docsForReview = docs => reviewsAiPlanner
+    ? [...docs, ...docs.map(doc => doc.replace('plan/v2/', 'plan/v3/'))]
+    : docs;
   const relevantFiles = [];
   const matchedAreas = [];
   const recommendedDocs = new Set();
@@ -68,18 +76,19 @@ export function analyzePlanSync(rawFiles) {
   for (const rule of PLAN_RULES) {
     const matched = files.filter(rule.match);
     if (matched.length > 0) {
-      matchedAreas.push({ name: rule.name, files: matched, docs: rule.docs });
+      const docs = docsForReview(rule.docs);
+      matchedAreas.push({ name: rule.name, files: matched, docs });
       for (const file of matched) {
         if (!relevantFiles.includes(file)) relevantFiles.push(file);
       }
-      for (const doc of rule.docs) {
+      for (const doc of docs) {
         recommendedDocs.add(doc);
       }
     }
   }
 
   if (relevantFiles.length > 0) {
-    for (const doc of ALWAYS_CHECK_DOCS) {
+    for (const doc of docsForReview(ALWAYS_CHECK_DOCS)) {
       recommendedDocs.add(doc);
     }
   }

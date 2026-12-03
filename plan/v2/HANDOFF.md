@@ -37,3 +37,5 @@ The released v0.4.2 build (`DEC-036`, in [forge.config.js](../../forge.config.js
 1. Test the latest release’s Setup executable (install, Start menu launch, uninstall) and portable ZIP offline run on a disposable Windows desktop.
 2. Capture exact Windows installer warning text / Protection History entry and decide signing policy (`Q-03`).
 3. On an isolated Windows machine / dual-monitor setup: record live sleep/wake & civil-time edit clock readings (`TASK-003`), mixed-DPI secondary-monitor unplug (`TASK-007`), cold-start time, and optional Narrator check (`TASK-008`).
+
+- The [AI Planner design](../v3/UI_UX_SPECIFICATION.md) is ready for design review. Try the SMC conversation and review the draft-to-Daily-Tasks interaction. Gemini integration is a proposed feature.

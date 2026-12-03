@@ -293,3 +293,5 @@ Diagnosed why the installed Windows app still displayed Electron's default atom 
 ## README showcase screenshots and walkthrough · 2026-12-02
 
 Captured 2× live screenshots from the packaged v0.4.2 Windows build across four key views (`dashboard.png`, `floating-pill.png`, `task-dialog.png`, and `history.png`), framed on soft pastel gradient canvases under [assets/screenshots/](../../assets/screenshots/), visually inspected all four PNGs, and updated [README.md](../../README.md) with a feature overview, screen-by-screen walkthrough, keyboard shortcuts, and Windows install/portable instructions. Confirmed [forge.config.js](../../forge.config.js) ignores `assets/screenshots/` so packaged `app.asar` builds stay unchanged. Verified with `npm.cmd run check:plan-sync -- --strict` and `git diff --check`.
+
+- 2026-12-03 — Added the interactive [AI Planner design](../v3/UI_UX_SPECIFICATION.md). An Electron preview check verified the 100-minute draft, both scripted revisions, selected-task import and duplicate prevention. Plan-sync passed.
