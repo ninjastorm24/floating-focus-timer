@@ -8,12 +8,7 @@
   <script src="index.js" defer></script>
 </head>
 <body>
-  <header class="window-titlebar full-only" id="window-titlebar" hidden>
-    <div class="titlebar-brand">
-      <img class="titlebar-icon" src="mark.svg" alt="">
-      <span class="titlebar-title">Floating Pomodoro</span>
-    </div>
-  </header>
+  <header class="window-titlebar full-only" id="window-titlebar" aria-hidden="true" hidden></header>
 
   <div class="app-frame">
     <aside class="sidebar full-only" id="app-sidebar" aria-label="Application navigation" hidden>
@@ -94,7 +89,7 @@
               <path d="M12 2C12.35 7.45 16.55 11.65 22 12C16.55 12.35 12.35 16.55 12 22C11.65 16.55 7.45 12.35 2 12C7.45 11.65 11.65 7.45 12 2Z" fill="url(#geminiPillGrad)"/>
             </svg>
             <span id="ai-settings-dot" class="ai-settings-dot" aria-hidden="true"></span>
-            <span id="ai-settings-label" class="ai-settings-label">Add API Key</span>
+            <span id="ai-settings-label" class="ai-settings-label">Settings</span>
             <svg class="ai-settings-cog" viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="M8.3 2.75a1.2 1.2 0 0 1 1.18-.98h1.04a1.2 1.2 0 0 1 1.18.98l.22 1.12a5.8 5.8 0 0 1 1.28.53l.95-.63a1.2 1.2 0 0 1 1.52.15l.74.74a1.2 1.2 0 0 1 .15 1.52l-.63.95c.22.4.4.84.53 1.28l1.12.22a1.2 1.2 0 0 1 .98 1.18v1.04a1.2 1.2 0 0 1-.98 1.18l-1.12.22a5.8 5.8 0 0 1-.53 1.28l.63.95a1.2 1.2 0 0 1-.15 1.52l-.74.74a1.2 1.2 0 0 1-1.52.15l-.95-.63a5.8 5.8 0 0 1-1.28.53l-.22 1.12a1.2 1.2 0 0 1-1.18.98H9.48a1.2 1.2 0 0 1-1.18-.98l-.22-1.12a5.8 5.8 0 0 1-1.28-.53l-.95.63a1.2 1.2 0 0 1-1.52-.15l-.74-.74a1.2 1.2 0 0 1-.15-1.52l.63-.95a5.8 5.8 0 0 1-.53-1.28l-1.12-.22a1.2 1.2 0 0 1-.98-1.18V9.48a1.2 1.2 0 0 1 .98-1.18l1.12-.22c.13-.44.31-.88.53-1.28l-.63-.95a1.2 1.2 0 0 1 .15-1.52l.74-.74a1.2 1.2 0 0 1 1.52-.15l.95.63c.4-.22.84-.4 1.28-.53l.22-1.12Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/>
               <circle cx="10" cy="10" r="2.35" stroke="currentColor" stroke-width="1.45"/>
@@ -503,10 +498,10 @@
 
           <div id="ai-setup-banner" class="ai-setup-banner" hidden>
             <div class="ai-setup-banner-copy">
-              <strong>Gemini API key not configured</strong>
-              <span>Click the settings icon or open API Settings to add your personal key.</span>
+              <strong>Add your Gemini API key to plan with AI</strong>
+              <span>Nothing leaves your device until you press Send or check models.</span>
             </div>
-            <button id="ai-setup-open-settings" class="subtle-primary" type="button">API Settings</button>
+            <button id="ai-setup-open-settings" class="action-primary ai-setup-cta" type="button">Set up API key</button>
           </div>
 
           <div id="ai-thread" class="ai-thread" role="log" aria-live="polite" aria-label="AI planning conversation"></div>
@@ -571,6 +566,7 @@
                 <p id="ai-draft-meta" class="card-subtitle"></p>
               </div>
             </div>
+            <span id="ai-draft-feedback" class="ai-draft-feedback" role="status" aria-live="polite" hidden></span>
           </header>
 
           <div id="ai-pending-revision" class="ai-pending-revision" hidden>
@@ -585,8 +581,11 @@
 
           <div id="ai-draft-list" class="ai-draft-list" role="list" aria-label="Suggested tasks"></div>
 
-          <footer class="ai-draft-footer">
-            <p id="ai-draft-summary" class="ai-draft-summary" aria-live="polite">0 selected · 0 min of focus</p>
+          <footer id="ai-draft-footer" class="ai-draft-footer" hidden>
+            <div class="ai-draft-footer-meta">
+              <span id="ai-draft-dest" class="ai-draft-dest"></span>
+              <p id="ai-draft-summary" class="ai-draft-summary" aria-live="polite">0 selected · 0 min of focus</p>
+            </div>
             <button id="ai-import-btn" class="action-primary ai-import-btn" type="button" disabled>
               Add selected to Daily Tasks
             </button>
@@ -595,6 +594,64 @@
       </section>
 
       <section id="history-view" class="history-view full-only" aria-labelledby="history-heading" hidden>
+        <div id="history-kpi-grid" class="history-kpi-grid" aria-label="Weekly focus statistics">
+          <article class="kpi-card history-kpi-card">
+            <span class="icon-badge icon-badge-violet" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none">
+                <circle cx="10" cy="11" r="6.25" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M10 8v3.25l2.2 1.3M8 2.75h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <div class="kpi-body">
+              <span class="kpi-label">Weekly Focus Time</span>
+              <strong id="history-kpi-time" class="kpi-value">0 min</strong>
+              <span id="history-kpi-time-sub" class="kpi-sub">No active days yet</span>
+            </div>
+          </article>
+
+          <article class="kpi-card history-kpi-card">
+            <span class="icon-badge icon-badge-violet" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none">
+                <path d="m10 3.75 6.5 3.5L10 10.75l-6.5-3.5L10 3.75Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="m3.5 10.35 6.5 3.5 6.5-3.5M3.5 13.45l6.5 3.5 6.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <div class="kpi-body">
+              <span class="kpi-label">Weekly Pomodoros</span>
+              <strong id="history-kpi-sessions" class="kpi-value">0</strong>
+              <span id="history-kpi-sessions-sub" class="kpi-sub">Complete a session to track</span>
+            </div>
+          </article>
+
+          <article class="kpi-card history-kpi-card">
+            <span class="icon-badge icon-badge-done" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none">
+                <circle cx="10" cy="10" r="6.75" stroke="currentColor" stroke-width="1.6"/>
+                <path d="m7.2 10.2 1.9 1.9 3.8-4.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <div class="kpi-body">
+              <span class="kpi-label">Active Days</span>
+              <strong id="history-kpi-days" class="kpi-value">0 / 7</strong>
+              <div id="history-consistency-dots" class="history-consistency-dots" aria-hidden="true"></div>
+            </div>
+          </article>
+
+          <article class="kpi-card history-kpi-card">
+            <span class="icon-badge icon-badge-coral" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none">
+                <path d="M10.4 3.1c.2 2.4-1.7 3.7-2.4 5.2-.6 1.3-.3 2.7.5 3.6.3-.9 1.2-1.5 1.9-1.9.1 1.3 1.4 2.1 1.4 3.6 0 1.4-1.1 2.7-2.6 2.9 3.2.2 5.8-2.3 5.8-5.5 0-3.3-2.1-5.8-4.6-7.9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M6.4 9.7c-1 .9-1.6 2.1-1.6 3.5 0 2.1 1.5 3.6 3.7 3.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <div class="kpi-body">
+              <span class="kpi-label">Peak Focus Day</span>
+              <strong id="history-kpi-peak" class="kpi-value">—</strong>
+              <span id="history-kpi-peak-sub" class="kpi-sub">Highest day this week</span>
+            </div>
+          </article>
+        </div>
+
         <div class="card history-chart-card">
           <header class="history-header">
             <div class="card-title-group">
@@ -610,27 +667,83 @@
                 <p id="week-totals" class="card-subtitle"></p>
               </div>
             </div>
-            <nav class="week-nav" aria-label="Browse weeks">
-              <button id="prev-week" class="icon-btn" type="button" aria-label="Previous week" title="Previous week">
-                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <div class="history-header-controls">
+              <div id="history-unit-toggle" class="history-unit-toggle" role="group" aria-label="Chart unit">
+                <button id="history-unit-minutes" class="history-unit-btn" type="button" aria-pressed="true">Minutes</button>
+                <button id="history-unit-sessions" class="history-unit-btn" type="button" aria-pressed="false">Sessions</button>
+              </div>
+              <button
+                id="history-demo-btn"
+                class="ghost-btn history-demo-btn"
+                type="button"
+                aria-pressed="false"
+                title="Preview charts with sample focus data (not saved)"
+              >
+                <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M8 1.75C8.26 5.25 10.75 7.74 14.25 8C10.75 8.26 8.26 10.75 8 14.25C7.74 10.75 5.25 8.26 1.75 8C5.25 7.74 7.74 5.25 8 1.75Z" fill="currentColor"/>
                 </svg>
+                <span id="history-demo-btn-label">Preview demo</span>
               </button>
-              <strong id="week-range" class="week-range"></strong>
-              <button id="next-week" class="icon-btn" type="button" aria-label="Next week" title="Next week">
-                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </button>
-            </nav>
+              <nav class="week-nav" aria-label="Browse weeks">
+                <button id="prev-week" class="icon-btn" type="button" aria-label="Previous week" title="Previous week">
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+                <strong id="week-range" class="week-range"></strong>
+                <button id="next-week" class="icon-btn" type="button" aria-label="Next week" title="Next week">
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+              </nav>
+            </div>
           </header>
-          <div id="history-bars" class="history-bars" aria-label="Completed Pomodoros by day"></div>
+
+          <div class="history-bars-caption">
+            <span id="history-chart-unit-label" class="history-chart-unit-label">Focus minutes by day</span>
+            <span id="history-chart-peak-label" class="history-chart-peak-label"></span>
+          </div>
+
+          <div id="history-bars" class="history-bars" aria-label="Weekly focus activity by day"></div>
         </div>
 
-        <div class="card history-breakdown-card">
-          <h3 id="history-day-heading"></h3>
-          <p id="history-day-total" class="history-day-total"></p>
-          <div id="history-records" class="history-records"></div>
+        <div id="history-lower-grid" class="history-lower-grid">
+          <div class="card history-breakdown-card">
+            <div class="history-breakdown-head">
+              <div>
+                <h3 id="history-day-heading"></h3>
+                <p id="history-day-total" class="history-day-total"></p>
+              </div>
+              <span id="history-day-share" class="history-day-share" hidden></span>
+            </div>
+            <div id="history-records" class="history-records"></div>
+            <div id="history-empty-actions" class="history-empty-actions" hidden>
+              <button id="history-go-focus" class="action-primary" type="button">
+                <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M5 3.6 12.2 8 5 12.4V3.6Z" fill="currentColor"/>
+                </svg>
+                <span>Start focusing</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="history-donut-card" class="card history-donut-card" hidden>
+            <div class="history-donut-head">
+              <h3>Focus Mix</h3>
+              <span id="history-donut-subtitle" class="card-subtitle">Task share for selected day</span>
+            </div>
+            <div class="history-donut-body">
+              <div class="history-donut-ring-wrap">
+                <div id="history-donut-chart" class="history-donut-chart" aria-hidden="true"></div>
+                <div class="history-donut-center">
+                  <strong id="history-donut-center-val">0 min</strong>
+                  <span id="history-donut-center-sub">0 sessions</span>
+                </div>
+              </div>
+              <div id="history-donut-legend" class="history-donut-legend"></div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -820,7 +933,8 @@
               id="ai-models-refresh"
               class="ghost-btn ai-key-mini-btn"
               type="button"
-              title="Fetch models available for your Gemini API key"
+              aria-describedby="ai-models-disclosure"
+              title="Checks available models with Google using your saved API key"
             >
               <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <path d="M3.5 6.5A4.75 4.75 0 1 1 4.1 10.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
@@ -829,6 +943,7 @@
               <span id="ai-models-refresh-label">Find working models</span>
             </button>
           </div>
+          <p id="ai-models-disclosure" class="ai-models-disclosure">Checks available models with Google (separate from sending a conversation).</p>
           <div class="ai-model-picker" id="ai-model-picker">
             <button
               id="ai-model-trigger"

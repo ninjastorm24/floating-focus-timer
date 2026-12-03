@@ -215,22 +215,57 @@ async function main() {
     );
     assert.equal(navOrder, 'tab-planner,tab-ai-planner,tab-history');
 
-    // Start a focus timer on Dashboard so we can prove active timer continuity across AI Planner + import
-    await evaluate(instance.renderer, "document.getElementById('primary').click(); true");
-    await waitFor(() => evaluate(instance.renderer, "document.getElementById('session-view').dataset.phase === 'Running'"), 'timer running');
+    // Verify narrow Dashboard puts Start/Resume and Add Task visible without scrolling at 360x560 and 720x560 (empty day)
+    for (const [w, h] of [[360, 560], [720, 560]]) {
+      await instance.renderer.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+      const metrics = await evaluate(instance.renderer, `(() => {
+        const primary = document.getElementById('primary').getBoundingClientRect();
+        const addTask = document.getElementById('add-task').getBoundingClientRect();
+        const emptyAdd = document.getElementById('empty-add-task')?.getBoundingClientRect() ?? null;
+        return {
+          overflowX: document.documentElement.scrollWidth > window.innerWidth,
+          detailHidden: document.getElementById('task-detail-card').hidden,
+          primaryBottom: Math.round(primary.bottom),
+          addTaskBottom: Math.round(addTask.bottom),
+          emptyAddVisible: Boolean(emptyAdd && emptyAdd.bottom <= window.innerHeight),
+        };
+      })()`);
+      assert.equal(metrics.overflowX, false, `Horizontal overflow at ${w}x${h}`);
+      assert.equal(metrics.detailHidden, true, `Vacant detail card should be hidden on empty day at ${w}x${h}`);
+      assert.ok(metrics.primaryBottom <= h, `Start button below fold at ${w}x${h}: ${JSON.stringify(metrics)}`);
+      assert.ok(metrics.addTaskBottom <= h, `Add Task button below fold at ${w}x${h}: ${JSON.stringify(metrics)}`);
+    }
+    await instance.renderer.send('Emulation.clearDeviceMetricsOverride');
 
-    // Navigate to AI Planner -> zero provider calls, active timer pill visible, Settings icon visible
+    // Create existing Task A on Dashboard and start focusing on Task A so we prove
+    // importing Task B into a nonempty day focuses B while A retains In focus + running countdown
+    await evaluate(instance.renderer, `(() => {
+      document.getElementById('add-task').click();
+      document.getElementById('input-title').value = 'Existing Task A';
+      document.getElementById('input-estimate').value = '2';
+      document.getElementById('task-form').requestSubmit();
+      return true;
+    })()`);
+    await waitFor(() => evaluate(instance.renderer, "document.querySelectorAll('.task-row').length === 1"), 'Task A created');
+    assert.equal(await evaluate(instance.renderer, "document.querySelector('.task-row .task-row-badge').textContent"), 'Planned');
+    await evaluate(instance.renderer, "document.getElementById('focus-selected-task').click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('session-view').dataset.phase === 'Running'"), 'timer running on Task A');
+    await waitFor(() => evaluate(instance.renderer, "document.querySelector('.task-row.is-running .task-row-badge')?.textContent === 'In focus'"), 'Task A shows In focus badge');
+
+    // Navigate to AI Planner -> zero provider calls, active timer pill visible, quiet Settings entry, empty draft footer hidden
     await evaluate(instance.renderer, "document.getElementById('tab-ai-planner').click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-planner-view').hidden === false"), 'AI Planner visible');
     assert.equal(await evaluate(instance.mainClient, 'globalThis.mockGeminiCalls.length'), 0);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('active-timer-pill').hidden"), false);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-settings-btn').hidden"), false);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-setup-banner').hidden"), false);
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-draft-footer').hidden"), true);
 
-    // Open Settings modal via Gemini status pill, add key, verify topbar status pill shows "API Key Saved", then test Update
-    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-settings-label').textContent"), 'Add API Key');
+    // Open Settings modal via quiet header Settings button, verify Google model-discovery disclosure, add key
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-settings-label').textContent"), 'Settings');
     await evaluate(instance.renderer, "document.getElementById('ai-settings-btn').click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-settings-dialog').open === true"), 'settings dialog open');
+    assert.match(await evaluate(instance.renderer, "document.getElementById('ai-models-disclosure').textContent"), /Checks available models with Google/);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-stored-key-row').hidden"), true);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-key-editor').hidden"), false);
     await evaluate(instance.renderer, `(() => {
@@ -274,7 +309,11 @@ async function main() {
     await waitFor(() => evaluate(instance.renderer, "document.querySelectorAll('.ai-draft-row').length === 2"), '2 draft rows rendered');
     assert.equal(await evaluate(instance.mainClient, 'globalThis.mockGeminiCalls.length'), 2);
     assert.match(await evaluate(instance.mainClient, 'globalThis.mockGeminiCalls[1].url'), /\/models\/gemini-3\.8-flash:generateContent$/);
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-draft-footer').hidden"), false);
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-draft-feedback').textContent"), '2 tasks ready');
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-draft-summary').textContent"), '2 selected · 100 min of focus');
+    assert.match(await evaluate(instance.renderer, "document.getElementById('ai-draft-dest').textContent"), /^Adding to /);
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('planner-status').classList.contains('is-visible')"), false);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-composer').value"), '');
 
     // Edit first task title & click + stepper to increase estimate to 3 Pomodoros, uncheck second task -> live total = 75 min
@@ -292,12 +331,56 @@ async function main() {
     })()`);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-draft-summary').textContent"), '1 selected · 75 min of focus');
 
-    // Import selected task -> switches to Dashboard with new task & running timer untouched
+    // Import selected task B into nonempty day -> switches to Dashboard, keyboard focus lands on B,
+    // B details are visible, while Task A retains In focus badge and running countdown
     await evaluate(instance.renderer, "document.getElementById('ai-import-btn').click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('planner-workspace').hidden === false"), 'switched back to Dashboard');
-    await waitFor(() => evaluate(instance.renderer, "document.getElementById('detail-title').textContent === 'Learn SMC order blocks (focused)'"), 'imported task shown');
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('detail-title').textContent === 'Learn SMC order blocks (focused)'"), 'imported task B shown');
     assert.equal(await evaluate(instance.renderer, "document.getElementById('detail-progress').textContent"), '0 of 3 Pomodoros completed');
     assert.equal(await evaluate(instance.renderer, "document.getElementById('session-view').dataset.phase"), 'Running');
+    const importFocusState = await evaluate(instance.renderer, `(() => {
+      const rows = Array.from(document.querySelectorAll('.task-row'));
+      const focusedRow = document.activeElement?.closest('.task-row');
+      return {
+        rowCount: rows.length,
+        focusedTitle: focusedRow?.querySelector('.task-row-title')?.textContent ?? null,
+        focusedTag: document.activeElement?.className ?? null,
+        taskABadge: rows[0]?.querySelector('.task-row-badge')?.textContent ?? null,
+        taskARunning: rows[0]?.classList.contains('is-running') ?? false,
+        taskBBadge: rows[1]?.querySelector('.task-row-badge')?.textContent ?? null,
+        taskBSelected: rows[1]?.classList.contains('is-selected') ?? false,
+        taskBRunning: rows[1]?.classList.contains('is-running') ?? false,
+      };
+    })()`);
+    assert.deepEqual(importFocusState, {
+      rowCount: 2,
+      focusedTitle: 'Learn SMC order blocks (focused)',
+      focusedTag: 'task-select-btn',
+      taskABadge: 'In focus',
+      taskARunning: true,
+      taskBBadge: 'Planned',
+      taskBSelected: true,
+      taskBRunning: false,
+    });
+
+    // Check History view: empty week hides zero KPIs & donut, demo preview supports Minutes/Sessions unit toggle preserving selected day
+    await evaluate(instance.renderer, "document.getElementById('tab-history').click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('history-view').hidden === false"), 'History visible');
+    await waitFor(() => evaluate(instance.renderer, "document.querySelectorAll('.history-bar-btn').length === 7"), '7 history bars');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('history-kpi-grid').hidden"), true);
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('history-donut-card').hidden"), true);
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('history-records').textContent"), 'No completed sessions on this day.');
+    await evaluate(instance.renderer, "document.getElementById('history-demo-btn').click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('history-kpi-grid').hidden === false"), 'demo KPIs shown');
+    await evaluate(instance.renderer, "document.querySelectorAll('.history-bar-btn')[0].click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.querySelectorAll('.history-bar-btn')[0].getAttribute('aria-pressed') === 'true'"), 'Monday selected');
+    const monDate = await evaluate(instance.renderer, "document.querySelectorAll('.history-bar-btn')[0].dataset.date");
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('history-bars').dataset.unit"), 'minutes');
+    await evaluate(instance.renderer, "document.getElementById('history-unit-sessions').click(); true");
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('history-bars').dataset.unit"), 'sessions');
+    assert.equal(await evaluate(instance.renderer, "document.querySelector('.history-bar-btn[aria-pressed=\"true\"]').dataset.date"), monDate);
+    await evaluate(instance.renderer, "document.getElementById('history-demo-btn').click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('history-kpi-grid').hidden === true"), 'exited demo back to empty week');
 
     // Return to AI Planner -> row 1 marked imported, row 2 still available
     await evaluate(instance.renderer, "document.getElementById('tab-ai-planner').click(); true");
@@ -347,9 +430,13 @@ async function main() {
     await instance.closeCleanly();
     instance = null;
 
-    // Launch 2 (Relaunch): verify imported task persists offline on Dashboard, saved key and chosen model persist
+    // Launch 2 (Relaunch): verify both existing & imported tasks persist offline on Dashboard, saved key and chosen model persist
     instance = await launchElectron(profile, exeArg);
-    await waitFor(() => evaluate(instance.renderer, "document.getElementById('detail-title').textContent === 'Learn SMC order blocks (focused)'"), 'persisted imported task');
+    await waitFor(() => evaluate(instance.renderer, "document.querySelectorAll('.task-row').length === 2"), 'persisted 2 tasks');
+    assert.match(await evaluate(instance.renderer, "document.getElementById('task-list').textContent"), /Learn SMC order blocks \(focused\)/);
+    await evaluate(instance.renderer, "document.querySelectorAll('.task-row .task-select-btn')[1].click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('detail-title').textContent === 'Learn SMC order blocks (focused)'"), 'persisted imported task details');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('detail-progress').textContent"), '0 of 3 Pomodoros completed');
     await evaluate(instance.renderer, "document.getElementById('tab-ai-planner').click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-planner-view').hidden === false"), 'AI Planner after relaunch');
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-setup-banner').hidden"), true);

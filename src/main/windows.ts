@@ -41,7 +41,7 @@ function createWindow(compact: boolean): BrowserWindow {
     titleBarOverlay: compact
       ? undefined
       : {
-          color: '#f2eefb',
+          color: '#f5f3fb',
           symbolColor: '#2d2448',
           height: 36,
         },

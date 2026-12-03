@@ -1,12 +1,50 @@
 # 1.0.1 progress
 
+## 2026-12-03 · UI/UX Audit 5-item pass (`v3-ui-ux-audit` branch)
+
+Implemented all five prioritized improvements from [UI_UX_AUDIT.md](UI_UX_AUDIT.md) on branch `v3-ui-ux-audit` while preserving the in-progress History redesign, seamless single-logo header, floating toast feedback, and Task Draft checkbox/stepper polish:
+
+1. **Narrow Dashboard work-first reorder (`360×560` & `720×560`):** Below `900px`, placed the date header, compact timer (**Start/Resume**, **Skip break** during breaks, **Reset**, **Float**), and Daily Tasks (**+ Add Task**, plus inline **Add a task** and **Plan with AI** on empty days) above the KPI statistics and hid the vacant `#task-detail-card` until a task is selected. Preserved the side-by-side desktop layout (`> 900px`).
+2. **Selection vs active focus & imported-task keyboard focus:** Replaced `aria-pressed` on `role="listitem"` with a dedicated `.task-select-btn` alongside `.task-check` (`24×24px` target), reserved the solid violet **In focus** badge exclusively for the task attached to the active focus run (`snapshot.activeTask.id`), kept ordinary selection on `.is-selected` highlight + details, and updated `performImportDraft()` to move keyboard focus to the first *newly imported* task by `data-task-id` while preserving an active task's running countdown.
+3. **AI Planner setup, model discovery notice, and inline draft feedback:** Made the unconfigured header entry a quiet `Settings` pill with one prominent **Set up API key** CTA in the conversation pane, added `"Checks available models with Google (separate from sending a conversation)."` right beside **Find working models**, hid the empty draft footer until suggestions arrive, placed inline live feedback (`#ai-draft-feedback`, e.g. `2 tasks ready`) beside the **Task Draft** heading (dismissing any floating toast so `#ai-import-btn` stays unobstructed), and displayed destination date + selected count + focus minutes together beside Import.
+4. **History single-question 7-day chart & empty-week simplification:** Made the 7-day bar chart the main interaction with clearly labeled **Minutes** (default) and **Sessions** views preserving the selected day, showed the Focus Mix donut only when multiple contributors exist (`tasks.length > 1`), hid zero-valued KPIs and the unit toggle on empty weeks leaving one clear **Start focusing** CTA, and kept the temporary in-memory **Preview demo** toggle tracked for removal under **TASK-028**.
+5. **Contrast, visual hierarchy, reduced motion, forced colors, and compact pill stability:** Raised all muted metadata, privacy notices, keyboard hints, and placeholders to WCAG AA (`>= 4.5:1`, e.g. `--muted: #5a5270`, `--muted-soft: #665e7d`) with minimum `12px` supporting labels, removed the competing sidebar wave while preserving the signature timer wave, enforced `>= 24×24px` targets on checkboxes and steppers, stabilized `#primary` and `#expand` order in the dark compact pill across focus and break, and expanded `@media (prefers-reduced-motion: reduce)` and `@media (forced-colors: active)`.
+
+Verification:
+- `npm.cmd run typecheck` passed.
+- `npm.cmd test` passed all **57/57** unit tests.
+- `node tests/ai-planner-keys.smoke.cjs` passed on live Windows Electron.
+- `node tests/ai-planner-ui.smoke.cjs` passed on live Windows Electron (expanded to assert `360×560` & `720×560` Start/Add Task above-the-fold visibility, Task A running + importing Task B focusing B while A keeps `In focus` and active countdown, quiet Settings label, model-discovery disclosure, hidden empty draft footer, inline `2 tasks ready` badge with unobstructed Import button, History empty-week simplification, Minutes/Sessions toggle preserving selected day, compact pill `<= 260×68`, and relaunch persistence).
+- Visual screenshot & metric verification confirmed: `360×560` empty (`startBottom: 300px`, `addBottom: 366px`, `emptyAddBottom: 456px`), `720×560` empty (`startBottom: 324px`, `addBottom: 394px`), `360×560` populated 5 tasks (`startBottom: 300px`, `addBottom: 366px`, `.task-check: 24px`), `1162×762` side-by-side desktop (`tasksLeft: 228`, `focusLeft: 700`), zero horizontal overflow across all tested viewports.
+
+## 2026-12-03 · Product UI and UX audit
+
+The [audit report](UI_UX_AUDIT.md) records measured Dashboard action positions at three sizes, a mocked SMC planning/import journey and a prioritized feature shortlist. All 57 unit tests and the instrumented development AI Planner smoke passed.
+
+## 2026-12-03 · Focus History analytics charts, empty-state polish, and temporary Demo preview
+
+Upgraded the Focus History view (`src/renderer/index.html`, `src/renderer/timer.css`, `src/renderer/index.ts`) and AI Planner Task Draft controls:
+
+- **Focus History charts & KPIs:** Added a 4-card weekly summary KPI strip (Weekly Focus Time + active-day average, Weekly Pomodoros + average session length, Active Days with 7-day consistency dots, and Peak Focus Day), a smooth inline SVG **Daily Focus Rhythm** area/line trend curve with mathematically round nodes aligned above Mon–Sun, upgraded interactive 7-day bar cards showing Pomodoro counts + minutes, a two-column bottom row pairing the selected day's per-task breakdown (color-coded dots, proportional progress bars, and `% of week` share pill) with an inline SVG **Focus Mix** donut ring chart and legend.
+- **Calm empty state & quick actions:** Replaced the bare empty breakdown area with an icon-centered `.history-empty-box` (preserving exact `#history-records.textContent === 'No completed sessions on this day.'`) plus sibling quick actions (**Start focusing** and **Preview demo data**).
+- **Temporary in-memory Demo Preview:** Added `#history-demo-btn` / `buildHistoryDemoSummary()` (no top banner, so toggling demo causes zero vertical layout shift) so sample weekly + per-task focus history can be previewed interactively without touching SQLite; recorded its removal explicitly under **TASK-028** in `plan/v3/IMPLEMENTATION_PLAN.md` before final 1.0.1 release.
+- **Seamless desktop header:** Removed the duplicate `[icon] Floating Pomodoro` titlebar branding (`src/renderer/index.html`, `src/renderer/timer.css`, `src/main/windows.ts`, `tests/v2-journey.smoke.cjs`) so the sidebar runs full height with a single brand logo while keeping a seamless 36px top drag strip and matching `#f5f3fb` `titleBarOverlay`.
+- **Floating toast feedback:** Replaced the bottom-inline `#planner-feedback` / `#planner-status` text strip with a fixed bottom-right floating toast pill (`3.2s` auto-dismiss, reduced-motion safe, zero layout shift across Dashboard, AI Planner, and History, and matching coral alert toast for errors).
+- **AI Planner Task Draft polish:** Fixed global `input[type="number"]` / `input[type="text"]` specificity overriding `.ai-draft-estimate-input` and `.ai-draft-title-input`, slimmed `.ai-draft-stepper` to a `30px` pill, and matched `.ai-draft-check` 1:1 with Daily Tasks' `.task-check` rounded SVG checkbox.
+
+Verification:
+- `npm.cmd run typecheck` passed.
+- `npm.cmd test` passed all **57/57** unit tests.
+- `node tests/ai-planner-ui.smoke.cjs` passed on live Windows Electron.
+- Visually captured and verified both empty and Demo Preview states at `1440×900` (`overflowX: false`, exact empty-state `textContent`, clean demo exit restoring real history).
+
 ## 2026-12-03 · TASK-026 AI Planner UI, header Settings key dialog and Dashboard integration
 
 Committed TASK-025 at `0803866` and completed TASK-026 (`DEC-041`):
 
 - Added the **AI Planner** navigation tab between Dashboard and History in `src/renderer/index.html`, styled in `src/renderer/timer.css` (lavender theme, viewport-fit desktop split panes, narrow-window stacking + jump-to-draft control, compact floating pill untouched) and wired in `src/renderer/index.ts`.
 - Added the **Gemini API status/settings pill** (`#ai-settings-btn`, showing the curved Gemini 4-point star, cog icon, and live `API Key Saved` / `Session Key` / `Add API Key` status) in the AI Planner topbar opening `#ai-settings-dialog` (stored-key card with masked preview + **Update** and **Delete** buttons, custom lavender model picker with opt-in **Find working models** structured-output probing and persisted selection in `ai-planner-config.json` per `DEC-042`, styled rounded API key input with show/hide toggle while typing and immediate clear on submit, session-only fallback when Windows encryption is unavailable, and shield-icon Google data-sharing disclosure).
-- Built the full conversation pane (empty-state prompt chips, plain-text bubbles, multiline composer, Send/Cancel/Retry, turn limit display, and `#ai-reset-dialog` confirmation before discarding unimported drafts) and task draft pane (destination date + Pomodoro basis, clean inline title editing, custom pill `−` / `+` Pomodoro stepper with soft violet duration badge, pending-revision conflict controls, imported-row state, idempotent `operationId` batch import, and destination-day Dashboard refresh with focus return).
+- Built the full conversation pane (empty-state prompt chips, plain-text bubbles, multiline composer, Send/Cancel/Retry, turn limit display, and `#ai-reset-dialog` confirmation before discarding unimported drafts) and task draft pane (destination date + Pomodoro basis, clean borderless inline title editing, compact `30px` pill `−` / `+` Pomodoro stepper without inner input border/shadow leakage, soft violet duration badge, pending-revision conflict controls, imported-row state, idempotent `operationId` batch import, and destination-day Dashboard refresh with focus return).
 - Preserved `#active-timer-pill` visibility and non-disruptive timer updates across AI Planner editing and import.
 - Added zero-dependency dev live-reload workflow (`npm run dev` / `scripts/dev.mjs` + dev-only `!app.isPackaged && FLOATING_POMODORO_DEV === '1'` renderer watcher in `src/main/index.ts` and `sessionStorage` tab restore across renderer reloads).
 - Added end-to-end mocked Electron smoke test `tests/ai-planner-ui.smoke.cjs`.

@@ -679,10 +679,13 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const aiSendBtn = document.querySelector<HTMLButtonElement>('#ai-send-btn')!;
   const aiDraftCard = document.querySelector<HTMLElement>('#ai-draft-card')!;
   const aiDraftMeta = document.querySelector<HTMLElement>('#ai-draft-meta')!;
+  const aiDraftFeedback = document.querySelector<HTMLElement>('#ai-draft-feedback')!;
   const aiPendingRevision = document.querySelector<HTMLElement>('#ai-pending-revision')!;
   const aiDiscardRevisionBtn = document.querySelector<HTMLButtonElement>('#ai-discard-revision')!;
   const aiAcceptRevisionBtn = document.querySelector<HTMLButtonElement>('#ai-accept-revision')!;
   const aiDraftList = document.querySelector<HTMLElement>('#ai-draft-list')!;
+  const aiDraftFooter = document.querySelector<HTMLElement>('#ai-draft-footer')!;
+  const aiDraftDest = document.querySelector<HTMLElement>('#ai-draft-dest')!;
   const aiDraftSummary = document.querySelector<HTMLElement>('#ai-draft-summary')!;
   const aiImportBtn = document.querySelector<HTMLButtonElement>('#ai-import-btn')!;
 
@@ -724,14 +727,39 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const feedback = document.querySelector<HTMLElement>('#planner-feedback')!;
 
   const historyView = document.querySelector<HTMLElement>('#history-view')!;
+  const historyKpiGrid = document.querySelector<HTMLElement>('#history-kpi-grid')!;
+  const historyUnitToggle = document.querySelector<HTMLElement>('#history-unit-toggle')!;
+  const historyUnitMinutesBtn = document.querySelector<HTMLButtonElement>('#history-unit-minutes')!;
+  const historyUnitSessionsBtn = document.querySelector<HTMLButtonElement>('#history-unit-sessions')!;
+  const historyDemoBtn = document.querySelector<HTMLButtonElement>('#history-demo-btn')!;
+  const historyDemoBtnLabel = document.querySelector<HTMLElement>('#history-demo-btn-label')!;
+  const historyKpiTime = document.querySelector<HTMLElement>('#history-kpi-time')!;
+  const historyKpiTimeSub = document.querySelector<HTMLElement>('#history-kpi-time-sub')!;
+  const historyKpiSessions = document.querySelector<HTMLElement>('#history-kpi-sessions')!;
+  const historyKpiSessionsSub = document.querySelector<HTMLElement>('#history-kpi-sessions-sub')!;
+  const historyKpiDays = document.querySelector<HTMLElement>('#history-kpi-days')!;
+  const historyConsistencyDots = document.querySelector<HTMLElement>('#history-consistency-dots')!;
+  const historyKpiPeak = document.querySelector<HTMLElement>('#history-kpi-peak')!;
+  const historyKpiPeakSub = document.querySelector<HTMLElement>('#history-kpi-peak-sub')!;
+  const historyChartUnitLabel = document.querySelector<HTMLElement>('#history-chart-unit-label')!;
+  const historyChartPeakLabel = document.querySelector<HTMLElement>('#history-chart-peak-label')!;
   const prevWeekButton = document.querySelector<HTMLButtonElement>('#prev-week')!;
   const nextWeekButton = document.querySelector<HTMLButtonElement>('#next-week')!;
   const weekRangeLabel = document.querySelector<HTMLElement>('#week-range')!;
   const weekTotalsLabel = document.querySelector<HTMLElement>('#week-totals')!;
   const historyBars = document.querySelector<HTMLElement>('#history-bars')!;
+  const historyLowerGrid = document.querySelector<HTMLElement>('#history-lower-grid')!;
   const historyDayHeading = document.querySelector<HTMLElement>('#history-day-heading')!;
   const historyDayTotal = document.querySelector<HTMLElement>('#history-day-total')!;
+  const historyDayShare = document.querySelector<HTMLElement>('#history-day-share')!;
   const historyRecords = document.querySelector<HTMLElement>('#history-records')!;
+  const historyEmptyActions = document.querySelector<HTMLElement>('#history-empty-actions')!;
+  const historyGoFocus = document.querySelector<HTMLButtonElement>('#history-go-focus')!;
+  const historyDonutCard = document.querySelector<HTMLElement>('#history-donut-card')!;
+  const historyDonutChart = document.querySelector<HTMLElement>('#history-donut-chart')!;
+  const historyDonutCenterVal = document.querySelector<HTMLElement>('#history-donut-center-val')!;
+  const historyDonutCenterSub = document.querySelector<HTMLElement>('#history-donut-center-sub')!;
+  const historyDonutLegend = document.querySelector<HTMLElement>('#history-donut-legend')!;
 
   const prevDay = document.querySelector<HTMLButtonElement>('#prev-day')!;
   const nextDay = document.querySelector<HTMLButtonElement>('#next-day')!;
@@ -835,8 +863,31 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     plannerError.textContent = '';
   }
 
+  let toastHideTimer: number | null = null;
+
+  function dismissToast(): void {
+    if (toastHideTimer !== null) {
+      window.clearTimeout(toastHideTimer);
+      toastHideTimer = null;
+    }
+    plannerStatus.classList.remove('is-visible');
+  }
+
   function announce(message: string): void {
     plannerStatus.textContent = message;
+    if (toastHideTimer !== null) {
+      window.clearTimeout(toastHideTimer);
+      toastHideTimer = null;
+    }
+    if (!message.trim()) {
+      plannerStatus.classList.remove('is-visible');
+      return;
+    }
+    plannerStatus.classList.add('is-visible');
+    toastHideTimer = window.setTimeout(() => {
+      plannerStatus.classList.remove('is-visible');
+      toastHideTimer = null;
+    }, 3200);
   }
 
   function setDeltaBadge(el: HTMLElement, text: string | null, positive: boolean): void {
@@ -1020,26 +1071,75 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     }
   });
 
+  function activeRunningTaskId(): string | null {
+    if (!latestSnapshot || latestSnapshot.kind !== 'Focus') return null;
+    if (latestSnapshot.phase !== 'Running' && latestSnapshot.phase !== 'Paused') return null;
+    return latestSnapshot.activeTask?.id ?? null;
+  }
+
+  let renderedRunningTaskId: string | null = null;
+
+  function focusTaskById(taskId: string | null): void {
+    if (taskId) {
+      for (const row of Array.from(taskList.querySelectorAll<HTMLElement>('.task-row'))) {
+        if (row.dataset.taskId === taskId) {
+          const selectBtn = row.querySelector<HTMLButtonElement>('.task-select-btn');
+          (selectBtn ?? row).focus();
+          return;
+        }
+      }
+    }
+    const firstSelect = taskList.querySelector<HTMLButtonElement>('.task-select-btn');
+    (firstSelect ?? addButton).focus();
+  }
+
   function renderPlanner(resetStandalone = false): void {
     dayInput.value = selectedDay;
     dateTriggerText.textContent = formatTriggerDay(selectedDay);
     plannerCalendar.setSelected(selectedDay, true);
     dayLabel.textContent = formatReadableDay(selectedDay);
 
+    const runningTaskId = activeRunningTaskId();
+    renderedRunningTaskId = runningTaskId;
+
+    // Preserve keyboard focus by task ID across task-list re-renders when focus is inside the list
+    const focusedEl = document.activeElement as HTMLElement | null;
+    const focusedRow = focusedEl?.closest<HTMLElement>('.task-row') ?? null;
+    const restoreTaskId = focusedRow && taskList.contains(focusedRow) ? focusedRow.dataset.taskId ?? null : null;
+    const restoreWasCheck = Boolean(focusedEl?.classList.contains('task-check'));
+
     taskList.replaceChildren();
     if (tasks.length === 0) {
+      const emptyBox = document.createElement('div');
+      emptyBox.className = 'tasks-empty-box';
       const empty = document.createElement('p');
       empty.className = 'empty-state';
       empty.textContent = 'No tasks planned for this day.';
-      taskList.append(empty);
+      const actions = document.createElement('div');
+      actions.className = 'tasks-empty-actions';
+      const addBtn = document.createElement('button');
+      addBtn.id = 'empty-add-task';
+      addBtn.type = 'button';
+      addBtn.className = 'subtle-primary';
+      addBtn.textContent = 'Add a task';
+      addBtn.addEventListener('click', () => openDialog('add', addBtn));
+      const planAiBtn = document.createElement('button');
+      planAiBtn.id = 'empty-plan-ai';
+      planAiBtn.type = 'button';
+      planAiBtn.className = 'link-btn';
+      planAiBtn.textContent = 'Plan with AI';
+      planAiBtn.addEventListener('click', () => switchTab('ai-planner'));
+      actions.append(addBtn, planAiBtn);
+      emptyBox.append(empty, actions);
+      taskList.append(emptyBox);
     } else {
       for (const task of tasks) {
         const isSelected = task.id === selectedTaskId;
+        const isRunning = task.id === runningTaskId;
         const row = document.createElement('div');
-        row.className = `task-row${task.completed ? ' is-done' : ''}`;
+        row.className = `task-row${task.completed ? ' is-done' : ''}${isSelected ? ' is-selected' : ''}${isRunning ? ' is-running' : ''}`;
         row.setAttribute('role', 'listitem');
-        row.setAttribute('tabindex', '0');
-        row.setAttribute('aria-pressed', String(isSelected));
+        row.dataset.taskId = task.id;
 
         const checkBtn = document.createElement('button');
         checkBtn.type = 'button';
@@ -1048,13 +1148,23 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
           'aria-label',
           task.completed ? `Mark "${task.title}" unfinished` : `Mark "${task.title}" finished`,
         );
+        checkBtn.setAttribute('aria-pressed', String(task.completed));
         checkBtn.append(createCheckmarkSvg());
         checkBtn.addEventListener('click', (event) => {
           event.stopPropagation();
           void toggleTaskCompleted(task);
         });
 
-        const body = document.createElement('div');
+        const selectBtn = document.createElement('button');
+        selectBtn.type = 'button';
+        selectBtn.className = 'task-select-btn';
+        selectBtn.setAttribute('aria-pressed', String(isSelected));
+        selectBtn.setAttribute(
+          'aria-label',
+          `${task.title}, ${task.completedSessions} of ${task.estimatedPomodoros} Pomodoro${task.estimatedPomodoros === 1 ? '' : 's'}${isRunning ? ', currently in focus' : task.completed ? ', finished' : ''}`,
+        );
+
+        const body = document.createElement('span');
         body.className = 'task-row-body';
 
         const title = document.createElement('span');
@@ -1068,29 +1178,43 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
 
         const badge = document.createElement('span');
         badge.className = 'task-row-badge';
-        badge.textContent = task.completed ? '✓ Done' : isSelected ? 'Focus' : 'Planned';
+        badge.textContent = isRunning ? 'In focus' : task.completed ? '✓ Done' : 'Planned';
 
-        row.append(checkBtn, body, badge);
-        row.addEventListener('click', () => {
+        selectBtn.append(body, badge);
+
+        const selectThisTask = () => {
           selectedTaskId = task.id;
           clearPlannerError();
           renderPlanner(true);
+        };
+
+        selectBtn.addEventListener('click', (event) => {
+          event.stopPropagation();
+          selectThisTask();
         });
-        row.addEventListener('keydown', (event) => {
-          if (event.target === row && (event.key === 'Enter' || event.key === ' ')) {
-            event.preventDefault();
-            selectedTaskId = task.id;
-            clearPlannerError();
-            renderPlanner(true);
-          } else if (event.target === row && event.key === 'Delete') {
+        selectBtn.addEventListener('keydown', (event) => {
+          if (event.key === 'Delete') {
             event.preventDefault();
             selectedTaskId = task.id;
             clearPlannerError();
             renderPlanner(false);
-            openDialog('delete', row);
+            openDialog('delete', selectBtn);
           }
         });
+        row.addEventListener('click', selectThisTask);
+
+        row.append(checkBtn, selectBtn);
         taskList.append(row);
+      }
+    }
+
+    if (restoreTaskId) {
+      for (const row of Array.from(taskList.querySelectorAll<HTMLElement>('.task-row'))) {
+        if (row.dataset.taskId === restoreTaskId) {
+          const target = row.querySelector<HTMLButtonElement>(restoreWasCheck ? '.task-check' : '.task-select-btn');
+          target?.focus();
+          break;
+        }
       }
     }
 
@@ -1098,15 +1222,18 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     timerController.setSelectedTask(active, resetStandalone);
 
     if (!active) {
+      detailCard.hidden = true;
       detailEmpty.hidden = false;
       detailContent.hidden = true;
       return;
     }
 
+    detailCard.hidden = false;
     detailEmpty.hidden = true;
     detailContent.hidden = false;
-    detailStatus.textContent = active.completed ? 'Finished' : 'Unfinished';
-    detailStatus.classList.toggle('is-done', active.completed);
+    detailStatus.textContent = active.id === runningTaskId ? 'In focus' : active.completed ? 'Finished' : 'Unfinished';
+    detailStatus.classList.toggle('is-done', active.completed && active.id !== runningTaskId);
+    detailStatus.classList.toggle('is-running', active.id === runningTaskId);
     detailDay.textContent = active.plannedDate;
     detailTitle.textContent = active.title;
     detailTitle.title = active.title;
@@ -1642,8 +1769,9 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   function syncAiKeyStatusUi(status: AiKeyStatusView): void {
     aiSettingsDot.classList.toggle('needs-setup', !status.configured);
     aiSettingsBtn.classList.toggle('is-ready', status.configured);
+    aiSettingsBtn.classList.toggle('is-quiet', !status.configured);
     aiSettingsLabel.textContent = !status.configured
-      ? 'Add API Key'
+      ? 'Settings'
       : status.storageMode === 'session'
         ? 'Session Key'
         : 'API Key Saved';
@@ -1679,7 +1807,19 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
 
   function renderAiDraftMeta(): void {
     const unit = currentFocusMinutes();
-    aiDraftMeta.textContent = `For ${formatTriggerDay(selectedDay)} · ${unit} min per Pomodoro`;
+    const dayText = formatTriggerDay(selectedDay);
+    aiDraftMeta.textContent = `For ${dayText} · ${unit} min per Pomodoro`;
+    aiDraftDest.textContent = `Adding to ${dayText}`;
+  }
+
+  function setAiDraftFeedback(message: string | null): void {
+    if (!message) {
+      aiDraftFeedback.hidden = true;
+      aiDraftFeedback.textContent = '';
+      return;
+    }
+    aiDraftFeedback.textContent = message;
+    aiDraftFeedback.hidden = false;
   }
 
   function syncDraftLocalStateFromSession(session: AiSessionView): void {
@@ -1718,12 +1858,14 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   function updateAiDraftSummary(): void {
     const draft = aiSession?.draft ?? null;
     if (!draft || draft.rows.length === 0) {
+      aiDraftFooter.hidden = true;
       aiDraftSummary.textContent = '0 selected · 0 min of focus';
       aiDraftSummary.classList.remove('is-invalid');
       aiImportBtn.disabled = true;
       return;
     }
 
+    aiDraftFooter.hidden = false;
     const unit = currentFocusMinutes();
     let selectedCount = 0;
     let totalPomodoros = 0;
@@ -1766,8 +1908,8 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     aiDraftList.replaceChildren();
     if (!draft || draft.rows.length === 0) {
       const empty = document.createElement('p');
-      empty.className = 'empty-state';
-      empty.textContent = 'Your suggested tasks will appear here for review before anything is added to Daily Tasks.';
+      empty.className = 'empty-state ai-draft-empty-copy';
+      empty.textContent = `Suggestions for ${formatTriggerDay(selectedDay)} (${currentFocusMinutes()} min per Pomodoro) will appear here for review before anything is added to Daily Tasks.`;
       aiDraftList.append(empty);
       updateAiDraftSummary();
       return;
@@ -1787,12 +1929,21 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       item.setAttribute('role', 'listitem');
       item.dataset.rowId = row.rowId;
 
+      const checkWrap = document.createElement('label');
+      checkWrap.className = 'ai-draft-check-wrap';
+
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
       checkbox.className = 'ai-draft-check';
       checkbox.checked = row.imported ? false : local.selected;
       checkbox.disabled = row.imported;
       checkbox.setAttribute('aria-label', `Select ${local.title || row.title}`);
+
+      const checkBox = document.createElement('span');
+      checkBox.className = 'ai-draft-check-box';
+      checkBox.setAttribute('aria-hidden', 'true');
+      checkBox.append(createCheckmarkSvg());
+      checkWrap.append(checkbox, checkBox);
 
       const body = document.createElement('div');
       body.className = 'ai-draft-row-body';
@@ -1900,7 +2051,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
 
       controls.append(stepper, estUnit, rowMins);
       body.append(titleInput, step, controls);
-      item.append(checkbox, body);
+      item.append(checkWrap, body);
       aiDraftList.append(item);
     }
 
@@ -2106,6 +2257,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     }
 
     aiBusyLocal = true;
+    dismissToast();
     const draftEdits = collectDraftEditsForSend();
     renderAiSession({
       ...aiSession,
@@ -2127,20 +2279,21 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       if (result.ok) {
         aiComposer.value = '';
         autoSizeAiComposer();
-        const count = result.session.draft?.rows.length ?? 0;
-        announce(
+        const unimportedCount = result.session.draft?.rows.filter((r) => !r.imported).length ?? 0;
+        setAiDraftFeedback(
           result.session.pendingDraft
-            ? 'Gemini suggested a revised draft. Choose whether to apply it or keep your edits.'
-            : count > 0
-              ? `Gemini replied with ${count} task suggestion${count === 1 ? '' : 's'}.`
-              : 'Gemini replied.',
+            ? 'Updated draft ready'
+            : unimportedCount > 0
+              ? `${unimportedCount} task${unimportedCount === 1 ? '' : 's'} ready`
+              : 'Reply received',
         );
       } else {
-        announce(result.error.message);
+        setAiDraftFeedback(null);
       }
     } catch {
       aiBusyLocal = false;
       await refreshAiSession();
+      setAiDraftFeedback(null);
       announce('Could not complete the AI planning request.');
     } finally {
       aiComposer.focus();
@@ -2160,6 +2313,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     const reset = await window.aiPlanner.resetSession();
     aiComposer.value = '';
     autoSizeAiComposer();
+    setAiDraftFeedback(null);
     renderAiSession(reset);
     announce('Started a new AI planning conversation.');
     aiComposer.focus();
@@ -2210,14 +2364,15 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       }
       aiPendingImportOpId = null;
       const importedCount = result.outcome.createdTaskIds.length;
+      const firstImportedId = result.outcome.createdTaskIds[0] ?? null;
       const targetDate = result.outcome.plannedDate;
-      await loadDay(targetDate, result.outcome.createdTaskIds[0] ?? null, true);
+      setAiDraftFeedback(null);
+      await loadDay(targetDate, firstImportedId, true);
       switchTab('planner');
       announce(
         `Added ${importedCount} task${importedCount === 1 ? '' : 's'} to Daily Tasks for ${formatTriggerDay(targetDate)}.`,
       );
-      const firstRow = taskList.querySelector<HTMLElement>('.task-row');
-      (firstRow ?? addButton).focus();
+      focusTaskById(firstImportedId);
     } catch {
       showPlannerError('Could not import the selected tasks. Try again.');
     } finally {
@@ -2474,20 +2629,270 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     void performImportDraft();
   });
 
+  const HISTORY_SERIES_COLORS = [
+    '#6246d4',
+    '#1f8a70',
+    '#d96b43',
+    '#3b82f6',
+    '#9b5de5',
+    '#e08e26',
+  ] as const;
+
+  // TODO(TASK-028): Remove in-memory History demo preview before final 1.0.1 release.
+  let historyDemoMode = false;
+
+  function parseHistoryDayUtc(day: string): Date {
+    const [year, month, date] = day.split('-').map(Number);
+    return new Date(Date.UTC(year, month - 1, date));
+  }
+
+  function startOfLocalWeekMonday(day: string): string {
+    const parsed = parseHistoryDayUtc(day);
+    const weekday = (parsed.getUTCDay() + 6) % 7; // Monday = 0
+    return shiftLocalDate(day, -weekday);
+  }
+
+  function buildHistoryDemoSummary(anchorDay: string): WeeklyHistory {
+    const weekStart = startOfLocalWeekMonday(anchorDay);
+    const weekEnd = shiftLocalDate(weekStart, 6);
+    const today = formatTodayLocal();
+    const todayWeekStart = startOfLocalWeekMonday(today);
+    const diffDays = Math.round(
+      (parseHistoryDayUtc(todayWeekStart).getTime() - parseHistoryDayUtc(weekStart).getTime()) / 86_400_000,
+    );
+    const weekOffset = Math.max(0, Math.round(diffDays / 7));
+
+    const templates: ReadonlyArray<
+      ReadonlyArray<ReadonlyArray<{ title: string | null; sessions: number; mins: number }>>
+    > = [
+      [
+        [
+          { title: 'Research SMC Order Blocks & Fair Value Gaps', sessions: 3, mins: 75 },
+          { title: 'Review chart markups & trading journal', sessions: 1, mins: 25 },
+        ],
+        [
+          { title: 'Write project architecture spec', sessions: 2, mins: 50 },
+          { title: null, sessions: 1, mins: 25 },
+        ],
+        [
+          { title: 'Implement Focus History charts & analytics', sessions: 3, mins: 75 },
+          { title: 'Code review & unit test cleanup', sessions: 2, mins: 50 },
+        ],
+        [
+          { title: 'Research SMC Breaker & Mitigation Blocks', sessions: 3, mins: 75 },
+          { title: 'Deep practice on 15m market structure', sessions: 2, mins: 50 },
+          { title: null, sessions: 1, mins: 25 },
+        ],
+        [
+          { title: 'Refactor AI Planner draft workflow', sessions: 2, mins: 50 },
+          { title: 'Prepare weekly summary notes', sessions: 2, mins: 50 },
+        ],
+        [],
+        [
+          { title: 'Plan next week sprint goals', sessions: 2, mins: 50 },
+        ],
+      ],
+      [
+        [
+          { title: 'Design SQLite schema migration', sessions: 2, mins: 50 },
+          { title: 'Write storage regression tests', sessions: 1, mins: 25 },
+        ],
+        [
+          { title: 'Study liquidity sweeps & inducement', sessions: 3, mins: 75 },
+        ],
+        [],
+        [
+          { title: 'Build Gemini structured-output adapter', sessions: 4, mins: 100 },
+          { title: null, sessions: 1, mins: 25 },
+        ],
+        [
+          { title: 'Polish desktop window styling', sessions: 2, mins: 50 },
+          { title: 'Verify Windows packaging flow', sessions: 1, mins: 25 },
+        ],
+        [
+          { title: 'Weekend deep reading & review', sessions: 2, mins: 50 },
+        ],
+        [],
+      ],
+    ];
+
+    const weekPlan = templates[weekOffset % templates.length]!;
+    const days = weekPlan.map((entries, idx) => {
+      const date = shiftLocalDate(weekStart, idx);
+      const sessionCount = entries.reduce((sum, item) => sum + item.sessions, 0);
+      const focusMinutes = entries.reduce((sum, item) => sum + item.mins, 0);
+      return { date, sessionCount, focusMinutes };
+    });
+
+    const selectedIdx = Math.max(0, Math.min(6, days.findIndex((d) => d.date === anchorDay)));
+    const selectedMeta = days[selectedIdx] ?? days[0]!;
+    const selectedEntries = weekPlan[selectedIdx] ?? [];
+    return {
+      weekStart,
+      weekEnd,
+      days,
+      selectedDay: {
+        date: selectedMeta.date,
+        sessionCount: selectedMeta.sessionCount,
+        focusMinutes: selectedMeta.focusMinutes,
+        tasks: selectedEntries.map((entry, idx) => ({
+          taskId: entry.title ? `demo-task-${selectedIdx}-${idx}` : null,
+          taskTitle: entry.title,
+          sessionCount: entry.sessions,
+          focusMinutes: entry.mins,
+        })),
+      },
+    };
+  }
+
+  let historyUnit: 'minutes' | 'sessions' = 'minutes';
+  let latestHistorySummary: WeeklyHistory | null = null;
+
+  function renderHistoryDonutChart(selected: WeeklyHistory['selectedDay']): void {
+    const ns = 'http://www.w3.org/2000/svg';
+    const size = 136;
+    const stroke = 16;
+    const radius = (size - stroke) / 2;
+    const circumference = 2 * Math.PI * radius;
+
+    historyDonutCenterVal.textContent = formatFocusMinutes(selected.focusMinutes);
+    historyDonutCenterSub.textContent = `${selected.sessionCount} session${selected.sessionCount === 1 ? '' : 's'}`;
+
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+
+    const track = document.createElementNS(ns, 'circle');
+    track.setAttribute('cx', String(size / 2));
+    track.setAttribute('cy', String(size / 2));
+    track.setAttribute('r', String(radius));
+    track.setAttribute('fill', 'none');
+    track.setAttribute('stroke', '#ece7fb');
+    track.setAttribute('stroke-width', String(stroke));
+    svg.append(track);
+
+    historyDonutLegend.replaceChildren();
+    if (selected.focusMinutes <= 0 || selected.tasks.length === 0) {
+      historyDonutChart.replaceChildren(svg);
+      return;
+    }
+
+    let offset = 0;
+    selected.tasks.forEach((entry, idx) => {
+      const share = entry.focusMinutes / selected.focusMinutes;
+      const color = HISTORY_SERIES_COLORS[idx % HISTORY_SERIES_COLORS.length]!;
+      const segLen = Math.max(0, share * circumference - (selected.tasks.length > 1 ? 3 : 0));
+
+      const slice = document.createElementNS(ns, 'circle');
+      slice.setAttribute('cx', String(size / 2));
+      slice.setAttribute('cy', String(size / 2));
+      slice.setAttribute('r', String(radius));
+      slice.setAttribute('fill', 'none');
+      slice.setAttribute('stroke', color);
+      slice.setAttribute('stroke-width', String(stroke));
+      slice.setAttribute('stroke-linecap', selected.tasks.length === 1 ? 'round' : 'butt');
+      slice.setAttribute('stroke-dasharray', `${segLen.toFixed(2)} ${(circumference - segLen).toFixed(2)}`);
+      slice.setAttribute('stroke-dashoffset', (-offset).toFixed(2));
+      slice.setAttribute('transform', `rotate(-90 ${size / 2} ${size / 2})`);
+      svg.append(slice);
+
+      offset += share * circumference;
+
+      const row = document.createElement('div');
+      row.className = 'history-legend-row';
+      const left = document.createElement('span');
+      left.className = 'history-legend-left';
+      const dot = document.createElement('span');
+      dot.className = 'history-legend-dot';
+      dot.style.background = color;
+      const label = document.createElement('span');
+      label.className = 'history-legend-label';
+      label.textContent = entry.taskTitle ?? 'Standalone focus';
+      left.append(dot, label);
+
+      const pct = document.createElement('span');
+      pct.className = 'history-legend-pct';
+      pct.textContent = `${Math.round(share * 100)}%`;
+
+      row.append(left, pct);
+      historyDonutLegend.append(row);
+    });
+
+    historyDonutChart.replaceChildren(svg);
+  }
+
+  function syncHistoryDemoUi(): void {
+    historyDemoBtn.setAttribute('aria-pressed', String(historyDemoMode));
+    historyDemoBtnLabel.textContent = historyDemoMode ? 'Exit demo' : 'Preview demo';
+  }
+
+  function syncHistoryUnitUi(): void {
+    historyUnitMinutesBtn.setAttribute('aria-pressed', String(historyUnit === 'minutes'));
+    historyUnitSessionsBtn.setAttribute('aria-pressed', String(historyUnit === 'sessions'));
+  }
+
   function renderHistory(summary: WeeklyHistory, focusDayIndex: number | null = null): void {
+    latestHistorySummary = summary;
+    syncHistoryDemoUi();
+    syncHistoryUnitUi();
     const today = formatTodayLocal();
     weekRangeLabel.textContent = `${formatShortMonthDay(summary.weekStart)} – ${formatShortMonthDay(summary.weekEnd, true)}`;
     nextWeekButton.disabled = summary.weekEnd >= today;
 
     let weekSessions = 0;
     let weekMinutes = 0;
+    let activeDays = 0;
+    let peakDay: WeeklyHistory['days'][number] | null = null;
     for (const day of summary.days) {
       weekSessions += day.sessionCount;
       weekMinutes += day.focusMinutes;
+      if (day.sessionCount > 0) {
+        activeDays += 1;
+        if (!peakDay || day.focusMinutes > peakDay.focusMinutes) {
+          peakDay = day;
+        }
+      }
     }
+    const hasWeekWork = weekSessions > 0;
     weekTotalsLabel.textContent = `${weekSessions} Pomodoro${weekSessions === 1 ? '' : 's'} · ${formatFocusMinutes(weekMinutes)} focus time this week`;
 
-    const maxCount = Math.max(...summary.days.map((d) => d.sessionCount), 1);
+    // Show weekly KPI strip and unit toggle only when the week has recorded work
+    historyKpiGrid.hidden = !hasWeekWork;
+    historyUnitToggle.hidden = !hasWeekWork;
+    if (hasWeekWork) {
+      historyKpiTime.textContent = formatFocusMinutes(weekMinutes);
+      historyKpiTimeSub.textContent = `Avg ${formatFocusMinutes(Math.round(weekMinutes / activeDays))} / active day`;
+      historyKpiSessions.textContent = String(weekSessions);
+      historyKpiSessionsSub.textContent = `${Math.round(weekMinutes / weekSessions)} min avg session`;
+      historyKpiDays.textContent = `${activeDays} / 7`;
+      historyConsistencyDots.replaceChildren();
+      for (const day of summary.days) {
+        const dot = document.createElement('span');
+        dot.className = `history-consistency-dot${day.sessionCount > 0 ? ' is-active' : ''}${day.date === summary.selectedDay.date ? ' is-selected' : ''}`;
+        dot.title = `${formatWeekdayShort(day.date)}: ${formatFocusMinutes(day.focusMinutes)}`;
+        historyConsistencyDots.append(dot);
+      }
+      if (peakDay) {
+        historyKpiPeak.textContent = formatFocusMinutes(peakDay.focusMinutes);
+        historyKpiPeakSub.textContent = `${formatWeekdayShort(peakDay.date)} · ${peakDay.sessionCount} Pomodoro${peakDay.sessionCount === 1 ? '' : 's'}`;
+      }
+    }
+
+    // Main 7-Day Interactive Bar Chart (Minutes default, Sessions toggleable)
+    const maxMinutes = Math.max(...summary.days.map((d) => d.focusMinutes), 1);
+    const maxSessions = Math.max(...summary.days.map((d) => d.sessionCount), 1);
+    const showingMinutes = historyUnit === 'minutes';
+    historyChartUnitLabel.textContent = showingMinutes ? 'Focus minutes by day' : 'Completed sessions by day';
+    historyChartPeakLabel.textContent = !hasWeekWork
+      ? ''
+      : showingMinutes
+        ? `Peak ${formatFocusMinutes(maxMinutes)}`
+        : `Peak ${maxSessions} session${maxSessions === 1 ? '' : 's'}`;
+    historyBars.dataset.unit = historyUnit;
+    historyBars.setAttribute(
+      'aria-label',
+      showingMinutes ? 'Focus minutes by day' : 'Completed sessions by day',
+    );
+
     historyBars.replaceChildren();
     summary.days.forEach((day, index) => {
       const btn = document.createElement('button');
@@ -2495,22 +2900,29 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       btn.className = `history-bar-btn${day.sessionCount > 0 ? ' has-work' : ''}`;
       btn.dataset.date = day.date;
       btn.dataset.minutes = String(day.focusMinutes);
+      btn.dataset.sessions = String(day.sessionCount);
       btn.setAttribute('aria-pressed', String(day.date === summary.selectedDay.date));
       btn.setAttribute(
         'aria-label',
-        `${formatReadableDay(day.date)}, ${day.sessionCount} completed Pomodoro${day.sessionCount === 1 ? '' : 's'}, ${day.focusMinutes} minutes`,
+        `${formatReadableDay(day.date)}, ${formatFocusMinutes(day.focusMinutes)}, ${day.sessionCount} completed Pomodoro${day.sessionCount === 1 ? '' : 's'}`,
       );
 
-      const count = document.createElement('span');
-      count.className = 'history-bar-count';
-      count.textContent = String(day.sessionCount);
+      const primaryVal = document.createElement('span');
+      primaryVal.className = 'history-bar-count';
+      primaryVal.textContent = showingMinutes
+        ? day.focusMinutes > 0
+          ? formatFocusMinutes(day.focusMinutes)
+          : '0m'
+        : String(day.sessionCount);
 
       const track = document.createElement('span');
       track.className = 'history-bar-track';
       track.setAttribute('aria-hidden', 'true');
       const fill = document.createElement('span');
       fill.className = 'history-bar-fill';
-      fill.style.height = day.sessionCount === 0 ? '4px' : `${Math.max(10, Math.round((day.sessionCount / maxCount) * 66))}px`;
+      const metricValue = showingMinutes ? day.focusMinutes : day.sessionCount;
+      const metricMax = showingMinutes ? maxMinutes : maxSessions;
+      fill.style.height = metricValue === 0 ? '5px' : `${Math.max(12, Math.round((metricValue / metricMax) * 68))}px`;
       track.append(fill);
 
       const weekday = document.createElement('span');
@@ -2521,7 +2933,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       dateNum.className = 'history-bar-date';
       dateNum.textContent = String(Number(day.date.slice(8, 10)));
 
-      btn.append(count, track, weekday, dateNum);
+      btn.append(primaryVal, track, weekday, dateNum);
       btn.addEventListener('click', () => {
         historyDay = day.date;
         void loadHistory(day.date, index);
@@ -2529,31 +2941,81 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       historyBars.append(btn);
     });
 
+    // Selected Day Breakdown & conditional Focus Mix Donut (only when 2+ contributors exist)
     const selected = summary.selectedDay;
     historyDayHeading.textContent = formatReadableDay(selected.date);
     historyDayTotal.textContent = `${selected.sessionCount} Pomodoro${selected.sessionCount === 1 ? '' : 's'} · ${formatFocusMinutes(selected.focusMinutes)} focus time`;
     historyDayTotal.dataset.minutes = String(selected.focusMinutes);
+    if (weekMinutes > 0 && selected.focusMinutes > 0) {
+      historyDayShare.textContent = `${Math.round((selected.focusMinutes / weekMinutes) * 100)}% of week`;
+      historyDayShare.hidden = false;
+    } else {
+      historyDayShare.hidden = true;
+    }
 
     historyRecords.replaceChildren();
     if (selected.tasks.length === 0) {
+      const box = document.createElement('div');
+      box.className = 'history-empty-box';
+      const icon = document.createElement('span');
+      icon.className = 'history-empty-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.innerHTML =
+        '<svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.55"/><path d="M10 6.75v3.5l2.3 1.3" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       const empty = document.createElement('p');
       empty.className = 'empty-state';
       empty.textContent = 'No completed sessions on this day.';
-      historyRecords.append(empty);
+      box.append(icon, empty);
+      historyRecords.append(box);
+      historyEmptyActions.hidden = false;
     } else {
-      for (const entry of selected.tasks) {
+      historyEmptyActions.hidden = true;
+      selected.tasks.forEach((entry, idx) => {
+        const color = HISTORY_SERIES_COLORS[idx % HISTORY_SERIES_COLORS.length]!;
+        const pct = selected.focusMinutes > 0 ? Math.max(4, Math.round((entry.focusMinutes / selected.focusMinutes) * 100)) : 0;
+
         const row = document.createElement('div');
         row.className = 'history-record';
+
+        const topRow = document.createElement('div');
+        topRow.className = 'history-record-top';
+
+        const titleWrap = document.createElement('span');
+        titleWrap.className = 'history-record-title-wrap';
+        const dot = document.createElement('span');
+        dot.className = 'history-record-dot';
+        dot.style.background = color;
+        dot.setAttribute('aria-hidden', 'true');
         const title = document.createElement('span');
         title.className = 'history-record-title';
         title.textContent = entry.taskTitle ?? 'Standalone focus';
+        titleWrap.append(dot, title);
+
         const stats = document.createElement('span');
         stats.className = 'history-record-stats';
         stats.dataset.minutes = String(entry.focusMinutes);
         stats.textContent = `${entry.sessionCount} session${entry.sessionCount === 1 ? '' : 's'} · ${formatFocusMinutes(entry.focusMinutes)}`;
-        row.append(title, stats);
+        topRow.append(titleWrap, stats);
+
+        const bar = document.createElement('div');
+        bar.className = 'history-record-bar';
+        bar.setAttribute('aria-hidden', 'true');
+        const barFill = document.createElement('span');
+        barFill.className = 'history-record-bar-fill';
+        barFill.style.width = `${pct}%`;
+        barFill.style.background = color;
+        bar.append(barFill);
+
+        row.append(topRow, bar);
         historyRecords.append(row);
-      }
+      });
+    }
+
+    const showDonut = selected.tasks.length > 1 && selected.focusMinutes > 0;
+    historyDonutCard.hidden = !showDonut;
+    historyLowerGrid.classList.toggle('has-donut', showDonut);
+    if (showDonut) {
+      renderHistoryDonutChart(selected);
     }
 
     if (focusDayIndex !== null) {
@@ -2565,6 +3027,12 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   async function loadHistory(day: string, focusDayIndex: number | null = null): Promise<void> {
     const sequence = ++historySequence;
     clearPlannerError();
+    if (historyDemoMode) {
+      const summary = buildHistoryDemoSummary(day);
+      historyDay = summary.selectedDay.date;
+      renderHistory(summary, focusDayIndex);
+      return;
+    }
     try {
       const summary = await planner.getWeeklyHistory(day);
       if (sequence !== historySequence) return;
@@ -2629,6 +3097,28 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     const candidate = shiftLocalDate(historyDay, 7);
     void loadHistory(candidate > today ? today : candidate);
   });
+  function setHistoryDemoMode(enabled: boolean): void {
+    historyDemoMode = enabled;
+    announce(enabled ? 'Loaded History demo preview.' : 'Returned to your saved focus history.');
+    void loadHistory(historyDay);
+  }
+  function setHistoryUnit(unit: 'minutes' | 'sessions'): void {
+    if (historyUnit === unit) return;
+    historyUnit = unit;
+    if (latestHistorySummary) {
+      renderHistory(latestHistorySummary);
+    } else {
+      syncHistoryUnitUi();
+    }
+  }
+  historyUnitMinutesBtn.addEventListener('click', () => setHistoryUnit('minutes'));
+  historyUnitSessionsBtn.addEventListener('click', () => setHistoryUnit('sessions'));
+  historyDemoBtn.addEventListener('click', () => {
+    setHistoryDemoMode(!historyDemoMode);
+  });
+  historyGoFocus.addEventListener('click', () => {
+    switchTab('planner');
+  });
 
   timerController.onFocusCompleted(() => {
     void loadDay(selectedDay, selectedTaskId, true);
@@ -2642,6 +3132,9 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   timerController.onSnapshotUpdate((snapshot) => {
     latestSnapshot = snapshot;
     updateActiveTimerPill();
+    if (activeRunningTaskId() !== renderedRunningTaskId) {
+      renderPlanner(false);
+    }
     if (activeTab === 'ai-planner' && aiSession && snapshot.focusMinutes !== aiRenderedFocusMinutes) {
       renderAiDraftList();
     }
@@ -2653,7 +3146,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   header.hidden = false;
   kpiGrid.hidden = false;
   listCard.hidden = false;
-  detailCard.hidden = false;
+  detailCard.hidden = true;
   weeklyInsightCard.hidden = false;
   feedback.hidden = false;
   let savedTab: string | null = null;

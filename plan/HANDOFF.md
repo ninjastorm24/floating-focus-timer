@@ -1,6 +1,8 @@
 # Session handoff
 
-TASK-024, TASK-025, and TASK-026 are Done (55/55 unit tests + Windows Electron key & UI smokes pass). Launch the app to test Gemini live via the AI Planner Settings icon (closing TASK-023's live check), then proceed to TASK-027 (packaged acceptance). [AI Planner handoff](v3/HANDOFF.md)
+The [1.0.1 UI and UX audit](v3/UI_UX_AUDIT.md) is available for product review alongside the existing qualification work.
+
+All five UI/UX improvements from `plan/v3/UI_UX_AUDIT.md` are implemented and verified on branch `v3-ui-ux-audit` (57/57 unit tests + Windows Electron key & UI smokes pass), preserving the History redesign and flagging demo cleanup under TASK-028. Review and merge `v3-ui-ux-audit`, then proceed to TASK-027 (packaged acceptance) and TASK-028 (remove demo preview & release 1.0.1). [AI Planner handoff](v3/HANDOFF.md)
 
 - [v2 · Daily tasks and history](v2/HANDOFF.md)
 - [v1 · Floating timer and Windows qualification](v1/HANDOFF.md)
