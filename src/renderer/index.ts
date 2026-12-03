@@ -1618,6 +1618,10 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     }
     aiModelSelect.value = selectedModel;
     aiModelsRefreshBtn.disabled = !configured || aiLoadingModels;
+    aiModelsRefreshBtn.classList.toggle('is-loading', aiLoadingModels);
+    aiModelTrigger.classList.toggle('is-loading', aiLoadingModels);
+    aiModelTrigger.disabled = aiLoadingModels;
+    aiModelsHint.classList.toggle('is-loading', aiLoadingModels);
     aiModelsRefreshLabel.textContent = aiLoadingModels
       ? 'Testing models…'
       : aiFetchedModels
