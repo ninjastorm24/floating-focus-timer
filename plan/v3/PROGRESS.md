@@ -1,5 +1,18 @@
 # 1.0.1 progress
 
+## 2026-12-03 · TASK-025 atomic draft import and schema v3 migration
+
+Committed TASK-024 at `6e853dd` and completed TASK-025 (`DEC-039`):
+
+- Upgraded `FocusStore` (`src/main/storage.ts`) to `CURRENT_SCHEMA_VERSION = 3` with sequential fresh (0 → 3), v1 (1 → 2 → 3), and v2 (2 → 3) migrations creating `ai_import_receipts` (`operation_id`, `payload_fingerprint`, `planned_date`, `created_task_ids_json`, `row_task_map_json`, `created_at`) and added single-transaction `importTasksBatch` with SHA-256 canonical payload fingerprinting and `ImportReceiptConflictError`.
+- Extended `PlannerService` (`src/main/planner.ts`), `AiPlannerService` (`src/main/ai-planner-session.ts`), `src/shared/ai-planner-types.ts`, `src/main/ipc.ts`, and `src/preload/index.ts` with serialized, receipt-backed `importDraft` (`ai-planner:import-draft`).
+- Updated `tests/v2-storage.smoke.cjs` and `tests/ai-planner-keys.smoke.cjs` for schema v3 and `importDraft`, and added 4 comprehensive tests in `tests/ai-planner-import.test.ts` covering fresh/v1/v2 sequential upgrades, failed-migration rollback and retry, reviewed subset import to a non-today date, replay after draft reset and task deletion, payload conflict rejection, serialized concurrent/overlapping submissions, and mid-batch rollback.
+
+Verification:
+- `npm.cmd run typecheck` passed.
+- `npm.cmd test` passed all **55/55** unit tests.
+- `node tests/ai-planner-keys.smoke.cjs` passed against live Windows Electron.
+
 ## 2026-12-03 · TASK-024 conversation service, draft revisions and stale-response handling
 
 Committed TASK-023 at `3949196` and completed TASK-024:

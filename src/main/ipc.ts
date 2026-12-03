@@ -38,6 +38,7 @@ const aiPlannerChannels = [
   'ai-planner:send-turn',
   'ai-planner:cancel-turn',
   'ai-planner:resolve-pending-revision',
+  'ai-planner:import-draft',
 ] as const;
 
 export function registerTimerIpc(
@@ -260,6 +261,12 @@ export function registerTimerIpc(
     authorizeFull(event);
     if (args.length !== 1) throw new Error('Invalid AI planner request');
     return aiPlanner.resolvePendingRevision(args[0]);
+  });
+
+  ipcMain.handle('ai-planner:import-draft', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 1) throw new Error('Invalid AI planner request');
+    return aiPlanner.importDraft(args[0], planner);
   });
 
   function dispose() {

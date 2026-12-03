@@ -1,6 +1,6 @@
 # Session handoff
 
-TASK-024 is Done (51/51 unit tests + Windows `safeStorage` smoke pass). Next up: TASK-025 (atomic draft import + schema v3 migration) and TASK-026 (AI Planner UI with header Settings icon). [AI Planner handoff](v3/HANDOFF.md)
+TASK-024 and TASK-025 are Done (55/55 unit tests + Windows `safeStorage` smoke pass). Next up: TASK-026 (AI Planner UI with header Settings icon and Dashboard integration). [AI Planner handoff](v3/HANDOFF.md)
 
 - [v2 · Daily tasks and history](v2/HANDOFF.md)
 - [v1 · Floating timer and Windows qualification](v1/HANDOFF.md)

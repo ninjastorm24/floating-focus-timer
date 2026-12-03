@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync, type SQLOutputValue } from 'node:sqlite';
@@ -15,6 +15,7 @@ import {
   type CyclePosition,
   type FocusDurationMinutes,
 } from '../core/focus';
+import { AI_PLANNER_LIMITS } from '../shared/ai-planner-types';
 import type {
   CompletedFocusSession,
   CreateTaskInput,
@@ -31,7 +32,35 @@ import type {
 } from '../shared/v2-types';
 
 export const DATABASE_FILENAME = 'floating-pomodoro.sqlite';
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
+
+export interface BatchImportTaskItem {
+  readonly rowId: string;
+  readonly title: string;
+  readonly estimatedPomodoros: number;
+}
+
+export interface BatchImportTasksInput {
+  readonly operationId: string;
+  readonly plannedDate: string;
+  readonly items: readonly BatchImportTaskItem[];
+}
+
+export interface BatchImportTasksResult {
+  readonly operationId: string;
+  readonly plannedDate: string;
+  readonly replayed: boolean;
+  readonly createdTaskIds: readonly string[];
+  readonly tasks: readonly TaskRecord[];
+  readonly rowToTaskId: Readonly<Record<string, string>>;
+}
+
+export class ImportReceiptConflictError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ImportReceiptConflictError';
+  }
+}
 
 type Row = Record<string, SQLOutputValue>;
 
@@ -331,6 +360,140 @@ export class FocusStore {
     });
   }
 
+  hasImportReceipt(operationId: string): boolean {
+    if (typeof operationId !== 'string' || operationId.trim().length === 0) {
+      return false;
+    }
+    const row = this.db
+      .prepare('SELECT 1 AS present FROM ai_import_receipts WHERE operation_id = ?')
+      .get(operationId.trim());
+    return row !== undefined;
+  }
+
+  importTasksBatch(input: BatchImportTasksInput): BatchImportTasksResult {
+    const operationId = assertNonEmptyId(input.operationId, 'operationId').trim();
+    if (operationId.length > 128) {
+      throw new RangeError('operationId must be 128 characters or fewer');
+    }
+    const plannedDate = assertLocalDate(input.plannedDate, 'plannedDate');
+    if (!Array.isArray(input.items) || input.items.length === 0 || input.items.length > AI_PLANNER_LIMITS.maxSuggestions) {
+      throw new RangeError(`Batch import must include 1-${AI_PLANNER_LIMITS.maxSuggestions} tasks`);
+    }
+
+    const seenRowIds = new Set<string>();
+    const normalizedItems = input.items.map((item) => {
+      const rowId = assertNonEmptyId(item.rowId, 'rowId').trim();
+      if (seenRowIds.has(rowId)) {
+        throw new RangeError(`Duplicate rowId in import batch: ${rowId}`);
+      }
+      seenRowIds.add(rowId);
+      return {
+        rowId,
+        title: normalizeTitle(item.title),
+        estimatedPomodoros: assertEstimate(item.estimatedPomodoros),
+      };
+    });
+
+    const canonicalPayload = JSON.stringify({
+      plannedDate,
+      items: normalizedItems,
+    });
+    const payloadFingerprint = createHash('sha256').update(canonicalPayload).digest('hex');
+
+    return this.inTransaction(() => {
+      const existing = this.db
+        .prepare(`
+          SELECT payload_fingerprint, planned_date, created_task_ids_json, row_task_map_json
+          FROM ai_import_receipts
+          WHERE operation_id = ?
+        `)
+        .get(operationId);
+
+      if (existing) {
+        const storedFingerprint = asString(existing.payload_fingerprint, 'payload_fingerprint');
+        if (storedFingerprint !== payloadFingerprint) {
+          throw new ImportReceiptConflictError(
+            'This import operation ID was already used with a different task payload.',
+          );
+        }
+        const storedDate = asString(existing.planned_date, 'planned_date');
+        const createdTaskIds = JSON.parse(
+          asString(existing.created_task_ids_json, 'created_task_ids_json'),
+        ) as string[];
+        const rowToTaskId = JSON.parse(
+          asString(existing.row_task_map_json, 'row_task_map_json'),
+        ) as Record<string, string>;
+        const tasks: TaskRecord[] = [];
+        for (const taskId of createdTaskIds) {
+          const loaded = this.getTask(taskId);
+          if (loaded) tasks.push(loaded);
+        }
+        return {
+          operationId,
+          plannedDate: storedDate,
+          replayed: true,
+          createdTaskIds,
+          tasks,
+          rowToTaskId,
+        };
+      }
+
+      const timestamp = assertTimestamp(this.now(), 'now');
+      const insertTask = this.db.prepare(`
+        INSERT INTO tasks (id, title, planned_date, estimated_pomodoros, completed, created_at, updated_at)
+        VALUES (?, ?, ?, ?, 0, ?, ?)
+      `);
+
+      const createdTaskIds: string[] = [];
+      const rowToTaskId: Record<string, string> = {};
+      for (const item of normalizedItems) {
+        const taskId = randomUUID();
+        insertTask.run(taskId, item.title, plannedDate, item.estimatedPomodoros, timestamp, timestamp);
+        createdTaskIds.push(taskId);
+        rowToTaskId[item.rowId] = taskId;
+      }
+
+      this.db
+        .prepare(`
+          INSERT INTO ai_import_receipts (
+            operation_id,
+            payload_fingerprint,
+            planned_date,
+            created_task_ids_json,
+            row_task_map_json,
+            created_at
+          )
+          VALUES (?, ?, ?, ?, ?, ?)
+        `)
+        .run(
+          operationId,
+          payloadFingerprint,
+          plannedDate,
+          JSON.stringify(createdTaskIds),
+          JSON.stringify(rowToTaskId),
+          timestamp,
+        );
+
+      const tasks: TaskRecord[] = [];
+      for (const taskId of createdTaskIds) {
+        const created = this.getTask(taskId);
+        if (!created) {
+          throw new Error('Failed to load newly imported task');
+        }
+        tasks.push(created);
+      }
+
+      return {
+        operationId,
+        plannedDate,
+        replayed: false,
+        createdTaskIds,
+        tasks,
+        rowToTaskId,
+      };
+    });
+  }
+
   recordCompletedFocusRun(input: RecordFocusCompletionInput): RecordFocusCompletionResult {
     const runId = assertNonEmptyId(input.runId, 'runId');
     const taskId = input.taskId === null ? null : assertNonEmptyId(input.taskId, 'taskId');
@@ -594,14 +757,14 @@ export class FocusStore {
   }
 
   private initializeSchema(): void {
-    const existingVersion = this.getSchemaVersion();
-    if (existingVersion > CURRENT_SCHEMA_VERSION) {
+    let version = this.getSchemaVersion();
+    if (version > CURRENT_SCHEMA_VERSION) {
       throw new Error(
-        `Unsupported database schema version ${existingVersion} (max supported: ${CURRENT_SCHEMA_VERSION})`,
+        `Unsupported database schema version ${version} (max supported: ${CURRENT_SCHEMA_VERSION})`,
       );
     }
 
-    if (existingVersion < 1) {
+    if (version < 1) {
       const initializedAt = assertTimestamp(this.now(), 'now');
       this.inTransaction(() => {
         this.db.exec(`
@@ -639,6 +802,15 @@ export class FocusStore {
             next_cycle_position INTEGER NOT NULL CHECK(next_cycle_position BETWEEN 1 AND 4),
             updated_at INTEGER NOT NULL
           ) STRICT;
+
+          CREATE TABLE IF NOT EXISTS ai_import_receipts (
+            operation_id TEXT PRIMARY KEY,
+            payload_fingerprint TEXT NOT NULL,
+            planned_date TEXT NOT NULL CHECK(length(planned_date) = 10),
+            created_task_ids_json TEXT NOT NULL,
+            row_task_map_json TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+          ) STRICT;
         `);
 
         this.db
@@ -650,11 +822,32 @@ export class FocusStore {
 
         this.db.exec(`PRAGMA user_version = ${CURRENT_SCHEMA_VERSION}`);
       });
-    } else if (existingVersion < 2) {
+      version = CURRENT_SCHEMA_VERSION;
+    }
+
+    if (version < 2) {
       this.inTransaction(() => {
         this.db.exec('ALTER TABLE focus_sessions ADD COLUMN task_title TEXT NULL');
-        this.db.exec(`PRAGMA user_version = ${CURRENT_SCHEMA_VERSION}`);
+        this.db.exec('PRAGMA user_version = 2');
       });
+      version = 2;
+    }
+
+    if (version < 3) {
+      this.inTransaction(() => {
+        this.db.exec(`
+          CREATE TABLE ai_import_receipts (
+            operation_id TEXT PRIMARY KEY,
+            payload_fingerprint TEXT NOT NULL,
+            planned_date TEXT NOT NULL CHECK(length(planned_date) = 10),
+            created_task_ids_json TEXT NOT NULL,
+            row_task_map_json TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+          ) STRICT;
+        `);
+        this.db.exec('PRAGMA user_version = 3');
+      });
+      version = 3;
     }
   }
 

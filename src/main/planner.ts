@@ -11,7 +11,8 @@ import type {
   UpdateTaskInput,
   WeeklyHistorySummary,
 } from '../shared/v2-types';
-import type { FocusStore } from './storage';
+import { AI_PLANNER_LIMITS } from '../shared/ai-planner-types';
+import type { BatchImportTaskItem, BatchImportTasksInput, BatchImportTasksResult, FocusStore } from './storage';
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -85,6 +86,36 @@ export function parseUpdateTaskInput(raw: unknown): UpdateTaskInput {
   };
 }
 
+export function parseBatchImportTasksInput(raw: unknown): BatchImportTasksInput {
+  const record = parseExactKeys(raw, ['operationId', 'plannedDate', 'items'], 'importTasksBatch payload');
+  if (typeof record.operationId !== 'string' || record.operationId.trim().length === 0 || record.operationId.trim().length > 128) {
+    throw new RangeError('operationId must be a non-empty string (max 128 chars)');
+  }
+  const plannedDate = parseLocalDate(record.plannedDate, 'plannedDate');
+  if (!Array.isArray(record.items) || record.items.length === 0 || record.items.length > AI_PLANNER_LIMITS.maxSuggestions) {
+    throw new RangeError(`Select 1-${AI_PLANNER_LIMITS.maxSuggestions} tasks to import`);
+  }
+  const seenRowIds = new Set<string>();
+  const items: BatchImportTaskItem[] = record.items.map((rawItem) => {
+    const item = parseExactKeys(rawItem, ['rowId', 'title', 'estimatedPomodoros'], 'import task item');
+    const rowId = parseTaskId(item.rowId).trim();
+    if (seenRowIds.has(rowId)) {
+      throw new RangeError('Duplicate draft row selected');
+    }
+    seenRowIds.add(rowId);
+    return {
+      rowId,
+      title: parseTitle(item.title),
+      estimatedPomodoros: parseEstimate(item.estimatedPomodoros),
+    };
+  });
+  return {
+    operationId: record.operationId.trim(),
+    plannedDate,
+    items,
+  };
+}
+
 export class PlannerService {
   constructor(private readonly store: FocusStore) {}
 
@@ -118,5 +149,13 @@ export class PlannerService {
 
   getDashboardMetrics(rawDate: unknown): DashboardMetrics {
     return this.store.getDashboardMetrics(parseLocalDate(rawDate, 'selectedDay'));
+  }
+
+  hasImportReceipt(operationId: string): boolean {
+    return this.store.hasImportReceipt(operationId);
+  }
+
+  importTasksBatch(rawInput: unknown): BatchImportTasksResult {
+    return this.store.importTasksBatch(parseBatchImportTasksInput(rawInput));
   }
 }

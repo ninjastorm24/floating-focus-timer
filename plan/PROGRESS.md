@@ -1,6 +1,6 @@
 # Project progress
 
-TASK-023 (`3949196`, local/Windows `safeStorage` verified; live key round trip pending) and TASK-024 (conversation/revisions/stale-response service + preload IPC, 51/51 tests) are implemented. [AI Planner progress](v3/PROGRESS.md)
+TASK-023 (`3949196`, local/Windows `safeStorage` verified; live key round trip pending), TASK-024 (`6e853dd`, conversation/revisions service), and TASK-025 (atomic draft import + schema v3 receipt migration, 55/55 tests) are implemented. [AI Planner progress](v3/PROGRESS.md)
 
 - [v2 · Daily tasks and history](v2/PROGRESS.md)
 - [v1 · Floating timer and Windows qualification](v1/PROGRESS.md)

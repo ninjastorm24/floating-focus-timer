@@ -1,5 +1,5 @@
 # 1.0.1 handoff
 
-**TASK-024** is Done (51/51 unit tests + Windows Electron `safeStorage` smoke pass). **TASK-023** remains In Progress only for the live Gemini personal-key round trip (which will also be exercisable directly via the AI Planner Settings icon once TASK-026 lands).
+**TASK-024** and **TASK-025** are Done (55/55 unit tests + Windows Electron `safeStorage` smoke pass). **TASK-023** remains In Progress only for the live Gemini personal-key round trip.
 
-Next up: **TASK-025** (atomic draft import + schema v3 durable receipt migration), followed by **TASK-026** (AI Planner sidebar view, header Settings icon + API key dialog, composer, draft editor, and Dashboard refresh). See the [roadmap](IMPLEMENTATION_PLAN.md).
+Next up: **TASK-026** (AI Planner sidebar view, header Settings gear icon + API key modal per `DEC-041`, multiline composer, draft editor, pending-revision conflict controls, Dashboard refresh, narrow/keyboard layout, and end-to-end mocked Electron smoke). See the [roadmap](IMPLEMENTATION_PLAN.md).

@@ -17,10 +17,15 @@ import {
   type AiProviderSuggestion,
   type AiSessionActionResult,
   type AiSessionMessage,
+  type ImportAiDraftInput,
+  type ImportAiDraftResult,
+  type ImportDraftRowInput,
   type SendAiTurnInput,
 } from '../shared/ai-planner-types';
 import type { AiKeyStore } from './ai-planner-keys';
 import type { AiPlanProvider } from './ai-planner-provider';
+import type { PlannerService } from './planner';
+import { ImportReceiptConflictError } from './storage';
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -36,6 +41,91 @@ const SEND_TURN_ALLOWED_KEYS = new Set([
 ]);
 
 const DRAFT_EDIT_KEYS = ['rowId', 'title', 'estimatedPomodoros', 'selected'] as const;
+const IMPORT_DRAFT_KEYS = ['operationId', 'draftRevision', 'plannedDate', 'rows'] as const;
+const IMPORT_ROW_KEYS = ['rowId', 'title', 'estimatedPomodoros'] as const;
+
+export function parseImportAiDraftInput(
+  raw: unknown,
+): { ok: true; value: ImportAiDraftInput } | { ok: false; error: AiPlannerErrorInfo } {
+  const invalid = (message: string): { ok: false; error: AiPlannerErrorInfo } => ({
+    ok: false,
+    error: { code: 'INVALID_INPUT', message },
+  });
+
+  if (!isPlainRecord(raw)) return invalid('Invalid draft import payload.');
+  const keys = Object.keys(raw);
+  if (keys.length !== IMPORT_DRAFT_KEYS.length || !IMPORT_DRAFT_KEYS.every((k) => k in raw)) {
+    return invalid('Draft import payload contains invalid fields.');
+  }
+
+  if (typeof raw.operationId !== 'string') return invalid('Invalid import operation ID.');
+  const operationId = raw.operationId.trim();
+  if (operationId.length === 0 || operationId.length > 128) {
+    return invalid('Invalid import operation ID.');
+  }
+
+  if (typeof raw.draftRevision !== 'number' || !Number.isInteger(raw.draftRevision) || raw.draftRevision < 1) {
+    return invalid('Invalid draft revision.');
+  }
+
+  if (!isValidLocalDate(raw.plannedDate)) {
+    return invalid('Invalid destination date.');
+  }
+
+  if (!Array.isArray(raw.rows) || raw.rows.length === 0 || raw.rows.length > AI_PLANNER_LIMITS.maxSuggestions) {
+    return invalid('Select at least one task to import.');
+  }
+
+  const seenRowIds = new Set<string>();
+  const rows: ImportDraftRowInput[] = [];
+  for (const item of raw.rows) {
+    if (!isPlainRecord(item)) return invalid('Invalid task row selected for import.');
+    const itemKeys = Object.keys(item);
+    if (itemKeys.length !== IMPORT_ROW_KEYS.length || !IMPORT_ROW_KEYS.every((k) => k in item)) {
+      return invalid('Selected task row contains invalid fields.');
+    }
+    if (typeof item.rowId !== 'string' || item.rowId.trim().length === 0) {
+      return invalid('Invalid task row identifier.');
+    }
+    const rowId = item.rowId.trim();
+    if (seenRowIds.has(rowId)) {
+      return invalid('Duplicate task row selected.');
+    }
+    seenRowIds.add(rowId);
+
+    if (typeof item.title !== 'string') return invalid('Task title must be a string.');
+    const title = item.title.trim();
+    if (title.length === 0 || title.length > AI_PLANNER_LIMITS.maxTaskTitleChars) {
+      return invalid(`Task titles must be 1-${AI_PLANNER_LIMITS.maxTaskTitleChars} characters.`);
+    }
+    if (
+      typeof item.estimatedPomodoros !== 'number' ||
+      !Number.isInteger(item.estimatedPomodoros) ||
+      item.estimatedPomodoros < AI_PLANNER_LIMITS.minEstimatedPomodoros ||
+      item.estimatedPomodoros > AI_PLANNER_LIMITS.maxEstimatedPomodoros
+    ) {
+      return invalid(
+        `Estimated Pomodoros must be an integer between ${AI_PLANNER_LIMITS.minEstimatedPomodoros} and ${AI_PLANNER_LIMITS.maxEstimatedPomodoros}.`,
+      );
+    }
+
+    rows.push({
+      rowId,
+      title,
+      estimatedPomodoros: item.estimatedPomodoros,
+    });
+  }
+
+  return {
+    ok: true,
+    value: {
+      operationId,
+      draftRevision: raw.draftRevision,
+      plannedDate: raw.plannedDate,
+      rows,
+    },
+  };
+}
 
 export function parseSendAiTurnInput(
   raw: unknown,
@@ -168,6 +258,7 @@ export class AiPlannerService {
   private nextDraftRevision = 1;
   private epoch = 0;
   private activeRequest: { readonly epoch: number; readonly controller: AbortController } | null = null;
+  private importQueue: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly keys: AiKeyStore,
@@ -370,6 +461,165 @@ export class AiPlannerService {
       }
     }
     return true;
+  }
+
+  importDraft(rawInput: unknown, planner: PlannerService): Promise<ImportAiDraftResult> {
+    const run = this.importQueue.then(() => this.performImport(rawInput, planner));
+    this.importQueue = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  private performImport(rawInput: unknown, planner: PlannerService): ImportAiDraftResult {
+    const parsed = parseImportAiDraftInput(rawInput);
+    if (!parsed.ok) {
+      return { ok: false, error: parsed.error, session: this.getSession() };
+    }
+    const input = parsed.value;
+
+    // Durable replay succeeds even if the draft has since advanced, been reset, or tasks were deleted.
+    if (planner.hasImportReceipt(input.operationId)) {
+      try {
+        const replayed = planner.importTasksBatch({
+          operationId: input.operationId,
+          plannedDate: input.plannedDate,
+          items: input.rows,
+        });
+        if (this.draft && this.draft.revision === input.draftRevision) {
+          this.applyImportedRowsToDraft(input.rows, replayed.rowToTaskId);
+        }
+        return {
+          ok: true,
+          outcome: {
+            operationId: replayed.operationId,
+            plannedDate: replayed.plannedDate,
+            replayed: replayed.replayed,
+            createdTaskIds: replayed.createdTaskIds,
+            tasks: replayed.tasks,
+            importedRowIds: Object.keys(replayed.rowToTaskId),
+          },
+          session: this.getSession(),
+        };
+      } catch (error) {
+        if (error instanceof ImportReceiptConflictError) {
+          return {
+            ok: false,
+            error: {
+              code: 'INVALID_INPUT',
+              message: 'This import operation ID was already used with a different set of tasks.',
+            },
+            session: this.getSession(),
+          };
+        }
+        return {
+          ok: false,
+          error: {
+            code: 'STORAGE_FAILED',
+            message: 'Could not verify the prior import receipt. No tasks were changed.',
+          },
+          session: this.getSession(),
+        };
+      }
+    }
+
+    if (!this.draft || this.draft.revision !== input.draftRevision) {
+      return {
+        ok: false,
+        error: {
+          code: 'STALE_DRAFT',
+          message: 'This task draft is no longer current. Review the latest draft before importing.',
+        },
+        session: this.getSession(),
+      };
+    }
+
+    const byRowId = new Map(this.draft.rows.map((row) => [row.rowId, row]));
+    for (const submitted of input.rows) {
+      const row = byRowId.get(submitted.rowId);
+      if (!row) {
+        return {
+          ok: false,
+          error: {
+            code: 'STALE_DRAFT',
+            message: 'One or more selected suggestions are no longer in the current draft.',
+          },
+          session: this.getSession(),
+        };
+      }
+      if (row.imported) {
+        return {
+          ok: false,
+          error: {
+            code: 'STALE_DRAFT',
+            message: 'One or more selected suggestions were already imported to Daily Tasks.',
+          },
+          session: this.getSession(),
+        };
+      }
+    }
+
+    try {
+      const committed = planner.importTasksBatch({
+        operationId: input.operationId,
+        plannedDate: input.plannedDate,
+        items: input.rows,
+      });
+      this.applyImportedRowsToDraft(input.rows, committed.rowToTaskId);
+      this.lastError = null;
+      return {
+        ok: true,
+        outcome: {
+          operationId: committed.operationId,
+          plannedDate: committed.plannedDate,
+          replayed: committed.replayed,
+          createdTaskIds: committed.createdTaskIds,
+          tasks: committed.tasks,
+          importedRowIds: Object.keys(committed.rowToTaskId),
+        },
+        session: this.getSession(),
+      };
+    } catch (error) {
+      if (error instanceof ImportReceiptConflictError) {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_INPUT',
+            message: 'This import operation ID was already used with a different set of tasks.',
+          },
+          session: this.getSession(),
+        };
+      }
+      return {
+        ok: false,
+        error: {
+          code: 'STORAGE_FAILED',
+          message: 'Could not import the selected tasks. No tasks were added.',
+        },
+        session: this.getSession(),
+      };
+    }
+  }
+
+  private applyImportedRowsToDraft(
+    submittedRows: readonly ImportDraftRowInput[],
+    rowToTaskId: Readonly<Record<string, string>>,
+  ): void {
+    if (!this.draft) return;
+    const submittedById = new Map(submittedRows.map((row) => [row.rowId, row]));
+    for (const row of this.draft.rows) {
+      const taskId = rowToTaskId[row.rowId];
+      if (!taskId) continue;
+      const submitted = submittedById.get(row.rowId);
+      if (submitted) {
+        row.title = submitted.title;
+        row.estimatedPomodoros = submitted.estimatedPomodoros;
+      }
+      row.imported = true;
+      row.importedTaskId = taskId;
+      row.selected = false;
+    }
   }
 
   async sendTurn(rawInput: unknown): Promise<AiSessionActionResult> {

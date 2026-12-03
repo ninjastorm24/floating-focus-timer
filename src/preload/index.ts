@@ -43,6 +43,7 @@ const aiPlanner: AiPlannerApi = {
   sendTurn: (input) => ipcRenderer.invoke('ai-planner:send-turn', input),
   cancelTurn: () => ipcRenderer.invoke('ai-planner:cancel-turn'),
   resolvePendingRevision: (accept) => ipcRenderer.invoke('ai-planner:resolve-pending-revision', accept),
+  importDraft: (input) => ipcRenderer.invoke('ai-planner:import-draft', input),
 };
 
 contextBridge.exposeInMainWorld('timer', timer);

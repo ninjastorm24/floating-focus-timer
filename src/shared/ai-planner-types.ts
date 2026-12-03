@@ -4,6 +4,7 @@ import {
   MIN_TASK_ESTIMATE,
   type FocusDurationMinutes,
 } from '../core/focus';
+import type { TaskRecord } from './v2-types';
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
@@ -162,6 +163,32 @@ export type AiSessionActionResult =
   | { readonly ok: true; readonly session: AiPlannerSessionSnapshot }
   | { readonly ok: false; readonly error: AiPlannerErrorInfo; readonly session: AiPlannerSessionSnapshot };
 
+export interface ImportDraftRowInput {
+  readonly rowId: string;
+  readonly title: string;
+  readonly estimatedPomodoros: number;
+}
+
+export interface ImportAiDraftInput {
+  readonly operationId: string;
+  readonly draftRevision: number;
+  readonly plannedDate: string;
+  readonly rows: readonly ImportDraftRowInput[];
+}
+
+export interface ImportAiDraftOutcome {
+  readonly operationId: string;
+  readonly plannedDate: string;
+  readonly replayed: boolean;
+  readonly createdTaskIds: readonly string[];
+  readonly tasks: readonly TaskRecord[];
+  readonly importedRowIds: readonly string[];
+}
+
+export type ImportAiDraftResult =
+  | { readonly ok: true; readonly outcome: ImportAiDraftOutcome; readonly session: AiPlannerSessionSnapshot }
+  | { readonly ok: false; readonly error: AiPlannerErrorInfo; readonly session: AiPlannerSessionSnapshot };
+
 export interface AiPlannerApi {
   getKeyStatus(): Promise<AiKeyStatus>;
   setApiKey(input: SetAiApiKeyInput): Promise<AiKeyActionResult>;
@@ -171,4 +198,5 @@ export interface AiPlannerApi {
   sendTurn(input: SendAiTurnInput): Promise<AiSessionActionResult>;
   cancelTurn(): Promise<AiPlannerSessionSnapshot>;
   resolvePendingRevision(accept: boolean): Promise<AiSessionActionResult>;
+  importDraft(input: ImportAiDraftInput): Promise<ImportAiDraftResult>;
 }

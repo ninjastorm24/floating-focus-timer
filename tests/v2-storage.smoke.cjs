@@ -168,12 +168,13 @@ async function verifyFreshInstall(exe) {
     const dbPath = join(profile, DATABASE_FILENAME);
     const db = new DatabaseSync(dbPath);
     try {
-      assert.equal(db.prepare('PRAGMA user_version').get().user_version, 2);
+      assert.equal(db.prepare('PRAGMA user_version').get().user_version, 3);
       const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map((r) => r.name);
-      assert.deepEqual(tables, ['cycle_state', 'focus_sessions', 'tasks']);
+      assert.deepEqual(tables, ['ai_import_receipts', 'cycle_state', 'focus_sessions', 'tasks']);
       assert.equal(db.prepare('SELECT next_cycle_position FROM cycle_state WHERE id = 1').get().next_cycle_position, 1);
       assert.equal(db.prepare('SELECT COUNT(*) AS n FROM tasks').get().n, 0);
       assert.equal(db.prepare('SELECT COUNT(*) AS n FROM focus_sessions').get().n, 0);
+      assert.equal(db.prepare('SELECT COUNT(*) AS n FROM ai_import_receipts').get().n, 0);
     } finally {
       db.close();
     }

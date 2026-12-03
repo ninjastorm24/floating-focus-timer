@@ -157,7 +157,7 @@ async function main() {
 
     assert.equal(
       await evaluate(instance.renderer, 'Object.keys(window.aiPlanner).sort().join(",")'),
-      'cancelTurn,forgetApiKey,getKeyStatus,getSession,resetSession,resolvePendingRevision,sendTurn,setApiKey',
+      'cancelTurn,forgetApiKey,getKeyStatus,getSession,importDraft,resetSession,resolvePendingRevision,sendTurn,setApiKey',
     );
     assert.equal(
       await evaluate(instance.renderer, 'Object.keys(window.planner).sort().join(",")'),
