@@ -661,11 +661,12 @@ select:disabled { opacity: 0.6; cursor: not-allowed; }
 .task-row {
   width: 100%;
   min-height: 44px;
-  padding: 7px 11px;
+  padding: 8px 12px;
   border: 1px solid transparent;
   border-radius: 12px;
   background: var(--surface-soft);
-  display: flex;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 74px;
   align-items: center;
   gap: 10px;
   text-align: left;
@@ -673,13 +674,13 @@ select:disabled { opacity: 0.6; cursor: not-allowed; }
   transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 .task-row:hover {
-  background: #f3effd;
+  background: #f5f2fe;
   border-color: var(--violet-border);
 }
 .task-row[aria-pressed="true"] {
-  background: #f4f0fe;
-  border-color: #9b86ec;
-  box-shadow: 0 2px 10px rgba(98, 70, 212, 0.09);
+  background: linear-gradient(90deg, #f2ecff 0%, #f8f6ff 100%);
+  border-color: #b8a5f5;
+  box-shadow: inset 3px 0 0 var(--violet), 0 2px 10px rgba(98, 70, 212, 0.08);
 }
 .task-row .task-check {
   width: 20px;
@@ -746,27 +747,48 @@ select:disabled { opacity: 0.6; cursor: not-allowed; }
   color: var(--muted);
 }
 .task-row-badge {
+  justify-self: end;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
-  width: 96px;
+  gap: 5px;
   padding: 3px 8px;
-  border-radius: 999px;
+  border: 1px solid transparent;
+  border-radius: 8px;
   font-size: 11px;
-  font-weight: 650;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   white-space: nowrap;
+  background: transparent;
+  color: #8a82a4;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.task-row-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1.5px solid #b8b0cf;
   flex-shrink: 0;
-  background: #f1eefb;
-  color: #6b58bd;
 }
 .task-row[aria-pressed="true"] .task-row-badge {
-  background: #e5ddfc;
-  color: var(--violet);
+  background: #ebe3ff;
+  border-color: #cbbcf8;
+  color: #5234c7;
+  font-weight: 650;
+}
+.task-row[aria-pressed="true"] .task-row-badge::before {
+  border-color: var(--violet);
+  background: var(--violet);
+  box-shadow: 0 0 0 2px rgba(98, 70, 212, 0.18);
 }
 .task-row.is-done .task-row-badge {
   background: var(--done-soft);
+  border-color: #bce4ce;
   color: var(--done);
+  font-weight: 650;
+}
+.task-row.is-done .task-row-badge::before {
+  display: none;
 }
 
 .empty-state, .muted {

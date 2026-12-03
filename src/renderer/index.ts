@@ -1068,7 +1068,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
 
         const badge = document.createElement('span');
         badge.className = 'task-row-badge';
-        badge.textContent = task.completed ? '✓ Completed' : isSelected ? 'Focus' : 'Planned';
+        badge.textContent = task.completed ? '✓ Done' : isSelected ? 'Focus' : 'Planned';
 
         row.append(checkBtn, body, badge);
         row.addEventListener('click', () => {
