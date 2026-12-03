@@ -1,37 +1,26 @@
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { existsSync, watch } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const rootDir = resolve('.');
 const electronBinary = require('electron');
-const tscCli = require.resolve('typescript/bin/tsc');
+const tscCli = join(dirname(require.resolve('typescript/package.json')), 'bin', 'tsc');
 
 function log(message) {
   process.stdout.write(`[dev] ${message}\n`);
 }
 
-function runInitialBuild() {
-  log('Running initial TypeScript build...');
-  const result = spawnSync(process.execPath, [tscCli], {
-    cwd: rootDir,
-    stdio: 'inherit',
-  });
-  if (result.status !== 0) {
-    process.exit(result.status ?? 1);
-  }
-}
-
 function main() {
-  runInitialBuild();
-
+  log('Starting TypeScript compiler in watch mode...');
   const tscWatch = spawn(process.execPath, [tscCli, '--watch', '--preserveWatchOutput'], {
     cwd: rootDir,
-    stdio: 'inherit',
+    stdio: ['ignore', 'pipe', 'pipe'],
   });
 
   let electronChild = null;
+  let started = false;
   let restarting = false;
   let shuttingDown = false;
   let restartTimer = null;
@@ -95,7 +84,7 @@ function main() {
     restartTimer = setTimeout(() => {
       restartTimer = null;
       if (shuttingDown) return;
-      log(`Main/preload changed (${changedLabel}) — restarting Electron...`);
+      log(`Main/preload changed (${changedLabel}) - restarting Electron...`);
       if (!electronChild || electronChild.exitCode !== null) {
         launchElectron();
         return;
@@ -105,17 +94,34 @@ function main() {
     }, 250);
   }
 
-  const mainDirs = ['dist/src/main', 'dist/src/preload', 'dist/src/core', 'dist/src/shared'];
-  for (const relDir of mainDirs) {
-    const absDir = join(rootDir, relDir);
-    if (!existsSync(absDir)) continue;
-    const watcher = watch(absDir, (_eventType, filename) => {
-      if (typeof filename === 'string' && filename.endsWith('.js')) {
-        scheduleMainRestart(`${relDir}/${filename}`);
-      }
-    });
-    watchers.push(watcher);
+  function attachMainWatchers() {
+    const mainDirs = ['dist/src/main', 'dist/src/preload', 'dist/src/core', 'dist/src/shared'];
+    for (const relDir of mainDirs) {
+      const absDir = join(rootDir, relDir);
+      if (!existsSync(absDir)) continue;
+      const watcher = watch(absDir, (_eventType, filename) => {
+        if (typeof filename === 'string' && filename.endsWith('.js')) {
+          scheduleMainRestart(`${relDir}/${filename}`);
+        }
+      });
+      watchers.push(watcher);
+    }
   }
+
+  tscWatch.stdout.on('data', (chunk) => {
+    const text = chunk.toString();
+    process.stdout.write(text);
+    if (!started && /Watching for file changes/i.test(text)) {
+      started = true;
+      attachMainWatchers();
+      log('Live reload active: UI edits auto-reload the window; main/preload edits auto-restart Electron.');
+      launchElectron();
+    }
+  });
+
+  tscWatch.stderr.on('data', (chunk) => {
+    process.stderr.write(chunk);
+  });
 
   process.on('SIGINT', () => shutdown(0));
   process.on('SIGTERM', () => shutdown(0));
@@ -125,9 +131,6 @@ function main() {
       shutdown(code ?? 1);
     }
   });
-
-  log('Live reload active: UI edits auto-reload the window; main/preload edits auto-restart Electron.');
-  launchElectron();
 }
 
 main();
