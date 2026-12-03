@@ -5,6 +5,7 @@ type PlannerBridge = import('../shared/v2-types').PlannerApi;
 type PlannerTask = import('../shared/v2-types').TaskRecord;
 type WeeklyHistory = import('../shared/v2-types').WeeklyHistorySummary;
 type DashboardData = import('../shared/v2-types').DashboardMetrics;
+type AppThemeName = import('../shared/v2-types').AppTheme;
 type AiPlannerBridge = import('../shared/ai-planner-types').AiPlannerApi;
 type AiSessionView = import('../shared/ai-planner-types').AiPlannerSessionSnapshot;
 type AiKeyStatusView = import('../shared/ai-planner-types').AiKeyStatus;
@@ -20,6 +21,39 @@ interface Window {
 
 const compactMode = location.pathname === '/compact.html';
 const isMacPlatform = /Mac/i.test(navigator.userAgent);
+const VALID_THEMES: ReadonlySet<string> = new Set(['violet', 'blue', 'green', 'teal', 'rose']);
+const THEME_STORAGE_KEY = 'fp-theme';
+
+function normalizeTheme(value: unknown): AppThemeName {
+  return typeof value === 'string' && VALID_THEMES.has(value) ? (value as AppThemeName) : 'violet';
+}
+
+function applyThemeToDocument(theme: AppThemeName, syncStorage = false): void {
+  if (theme === 'violet') {
+    delete document.documentElement.dataset.theme;
+  } else {
+    document.documentElement.dataset.theme = theme;
+  }
+  if (syncStorage) {
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage errors if unavailable
+    }
+  }
+}
+
+try {
+  applyThemeToDocument(normalizeTheme(localStorage.getItem(THEME_STORAGE_KEY)), false);
+} catch {
+  // Ignore storage errors if unavailable
+}
+window.addEventListener('storage', (event) => {
+  if (event.key === THEME_STORAGE_KEY) {
+    applyThemeToDocument(normalizeTheme(event.newValue), false);
+  }
+});
+
 document.documentElement.classList.toggle('compact', compactMode);
 document.documentElement.dataset.platform = isMacPlatform ? 'darwin' : 'win32';
 const aiKeyEncryptionHint = document.querySelector<HTMLElement>('#ai-key-encryption-hint');
@@ -294,14 +328,14 @@ function createEmptyTasksIllustrationSvg(): SVGSVGElement {
   const defs = createSvgEl('defs', {});
   const haloGrad = createSvgEl('radialGradient', { id: 'emptyHaloGrad', cx: '50%', cy: '50%', r: '50%' });
   haloGrad.append(
-    createSvgEl('stop', { offset: '0%', 'stop-color': '#9b7ff7', 'stop-opacity': '0.26' }),
-    createSvgEl('stop', { offset: '65%', 'stop-color': '#b9a3fb', 'stop-opacity': '0.10' }),
+    createSvgEl('stop', { offset: '0%', 'stop-color': 'var(--wave-back-2)', 'stop-opacity': '0.26' }),
+    createSvgEl('stop', { offset: '65%', 'stop-color': 'var(--wave-back-1)', 'stop-opacity': '0.10' }),
     createSvgEl('stop', { offset: '100%', 'stop-color': '#ffffff', 'stop-opacity': '0' }),
   );
   const badgeGrad = createSvgEl('linearGradient', { id: 'emptyBadgeGrad', x1: '0', y1: '0', x2: '1', y2: '1' });
   badgeGrad.append(
-    createSvgEl('stop', { offset: '0%', 'stop-color': '#8869f6' }),
-    createSvgEl('stop', { offset: '100%', 'stop-color': '#5b3fd1' }),
+    createSvgEl('stop', { offset: '0%', 'stop-color': 'var(--accent-bright)' }),
+    createSvgEl('stop', { offset: '100%', 'stop-color': 'var(--violet)' }),
   );
   defs.append(haloGrad, badgeGrad);
   svg.append(defs);
@@ -315,7 +349,7 @@ function createEmptyTasksIllustrationSvg(): SVGSVGElement {
   svg.append(createSvgEl('ellipse', {
     class: 'empty-illu-shadow',
     cx: '60', cy: '86', rx: '27', ry: '4.2',
-    fill: '#5b3fd1',
+    fill: 'var(--violet)',
     opacity: '0.13',
   }));
 
@@ -324,8 +358,8 @@ function createEmptyTasksIllustrationSvg(): SVGSVGElement {
   backGroup.append(createSvgEl('rect', {
     x: '27', y: '20', width: '60', height: '54', rx: '12',
     transform: 'rotate(-7 57 47)',
-    fill: '#ede7ff',
-    stroke: '#d6c9fa',
+    fill: 'var(--violet-soft)',
+    stroke: 'var(--violet-border)',
     'stroke-width': '1.2',
   }));
   svg.append(backGroup);
@@ -336,50 +370,50 @@ function createEmptyTasksIllustrationSvg(): SVGSVGElement {
     createSvgEl('rect', {
       x: '31', y: '18', width: '60', height: '56', rx: '13',
       fill: '#ffffff',
-      stroke: '#ddd3f9',
+      stroke: 'var(--violet-border)',
       'stroke-width': '1.4',
     }),
     // Subtle header accent bar
     createSvgEl('rect', {
       x: '49', y: '24', width: '24', height: '3.5', rx: '1.75',
-      fill: '#e3d9fb',
+      fill: 'var(--bar-empty)',
     }),
     // Row 1
     createSvgEl('rect', {
       x: '39', y: '34', width: '8', height: '8', rx: '2.5',
-      fill: '#f1ecff',
-      stroke: '#b6a1f6',
+      fill: 'var(--violet-soft)',
+      stroke: 'var(--accent-border-strong)',
       'stroke-width': '1.2',
     }),
     createSvgEl('rect', {
       class: 'empty-illu-bar empty-illu-bar-1',
       x: '51', y: '36', width: '31', height: '4', rx: '2',
-      fill: '#cfc1fa',
+      fill: 'var(--bar-work)',
     }),
     // Row 2
     createSvgEl('rect', {
       x: '39', y: '47', width: '8', height: '8', rx: '2.5',
-      fill: '#f6f3ff',
-      stroke: '#cdc0f7',
+      fill: 'var(--surface-soft)',
+      stroke: 'var(--violet-border)',
       'stroke-width': '1.2',
     }),
     createSvgEl('rect', {
       class: 'empty-illu-bar empty-illu-bar-2',
       x: '51', y: '49', width: '23', height: '4', rx: '2',
-      fill: '#dfd5fb',
+      fill: 'var(--bar-empty)',
     }),
     // Row 3 (open dashed slot)
     createSvgEl('rect', {
       x: '39', y: '60', width: '43', height: '6.5', rx: '3.25',
-      fill: '#faf8ff',
-      stroke: '#d6cbf8',
+      fill: 'var(--surface-soft)',
+      stroke: 'var(--violet-border)',
       'stroke-width': '1.1',
       'stroke-dasharray': '3 2.5',
     }),
   );
   svg.append(cardGroup);
 
-  // Floating violet check badge
+  // Floating check badge
   const badgeGroup = createSvgEl('g', { class: 'empty-illu-badge' });
   badgeGroup.append(
     createSvgEl('circle', {
@@ -402,12 +436,12 @@ function createEmptyTasksIllustrationSvg(): SVGSVGElement {
   svg.append(createSvgEl('path', {
     class: 'empty-illu-sparkle empty-illu-sparkle-a',
     d: 'M20 28c.45 2.7 1.65 3.9 4.35 4.35-2.7.45-3.9 1.65-4.35 4.35-.45-2.7-1.65-3.9-4.35-4.35 2.7-.45 3.9-1.65 4.35-4.35Z',
-    fill: '#8b6cf6',
+    fill: 'var(--accent-bright)',
   }));
   svg.append(createSvgEl('path', {
     class: 'empty-illu-sparkle empty-illu-sparkle-b',
     d: 'M102 54c.32 1.9 1.15 2.75 3.05 3.05-1.9.32-2.75 1.15-3.05 3.05-.32-1.9-1.15-2.75-3.05-3.05 1.9-.32 2.75-1.15 3.05-3.05Z',
-    fill: '#a68df8',
+    fill: 'var(--wave-back-2)',
   }));
 
   return svg;
@@ -948,6 +982,8 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const appSettingsTaskCount = document.querySelector<HTMLElement>('#app-settings-task-count')!;
   const appSettingsSessionCount = document.querySelector<HTMLElement>('#app-settings-session-count')!;
   const appSettingsKeyStatus = document.querySelector<HTMLElement>('#app-settings-key-status')!;
+  const themePicker = document.querySelector<HTMLElement>('#theme-picker')!;
+  const themeButtons = Array.from(themePicker.querySelectorAll<HTMLButtonElement>('[data-theme-option]'));
   const resetIncludeAiKey = document.querySelector<HTMLInputElement>('#reset-include-ai-key')!;
   const resetConfirmInput = document.querySelector<HTMLInputElement>('#reset-confirm-input')!;
   const appSettingsError = document.querySelector<HTMLElement>('#app-settings-error')!;
@@ -3220,6 +3256,50 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
 
   let appSettingsOpener: HTMLElement | null = null;
   let resettingAppData = false;
+  let currentTheme: AppThemeName = normalizeTheme(document.documentElement.dataset.theme);
+
+  function syncThemePickerUi(theme: AppThemeName): void {
+    currentTheme = theme;
+    for (const btn of themeButtons) {
+      const selected = btn.dataset.themeOption === theme;
+      btn.setAttribute('aria-checked', String(selected));
+      btn.tabIndex = selected ? 0 : -1;
+    }
+  }
+
+  async function selectAppTheme(nextTheme: AppThemeName): Promise<void> {
+    if (nextTheme === currentTheme) return;
+    applyThemeToDocument(nextTheme, true);
+    syncThemePickerUi(nextTheme);
+    try {
+      const persisted = await planner.setTheme(nextTheme);
+      applyThemeToDocument(persisted, true);
+      syncThemePickerUi(persisted);
+    } catch {
+      appSettingsError.textContent = 'Could not save theme preference.';
+      appSettingsError.hidden = false;
+    }
+  }
+
+  for (const btn of themeButtons) {
+    btn.addEventListener('click', () => {
+      const option = btn.dataset.themeOption;
+      if (option) void selectAppTheme(normalizeTheme(option));
+    });
+  }
+  themePicker.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft' && event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+      return;
+    }
+    const idx = themeButtons.findIndex((b) => b === document.activeElement);
+    if (idx < 0) return;
+    event.preventDefault();
+    const delta = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1;
+    const nextBtn = themeButtons[(idx + delta + themeButtons.length) % themeButtons.length]!;
+    nextBtn.focus();
+    const option = nextBtn.dataset.themeOption;
+    if (option) void selectAppTheme(normalizeTheme(option));
+  });
 
   function syncResetConfirmState(): void {
     const confirmed = resetConfirmInput.value.trim().toUpperCase() === 'RESET';
@@ -3264,6 +3344,8 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       appSettingsTaskCount.textContent = String(summary.taskCount);
       appSettingsSessionCount.textContent = String(summary.completedSessionCount);
       appSettingsKeyStatus.textContent = summary.aiKeyConfigured ? 'Saved' : 'Not set';
+      applyThemeToDocument(summary.theme, true);
+      syncThemePickerUi(summary.theme);
     } catch {
       appSettingsTaskCount.textContent = '—';
       appSettingsSessionCount.textContent = '—';
@@ -3324,6 +3406,8 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
         aiFetchedModels = null;
         aiTestedModelsCount = null;
       }
+      applyThemeToDocument('violet', true);
+      syncThemePickerUi('violet');
       timerController.setSelectedTask(null, true);
       closeAppSettingsDialog(false);
       switchTab('planner');
@@ -3411,6 +3495,12 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     savedTab = null;
   }
   const initialLoad = loadDay(selectedDay);
+  void planner.getTheme().then((savedTheme) => {
+    applyThemeToDocument(savedTheme, true);
+    syncThemePickerUi(savedTheme);
+  }).catch(() => {
+    syncThemePickerUi(currentTheme);
+  });
   if (savedTab === 'ai-planner' || savedTab === 'history') {
     switchTab(savedTab);
   }

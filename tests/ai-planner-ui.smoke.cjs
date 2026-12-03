@@ -430,12 +430,20 @@ async function main() {
       return compact.webContents.executeJavaScript("window.timer.expand()");
     })()`);
 
+    // Switch theme to Teal in App Settings before relaunch so we verify persistence across restart
+    await evaluate(instance.renderer, "document.getElementById('app-settings-btn').click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('app-settings-dialog').open === true"), 'settings dialog for theme');
+    await evaluate(instance.renderer, "document.querySelector('[data-theme-option=\"teal\"]').click(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.documentElement.dataset.theme === 'teal'"), 'teal theme applied');
+    await evaluate(instance.renderer, "document.getElementById('app-settings-cancel').click(); true");
+
     await instance.closeCleanly();
     instance = null;
 
-    // Launch 2 (Relaunch): verify both existing & imported tasks persist offline on Dashboard, saved key and chosen model persist
+    // Launch 2 (Relaunch): verify both existing & imported tasks persist offline on Dashboard, saved key, theme, and chosen model persist
     instance = await launchElectron(profile, exeArg);
     await waitFor(() => evaluate(instance.renderer, "document.querySelectorAll('.task-row').length === 2"), 'persisted 2 tasks');
+    await waitFor(() => evaluate(instance.renderer, "document.documentElement.dataset.theme === 'teal'"), 'persisted teal theme');
     assert.match(await evaluate(instance.renderer, "document.getElementById('task-list').textContent"), /Learn SMC order blocks \(focused\)/);
     await evaluate(instance.renderer, "document.querySelectorAll('.task-row .task-select-btn')[1].click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('detail-title').textContent === 'Learn SMC order blocks (focused)'"), 'persisted imported task details');
@@ -469,6 +477,7 @@ async function main() {
     await evaluate(instance.renderer, "document.getElementById('app-settings-form').requestSubmit(); true");
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('app-settings-dialog').open === false"), 'app settings closed after reset');
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('task-list').textContent.includes('No tasks planned')"), 'tasks wiped to clean slate');
+    assert.equal(await evaluate(instance.renderer, "document.documentElement.dataset.theme ?? 'violet'"), 'violet');
     assert.equal(await evaluate(instance.renderer, "document.getElementById('session-view').dataset.phase"), 'Ready');
     assert.equal(await evaluate(instance.renderer, "document.getElementById('remaining').textContent"), '25:00');
     await evaluate(instance.renderer, "document.getElementById('tab-ai-planner').click(); true");

@@ -65,12 +65,12 @@
           <path d="M0 104 C54 78, 96 116, 148 86 C178 69, 202 76, 220 88 L220 130 L0 130 Z" fill="url(#waveGradFront)"/>
           <defs>
             <linearGradient id="waveGradBack" x1="0" y1="50" x2="220" y2="130" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#c9b8fb" stop-opacity="0.34"/>
-              <stop offset="100%" stop-color="#9e87f7" stop-opacity="0.22"/>
+              <stop offset="0%" stop-color="var(--wave-back-1)" stop-opacity="0.34"/>
+              <stop offset="100%" stop-color="var(--wave-back-2)" stop-opacity="0.22"/>
             </linearGradient>
             <linearGradient id="waveGradFront" x1="0" y1="70" x2="220" y2="130" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#b69ef9" stop-opacity="0.46"/>
-              <stop offset="100%" stop-color="#8b70f3" stop-opacity="0.32"/>
+              <stop offset="0%" stop-color="var(--wave-front-1)" stop-opacity="0.46"/>
+              <stop offset="100%" stop-color="var(--wave-front-2)" stop-opacity="0.32"/>
             </linearGradient>
           </defs>
         </svg>
@@ -385,12 +385,12 @@
                   <path d="M245 180 C325 130, 395 152, 465 106 C488 91, 505 84, 520 78 L520 180 Z" fill="url(#timerWaveFront)"/>
                   <defs>
                     <linearGradient id="timerWaveBack" x1="180" y1="40" x2="520" y2="180" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stop-color="#c9b8fb" stop-opacity="0.16"/>
-                      <stop offset="100%" stop-color="#9e87f7" stop-opacity="0.24"/>
+                      <stop offset="0%" stop-color="var(--wave-back-1)" stop-opacity="0.18"/>
+                      <stop offset="100%" stop-color="var(--wave-back-2)" stop-opacity="0.25"/>
                     </linearGradient>
                     <linearGradient id="timerWaveFront" x1="245" y1="80" x2="520" y2="180" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stop-color="#b69ef9" stop-opacity="0.20"/>
-                      <stop offset="100%" stop-color="#8b70f3" stop-opacity="0.28"/>
+                      <stop offset="0%" stop-color="var(--wave-front-1)" stop-opacity="0.22"/>
+                      <stop offset="100%" stop-color="var(--wave-front-2)" stop-opacity="0.30"/>
                     </linearGradient>
                   </defs>
                 </svg>
@@ -1107,6 +1107,32 @@
           <strong id="app-settings-key-status" class="app-settings-stat-value">Not set</strong>
         </div>
       </div>
+
+      <section class="app-settings-theme" aria-labelledby="app-theme-label">
+        <p id="app-theme-label" class="app-settings-section-label">Theme</p>
+        <div id="theme-picker" class="theme-swatch-grid" role="radiogroup" aria-labelledby="app-theme-label">
+          <button type="button" class="theme-swatch-btn" role="radio" aria-checked="true" data-theme-option="violet">
+            <span class="theme-swatch-dot" data-swatch="violet" aria-hidden="true"></span>
+            <span>Violet</span>
+          </button>
+          <button type="button" class="theme-swatch-btn" role="radio" aria-checked="false" data-theme-option="blue">
+            <span class="theme-swatch-dot" data-swatch="blue" aria-hidden="true"></span>
+            <span>Ocean</span>
+          </button>
+          <button type="button" class="theme-swatch-btn" role="radio" aria-checked="false" data-theme-option="green">
+            <span class="theme-swatch-dot" data-swatch="green" aria-hidden="true"></span>
+            <span>Sage</span>
+          </button>
+          <button type="button" class="theme-swatch-btn" role="radio" aria-checked="false" data-theme-option="teal">
+            <span class="theme-swatch-dot" data-swatch="teal" aria-hidden="true"></span>
+            <span>Teal</span>
+          </button>
+          <button type="button" class="theme-swatch-btn" role="radio" aria-checked="false" data-theme-option="rose">
+            <span class="theme-swatch-dot" data-swatch="rose" aria-hidden="true"></span>
+            <span>Rose</span>
+          </button>
+        </div>
+      </section>
 
       <section class="app-settings-danger" aria-labelledby="app-reset-title">
         <div class="app-settings-danger-head">

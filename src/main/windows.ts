@@ -4,6 +4,15 @@ import { basename, dirname, join } from 'node:path';
 import type { Anchor, Bounds, Size } from '../core/placement';
 import { compactBounds, reachableBounds } from './displays';
 import type { PlacementResult, Presentation } from '../shared/timer-api';
+import { DEFAULT_APP_THEME, type AppTheme } from '../shared/v2-types';
+
+const THEME_WINDOW_COLORS: Record<AppTheme, { bg: string; symbol: string; compactBg: string }> = {
+  violet: { bg: '#f5f3fb', symbol: '#2d2448', compactBg: '#1f1b33' },
+  blue: { bg: '#f2f6fc', symbol: '#1e2c4a', compactBg: '#162033' },
+  green: { bg: '#f2f9f5', symbol: '#183326', compactBg: '#152820' },
+  teal: { bg: '#f1f9f9', symbol: '#16353a', compactBg: '#13292b' },
+  rose: { bg: '#fcf3f5', symbol: '#3b1c28', compactBg: '#2e1720' },
+};
 
 export const fullUrl = 'app://timer/index.html';
 export const compactUrl = 'app://timer/compact.html';
@@ -45,7 +54,8 @@ function applyCompactFloatLevel(compact: BrowserWindow, floating: boolean): void
   compact.setAlwaysOnTop(false);
 }
 
-function createWindow(compact: boolean): BrowserWindow {
+function createWindow(compact: boolean, theme: AppTheme = DEFAULT_APP_THEME): BrowserWindow {
+  const palette = THEME_WINDOW_COLORS[theme];
   const window = new BrowserWindow({
     width: compact ? 200 : 1160,
     height: compact ? 58 : 760,
@@ -53,7 +63,7 @@ function createWindow(compact: boolean): BrowserWindow {
     minHeight: compact ? undefined : 300,
     title: 'Floating Pomodoro',
     icon: isMac ? undefined : join(app.getAppPath(), 'assets/icons/app-256.png'),
-    backgroundColor: compact ? '#1f1b33' : '#f5f3fb',
+    backgroundColor: compact ? palette.compactBg : palette.bg,
     frame: !compact,
     titleBarStyle: compact ? undefined : isMac ? 'hiddenInset' : 'hidden',
     trafficLightPosition: !compact && isMac ? { x: 14, y: 12 } : undefined,
@@ -61,8 +71,8 @@ function createWindow(compact: boolean): BrowserWindow {
       compact || isMac
         ? undefined
         : {
-            color: '#f5f3fb',
-            symbolColor: '#2d2448',
+            color: palette.bg,
+            symbolColor: palette.symbol,
             height: 36,
           },
     resizable: !compact,
@@ -89,17 +99,24 @@ function createWindow(compact: boolean): BrowserWindow {
 }
 
 export class TimerWindows {
-  readonly full = createWindow(false);
+  readonly full: BrowserWindow;
   compact?: BrowserWindow;
   presentation: Presentation = 'Full';
   selectedAnchor: Anchor = 'top-right';
   placementFailed = false;
   switching = false;
+  private theme: AppTheme;
   private displayId?: number;
   private layoutPending = false;
   private saved?: FullWindowState;
 
-  constructor(private readonly refreshTimer: () => void, private readonly publishRecovery: () => void) {
+  constructor(
+    private readonly refreshTimer: () => void,
+    private readonly publishRecovery: () => void,
+    initialTheme: AppTheme = DEFAULT_APP_THEME,
+  ) {
+    this.theme = initialTheme;
+    this.full = createWindow(false, initialTheme);
     screen.on('display-metrics-changed', this.requestLayout);
     screen.on('display-added', this.requestLayout);
     screen.on('display-removed', this.requestLayout);
@@ -121,6 +138,24 @@ export class TimerWindows {
   syncCompactSize(): void {
     if (this.presentation === 'Compact') {
       this.requestLayout();
+    }
+  }
+
+  setTheme(theme: AppTheme): void {
+    this.theme = theme;
+    const palette = THEME_WINDOW_COLORS[theme];
+    if (!this.full.isDestroyed()) {
+      this.full.setBackgroundColor(palette.bg);
+      if (!isMac) {
+        this.full.setTitleBarOverlay({
+          color: palette.bg,
+          symbolColor: palette.symbol,
+          height: 36,
+        });
+      }
+    }
+    if (this.compact && !this.compact.isDestroyed()) {
+      this.compact.setBackgroundColor(palette.compactBg);
     }
   }
 
@@ -229,7 +264,7 @@ export class TimerWindows {
     this.switching = true;
     try {
       if (!this.compact) {
-        const compact = createWindow(true);
+        const compact = createWindow(true, this.theme);
         this.compact = compact;
         compact.on('restore', this.onRestore);
         compact.once('closed', () => {

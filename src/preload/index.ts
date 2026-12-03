@@ -34,6 +34,8 @@ const planner: PlannerApi = {
   getDashboardMetrics: (selectedDay) => ipcRenderer.invoke('planner:get-dashboard', selectedDay),
   getAppDataSummary: () => ipcRenderer.invoke('planner:get-data-summary'),
   resetAppData: (input) => ipcRenderer.invoke('planner:reset-app-data', input),
+  getTheme: () => ipcRenderer.invoke('planner:get-theme'),
+  setTheme: (theme) => ipcRenderer.invoke('planner:set-theme', theme),
 };
 
 const aiPlanner: AiPlannerApi = {

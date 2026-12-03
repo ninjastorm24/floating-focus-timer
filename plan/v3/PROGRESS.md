@@ -1,5 +1,21 @@
 # 1.0.1 progress
 
+## 2026-12-03 · Branch `v1.0.3` — Five Curated Accent Themes (`DEC-045`)
+
+Added five curated themes (**Violet**, **Ocean**, **Sage**, **Teal**, **Rose**) selectable live inside **App Settings** on branch `v1.0.3`:
+
+- **Theme persistence & window chrome sync (`src/shared/v2-types.ts`, `src/main/preferences.ts`, `src/main/windows.ts`, `src/main/index.ts`, `src/main/ipc.ts`, `src/preload/index.ts`):**
+  - Added `AppPreferencesStore` persisting `{ version: 1, theme }` atomically in `<userData>/app-preferences.json` with validation and `reset()` back to `'violet'`.
+  - Exposed full-window-only `planner:get-theme` and `planner:set-theme` on `window.planner` (`getTheme`, `setTheme`), updated Windows `titleBarOverlay` and full/compact window `backgroundColor` dynamically on theme switch, and mirrored to same-origin `localStorage` (`fp-theme`) with `storage`-event sync so the compact floating pill updates immediately with zero flash.
+- **Full-surface theme tokenization & Theme Picker (`src/renderer/timer.css`, `src/renderer/index.html`, `src/renderer/index.ts`):**
+  - Tokenized all CSS accents, ambient gradients, scrollbars, sidebar/timer waves, dynamic minute pills, animated empty-state checklist SVG, KPI icons, Weekly Insight & History bars, AI Planner bubbles, and compact floating pill colors across `:root`, `blue`, `green`, `teal` (with royal-blue Break contrast), and `rose`.
+  - Added a 5-swatch `role="radiogroup"` Theme Picker (`#theme-picker`) with arrow-key navigation inside `#app-settings-dialog`, plus automatic reset back to `violet` when **Reset app data** runs.
+- **Verification:**
+  - `npm.cmd run typecheck` passed.
+  - `npm.cmd test` passed all **61/61** unit tests (including `AppPreferencesStore` tests in `tests/app-reset.test.ts`).
+  - `node tests/ai-planner-keys.smoke.cjs` and `node tests/ai-planner-ui.smoke.cjs` passed on live Windows Electron (verifying live Teal switch, persistence across relaunch, and reset back to Violet).
+  - Visually captured and verified the Theme Picker modal and all 4 new themes (`blue`, `green`, `teal`, `rose`) at `1160×760`.
+
 ## 2026-12-03 · Branch `v1.0.3` — App Settings modal & Reset App Data (`DEC-044`)
 
 Implemented a safe **App Settings → Reset app data** flow on new branch `v1.0.3`:

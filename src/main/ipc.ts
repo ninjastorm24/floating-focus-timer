@@ -5,6 +5,7 @@ import type { TimerCommand, TimerSnapshot } from '../core/timer';
 import type { AiKeyStore } from './ai-planner-keys';
 import type { AiPlannerService } from './ai-planner-session';
 import { PlannerService } from './planner';
+import type { AppPreferencesStore } from './preferences';
 import type { TimerSession } from './session';
 import type { FocusStore } from './storage';
 import { compactUrl, fullUrl, TimerWindows } from './windows';
@@ -29,6 +30,8 @@ const plannerChannels = [
   'planner:get-dashboard',
   'planner:get-data-summary',
   'planner:reset-app-data',
+  'planner:get-theme',
+  'planner:set-theme',
 ] as const;
 
 const aiPlannerChannels = [
@@ -51,6 +54,7 @@ export function registerTimerIpc(
   store: FocusStore,
   aiKeys: AiKeyStore,
   aiPlanner: AiPlannerService,
+  preferences: AppPreferencesStore,
 ) {
   const planner = new PlannerService(store);
   let revision = 0;
@@ -227,7 +231,22 @@ export function registerTimerIpc(
       taskCount: counts.taskCount,
       completedSessionCount: counts.completedSessionCount,
       aiKeyConfigured: aiKeys.getStatus().configured,
+      theme: preferences.getTheme(),
     };
+  });
+
+  ipcMain.handle('planner:get-theme', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 0) throw new Error('Invalid theme request');
+    return preferences.getTheme();
+  });
+
+  ipcMain.handle('planner:set-theme', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 1) throw new Error('Invalid theme request');
+    const saved = preferences.setTheme(args[0]);
+    windows.setTheme(saved);
+    return saved;
   });
 
   ipcMain.handle('planner:reset-app-data', (event, ...args: unknown[]) => {
@@ -250,6 +269,8 @@ export function registerTimerIpc(
       }
       aiKeys.resetModel();
     }
+    const defaultTheme = preferences.reset();
+    windows.setTheme(defaultTheme);
     store.resetAllData();
     timer.resetToCleanSlate();
     return { ok: true as const };

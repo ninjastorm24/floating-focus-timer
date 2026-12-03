@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { AiKeyStore, AI_CONFIG_FILENAME, AI_KEY_FILENAME } from '../src/main/ai-planner-keys';
+import { APP_PREFERENCES_FILENAME, AppPreferencesStore } from '../src/main/preferences';
 import { TimerSession } from '../src/main/session';
 import { DATABASE_FILENAME, FocusStore } from '../src/main/storage';
 import { DEFAULT_GEMINI_MODEL } from '../src/shared/ai-planner-types';
@@ -114,6 +115,31 @@ test('AiKeyStore resetModel removes persisted model config and reverts to defaul
 
     const reloaded = new AiKeyStore(keyPath, fakeSafeStorage);
     assert.equal(reloaded.getModel(), DEFAULT_GEMINI_MODEL);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('AppPreferencesStore persists valid themes across reload, rejects invalid themes, and resets to violet', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fp-theme-prefs-'));
+  const prefsPath = join(dir, APP_PREFERENCES_FILENAME);
+  try {
+    const store = new AppPreferencesStore(prefsPath);
+    assert.equal(store.getTheme(), 'violet');
+
+    for (const theme of ['blue', 'green', 'teal', 'rose'] as const) {
+      assert.equal(store.setTheme(theme), theme);
+      assert.equal(store.getTheme(), theme);
+    }
+    assert.throws(() => store.setTheme('neon-pink'), RangeError);
+    assert.equal(store.getTheme(), 'rose');
+
+    const reloaded = new AppPreferencesStore(prefsPath);
+    assert.equal(reloaded.getTheme(), 'rose');
+
+    assert.equal(reloaded.reset(), 'violet');
+    assert.equal(existsSync(prefsPath), false);
+    assert.equal(new AppPreferencesStore(prefsPath).getTheme(), 'violet');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

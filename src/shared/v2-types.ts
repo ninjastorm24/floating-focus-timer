@@ -93,10 +93,19 @@ export interface DashboardMetrics {
   readonly weeklyHistory: WeeklyHistorySummary;
 }
 
+export const APP_THEMES = ['violet', 'blue', 'green', 'teal', 'rose'] as const;
+export type AppTheme = (typeof APP_THEMES)[number];
+export const DEFAULT_APP_THEME: AppTheme = 'violet';
+
+export function isValidAppTheme(value: unknown): value is AppTheme {
+  return typeof value === 'string' && (APP_THEMES as readonly string[]).includes(value);
+}
+
 export interface AppDataSummary {
   readonly taskCount: number;
   readonly completedSessionCount: number;
   readonly aiKeyConfigured: boolean;
+  readonly theme: AppTheme;
 }
 
 export interface ResetAppDataInput {
@@ -118,4 +127,6 @@ export interface PlannerApi {
   getDashboardMetrics(selectedDay: string): Promise<DashboardMetrics>;
   getAppDataSummary(): Promise<AppDataSummary>;
   resetAppData(input: ResetAppDataInput): Promise<ResetAppDataResult>;
+  getTheme(): Promise<AppTheme>;
+  setTheme(theme: AppTheme): Promise<AppTheme>;
 }
