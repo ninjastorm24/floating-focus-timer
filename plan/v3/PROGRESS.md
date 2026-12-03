@@ -1,5 +1,25 @@
 # 1.0.1 progress
 
+## 2026-12-03 · TASK-027 & TASK-028 release 1.0.1 preparation, demo cleanup, screenshots, and packaged acceptance
+
+Completed **TASK-027** and **TASK-028** for Floating Pomodoro `1.0.1`:
+
+- **Removed temporary History demo preview:** Deleted `#history-demo-btn`, `buildHistoryDemoSummary`, `historyDemoMode`, and `.history-demo-btn` from `src/renderer/index.html`, `src/renderer/index.ts`, and `src/renderer/timer.css` (verified zero demo references remain in `src/renderer/`), and updated `tests/ai-planner-ui.smoke.cjs` to assert `#history-demo-btn === null`.
+- **Release 1.0.1 version & open-source repo metadata:** Updated `package.json` and `package-lock.json` together to `1.0.1`, added open-source `homepage`, `repository`, `bugs`, and `keywords` metadata, updated `.github/workflows/release.yml` with accurate 1.0.1 release notes and explicit Privacy & Network Use disclosure, and refreshed `SECURITY.md`, `CONTRIBUTING.md`, and `.github/ISSUE_TEMPLATE/bug_report.md`.
+- **Refreshed README showcase screenshots:** Captured crisp 2x DPI framed screenshots directly from the 1.0.1 app into `assets/screenshots/dashboard.png`, `assets/screenshots/ai-planner.png`, `assets/screenshots/task-dialog.png`, and `assets/screenshots/history.png`, and updated `README.md` with the new AI Planner, dynamic minute pills, upgraded Focus History, and Privacy & Network Use documentation.
+- **Preflight Windows x64 build & packaged acceptance:**
+  - `npm.cmd run typecheck` passed.
+  - `npm.cmd test` passed all **57/57** unit tests.
+  - Built Windows x64 ZIP and Squirrel Setup via Electron Forge (`out/v1.0.1-preflight/`):
+    - `Floating Pomodoro-win32-x64-1.0.1.zip` (`158,596,609` bytes) — SHA-256 `bc60243a51ff620f67fec900a062762ac012cc02c7f97f3713eed6ab63fd094c`
+    - `Floating Pomodoro-1.0.1 Setup.exe` (`155,530,240` bytes) — SHA-256 `9ab1b0b15aeb6ee0a0cb7781900474a33833bdea1895c7ec9a22ea020d1bc895`
+  - Passed all **5/5** packaged Windows smoke suites against `out/v1.0.1-preflight/Floating Pomodoro-win32-x64/Floating Pomodoro.exe`:
+    - `tests/v2-storage.smoke.cjs` — PASS
+    - `tests/v2-cycle.smoke.cjs` — PASS
+    - `tests/v2-journey.smoke.cjs` — PASS
+    - `tests/ai-planner-keys.smoke.cjs` — PASS
+    - `tests/ai-planner-ui.smoke.cjs` — PASS
+
 ## 2026-12-03 · UI/UX Audit 5-item pass (`v3-ui-ux-audit` branch)
 
 Implemented all five prioritized improvements from [UI_UX_AUDIT.md](UI_UX_AUDIT.md) on branch `v3-ui-ux-audit` while preserving the in-progress History redesign, seamless single-logo header, floating toast feedback, and Task Draft checkbox/stepper polish:

@@ -1,6 +1,6 @@
 # AI Planner for release 1.0.1
 
-The third product milestone adds an optional Gemini conversation between Dashboard and History. The release target is 1.0.1. The current package is 0.4.2.
+The third product milestone adds an optional Gemini conversation between Dashboard and History. Release 1.0.1 is built and verified (`package.json` version `1.0.1`).
 
 | Read this | To answer |
 |---|---|

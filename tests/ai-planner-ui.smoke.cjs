@@ -363,15 +363,15 @@ async function main() {
       taskBRunning: false,
     });
 
-    // Check History view: empty week hides zero KPIs & donut, demo preview supports Minutes/Sessions unit toggle preserving selected day
+    // Check History view: demo preview removed, empty week hides zero KPIs & donut, day selection works cleanly
     await evaluate(instance.renderer, "document.getElementById('tab-history').click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('history-view').hidden === false"), 'History visible');
     await waitFor(() => evaluate(instance.renderer, "document.querySelectorAll('.history-bar-btn').length === 7"), '7 history bars');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('history-demo-btn')"), null);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('history-kpi-grid').hidden"), true);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('history-donut-card').hidden"), true);
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('history-unit-toggle').hidden"), true);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('history-records').textContent"), 'No completed sessions on this day.');
-    await evaluate(instance.renderer, "document.getElementById('history-demo-btn').click(); true");
-    await waitFor(() => evaluate(instance.renderer, "document.getElementById('history-kpi-grid').hidden === false"), 'demo KPIs shown');
     await evaluate(instance.renderer, "document.querySelectorAll('.history-bar-btn')[0].click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.querySelectorAll('.history-bar-btn')[0].getAttribute('aria-pressed') === 'true'"), 'Monday selected');
     const monDate = await evaluate(instance.renderer, "document.querySelectorAll('.history-bar-btn')[0].dataset.date");
@@ -379,8 +379,6 @@ async function main() {
     await evaluate(instance.renderer, "document.getElementById('history-unit-sessions').click(); true");
     assert.equal(await evaluate(instance.renderer, "document.getElementById('history-bars').dataset.unit"), 'sessions');
     assert.equal(await evaluate(instance.renderer, "document.querySelector('.history-bar-btn[aria-pressed=\"true\"]').dataset.date"), monDate);
-    await evaluate(instance.renderer, "document.getElementById('history-demo-btn').click(); true");
-    await waitFor(() => evaluate(instance.renderer, "document.getElementById('history-kpi-grid').hidden === true"), 'exited demo back to empty week');
 
     // Return to AI Planner -> row 1 marked imported, row 2 still available
     await evaluate(instance.renderer, "document.getElementById('tab-ai-planner').click(); true");

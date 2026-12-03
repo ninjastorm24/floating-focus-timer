@@ -1,7 +1,12 @@
 # 1.0.1 handoff
 
-All five UI/UX improvements from [UI_UX_AUDIT.md](UI_UX_AUDIT.md) are implemented and verified on branch `v3-ui-ux-audit` (57/57 unit tests + `tests/ai-planner-keys.smoke.cjs` + expanded `tests/ai-planner-ui.smoke.cjs` + visual captures at `360×560`, `720×560`, and `1162×762`). **TASK-024**, **TASK-025**, and **TASK-026** are Done; temporary in-memory History demo preview remains tracked for removal in **TASK-028**.
+Release **1.0.1** is prepared, verified, merged to `main`, and tagged `v1.0.1` for automated GitHub Release publication (`.github/workflows/release.yml`):
+
+- All tasks in the 1.0.1 roadmap (**TASK-023** through **TASK-028**) and all five improvements from [UI_UX_AUDIT.md](UI_UX_AUDIT.md) (plus dynamic 1-pill-per-minute timer capsules, redesigned Daily Tasks empty state, and `API Key` header pill) are complete.
+- Temporary Focus History demo preview has been completely removed (`src/renderer/` has zero demo references).
+- `README.md` features updated 1.0.1 showcase screenshots (`dashboard.png`, `ai-planner.png`, `task-dialog.png`, `history.png`), and `package.json`, `package-lock.json`, `SECURITY.md`, `CONTRIBUTING.md`, `.github/ISSUE_TEMPLATE/bug_report.md`, and `.github/workflows/release.yml` reflect 1.0.1 and optional BYOK Gemini network use.
+- Verification: `npm.cmd run typecheck`, `npm.cmd test` (**57/57**), and all **5/5** packaged Windows smoke suites (`v2-storage`, `v2-cycle`, `v2-journey`, `ai-planner-keys`, `ai-planner-ui`) passed against packaged `1.0.1` (`Floating Pomodoro.exe`).
 
 **Next actionable steps:**
-1. Review branch `v3-ui-ux-audit` visually (Dashboard at desktop & narrow sizes, Task A running + importing Task B, AI Planner setup/reply/draft footer, and History Minutes/Sessions toggle + empty week) and merge into `main` when ready.
-2. Proceed to **TASK-027** (packaged Windows acceptance: package build + full regression smokes + mocked AI smoke against the packaged executable) and **TASK-028** (strip temporary History demo preview + update README/privacy copy + prepare release 1.0.1). See the [roadmap](IMPLEMENTATION_PLAN.md).
+1. Verify the automated GitHub Actions `Release` workflow for tag `v1.0.1` publishes the ZIP, Squirrel Setup, and `.sha256` sidecar checksums cleanly.
+2. Perform optional post-release manual Windows hardware/installer qualification tracked under inherited `TASK-020` ([v2 handoff](../v2/HANDOFF.md)), and scope future features (task notes, daily budgets, reusable routines, plan-vs-actual reporting) in a new milestone when ready.

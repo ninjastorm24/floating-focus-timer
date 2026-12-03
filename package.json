@@ -1,10 +1,30 @@
 {
   "name": "floating-pomodoro",
   "productName": "Floating Pomodoro",
-  "version": "0.4.2",
+  "version": "1.0.1",
   "private": true,
-  "description": "A floating desktop focus timer",
+  "description": "Offline-first floating Pomodoro timer, daily task planner, weekly focus history, and optional BYOK Gemini AI Planner for Windows",
   "license": "MIT",
+  "homepage": "https://github.com/ninjastorm24/floating-focus-timer#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ninjastorm24/floating-focus-timer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ninjastorm24/floating-focus-timer/issues"
+  },
+  "keywords": [
+    "pomodoro",
+    "focus-timer",
+    "floating-timer",
+    "task-planner",
+    "productivity",
+    "electron",
+    "windows",
+    "sqlite",
+    "ai-planner",
+    "gemini"
+  ],
   "main": "dist/src/main/index.js",
   "engines": {
     "node": "22.16.0",

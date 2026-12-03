@@ -943,8 +943,6 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const historyUnitToggle = document.querySelector<HTMLElement>('#history-unit-toggle')!;
   const historyUnitMinutesBtn = document.querySelector<HTMLButtonElement>('#history-unit-minutes')!;
   const historyUnitSessionsBtn = document.querySelector<HTMLButtonElement>('#history-unit-sessions')!;
-  const historyDemoBtn = document.querySelector<HTMLButtonElement>('#history-demo-btn')!;
-  const historyDemoBtnLabel = document.querySelector<HTMLElement>('#history-demo-btn-label')!;
   const historyKpiTime = document.querySelector<HTMLElement>('#history-kpi-time')!;
   const historyKpiTimeSub = document.querySelector<HTMLElement>('#history-kpi-time-sub')!;
   const historyKpiSessions = document.querySelector<HTMLElement>('#history-kpi-sessions')!;
@@ -2869,113 +2867,6 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     '#e08e26',
   ] as const;
 
-  // TODO(TASK-028): Remove in-memory History demo preview before final 1.0.1 release.
-  let historyDemoMode = false;
-
-  function parseHistoryDayUtc(day: string): Date {
-    const [year, month, date] = day.split('-').map(Number);
-    return new Date(Date.UTC(year, month - 1, date));
-  }
-
-  function startOfLocalWeekMonday(day: string): string {
-    const parsed = parseHistoryDayUtc(day);
-    const weekday = (parsed.getUTCDay() + 6) % 7; // Monday = 0
-    return shiftLocalDate(day, -weekday);
-  }
-
-  function buildHistoryDemoSummary(anchorDay: string): WeeklyHistory {
-    const weekStart = startOfLocalWeekMonday(anchorDay);
-    const weekEnd = shiftLocalDate(weekStart, 6);
-    const today = formatTodayLocal();
-    const todayWeekStart = startOfLocalWeekMonday(today);
-    const diffDays = Math.round(
-      (parseHistoryDayUtc(todayWeekStart).getTime() - parseHistoryDayUtc(weekStart).getTime()) / 86_400_000,
-    );
-    const weekOffset = Math.max(0, Math.round(diffDays / 7));
-
-    const templates: ReadonlyArray<
-      ReadonlyArray<ReadonlyArray<{ title: string | null; sessions: number; mins: number }>>
-    > = [
-      [
-        [
-          { title: 'Research SMC Order Blocks & Fair Value Gaps', sessions: 3, mins: 75 },
-          { title: 'Review chart markups & trading journal', sessions: 1, mins: 25 },
-        ],
-        [
-          { title: 'Write project architecture spec', sessions: 2, mins: 50 },
-          { title: null, sessions: 1, mins: 25 },
-        ],
-        [
-          { title: 'Implement Focus History charts & analytics', sessions: 3, mins: 75 },
-          { title: 'Code review & unit test cleanup', sessions: 2, mins: 50 },
-        ],
-        [
-          { title: 'Research SMC Breaker & Mitigation Blocks', sessions: 3, mins: 75 },
-          { title: 'Deep practice on 15m market structure', sessions: 2, mins: 50 },
-          { title: null, sessions: 1, mins: 25 },
-        ],
-        [
-          { title: 'Refactor AI Planner draft workflow', sessions: 2, mins: 50 },
-          { title: 'Prepare weekly summary notes', sessions: 2, mins: 50 },
-        ],
-        [],
-        [
-          { title: 'Plan next week sprint goals', sessions: 2, mins: 50 },
-        ],
-      ],
-      [
-        [
-          { title: 'Design SQLite schema migration', sessions: 2, mins: 50 },
-          { title: 'Write storage regression tests', sessions: 1, mins: 25 },
-        ],
-        [
-          { title: 'Study liquidity sweeps & inducement', sessions: 3, mins: 75 },
-        ],
-        [],
-        [
-          { title: 'Build Gemini structured-output adapter', sessions: 4, mins: 100 },
-          { title: null, sessions: 1, mins: 25 },
-        ],
-        [
-          { title: 'Polish desktop window styling', sessions: 2, mins: 50 },
-          { title: 'Verify Windows packaging flow', sessions: 1, mins: 25 },
-        ],
-        [
-          { title: 'Weekend deep reading & review', sessions: 2, mins: 50 },
-        ],
-        [],
-      ],
-    ];
-
-    const weekPlan = templates[weekOffset % templates.length]!;
-    const days = weekPlan.map((entries, idx) => {
-      const date = shiftLocalDate(weekStart, idx);
-      const sessionCount = entries.reduce((sum, item) => sum + item.sessions, 0);
-      const focusMinutes = entries.reduce((sum, item) => sum + item.mins, 0);
-      return { date, sessionCount, focusMinutes };
-    });
-
-    const selectedIdx = Math.max(0, Math.min(6, days.findIndex((d) => d.date === anchorDay)));
-    const selectedMeta = days[selectedIdx] ?? days[0]!;
-    const selectedEntries = weekPlan[selectedIdx] ?? [];
-    return {
-      weekStart,
-      weekEnd,
-      days,
-      selectedDay: {
-        date: selectedMeta.date,
-        sessionCount: selectedMeta.sessionCount,
-        focusMinutes: selectedMeta.focusMinutes,
-        tasks: selectedEntries.map((entry, idx) => ({
-          taskId: entry.title ? `demo-task-${selectedIdx}-${idx}` : null,
-          taskTitle: entry.title,
-          sessionCount: entry.sessions,
-          focusMinutes: entry.mins,
-        })),
-      },
-    };
-  }
-
   let historyUnit: 'minutes' | 'sessions' = 'minutes';
   let latestHistorySummary: WeeklyHistory | null = null;
 
@@ -3051,11 +2942,6 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     historyDonutChart.replaceChildren(svg);
   }
 
-  function syncHistoryDemoUi(): void {
-    historyDemoBtn.setAttribute('aria-pressed', String(historyDemoMode));
-    historyDemoBtnLabel.textContent = historyDemoMode ? 'Exit demo' : 'Preview demo';
-  }
-
   function syncHistoryUnitUi(): void {
     historyUnitMinutesBtn.setAttribute('aria-pressed', String(historyUnit === 'minutes'));
     historyUnitSessionsBtn.setAttribute('aria-pressed', String(historyUnit === 'sessions'));
@@ -3063,7 +2949,6 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
 
   function renderHistory(summary: WeeklyHistory, focusDayIndex: number | null = null): void {
     latestHistorySummary = summary;
-    syncHistoryDemoUi();
     syncHistoryUnitUi();
     const today = formatTodayLocal();
     weekRangeLabel.textContent = `${formatShortMonthDay(summary.weekStart)} – ${formatShortMonthDay(summary.weekEnd, true)}`;
@@ -3258,12 +3143,6 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   async function loadHistory(day: string, focusDayIndex: number | null = null): Promise<void> {
     const sequence = ++historySequence;
     clearPlannerError();
-    if (historyDemoMode) {
-      const summary = buildHistoryDemoSummary(day);
-      historyDay = summary.selectedDay.date;
-      renderHistory(summary, focusDayIndex);
-      return;
-    }
     try {
       const summary = await planner.getWeeklyHistory(day);
       if (sequence !== historySequence) return;
@@ -3328,11 +3207,6 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     const candidate = shiftLocalDate(historyDay, 7);
     void loadHistory(candidate > today ? today : candidate);
   });
-  function setHistoryDemoMode(enabled: boolean): void {
-    historyDemoMode = enabled;
-    announce(enabled ? 'Loaded History demo preview.' : 'Returned to your saved focus history.');
-    void loadHistory(historyDay);
-  }
   function setHistoryUnit(unit: 'minutes' | 'sessions'): void {
     if (historyUnit === unit) return;
     historyUnit = unit;
@@ -3344,9 +3218,6 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   }
   historyUnitMinutesBtn.addEventListener('click', () => setHistoryUnit('minutes'));
   historyUnitSessionsBtn.addEventListener('click', () => setHistoryUnit('sessions'));
-  historyDemoBtn.addEventListener('click', () => {
-    setHistoryDemoMode(!historyDemoMode);
-  });
   historyGoFocus.addEventListener('click', () => {
     switchTab('planner');
   });
