@@ -2,7 +2,7 @@
 
 An offline-first desktop focus timer, daily task planner, weekly focus analytics workspace, and optional bring-your-own-key (BYOK) Gemini AI Planner for **Windows** and **macOS (Apple Silicon)**. Plan tasks by day, run 5–50 minute Pomodoro sessions with automatic short and long breaks, float an ultra-compact countdown above any window without losing focus, and review your weekly focus history—stored locally in SQLite with zero accounts, cloud sync, or telemetry.
 
-[Download Latest Release](https://github.com/ninjastorm24/floating-focus-timer/releases/latest) · [All Releases](https://github.com/ninjastorm24/floating-focus-timer/releases) · [Privacy & Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Project Plan](plan/README.md)
+[Download Latest Release](https://github.com/ninjastorm24/floating-focus-timer/releases/latest) · [All Releases](https://github.com/ninjastorm24/floating-focus-timer/releases) · [Privacy & Security](SECURITY.md) · [Code Signing Policy](CODE_SIGNING_POLICY.md) · [Contributing](CONTRIBUTING.md) · [Project Plan](plan/README.md)
 
 ![Floating Pomodoro Daily Focus Dashboard](assets/screenshots/dashboard.png)
 
