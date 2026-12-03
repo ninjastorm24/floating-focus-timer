@@ -525,21 +525,34 @@
 
           <form id="ai-composer-form" class="ai-composer-form" novalidate>
             <label for="ai-composer" class="visually-hidden">What would you like to work on?</label>
-            <textarea
-              id="ai-composer"
-              class="ai-composer"
-              rows="2"
-              maxlength="2000"
-              placeholder="What would you like to work on? (e.g. Today I want to learn SMC order blocks and mitigation blocks.)"
-            ></textarea>
-            <div class="ai-composer-footer">
-              <p id="ai-disclosure-note" class="ai-disclosure-note">
-                Send shares this thread, current draft, and focus length with Google Gemini.
-              </p>
-              <div class="ai-composer-buttons">
-                <button id="ai-cancel-btn" class="ghost-btn" type="button" hidden>Cancel</button>
-                <button id="ai-send-btn" class="action-primary" type="submit">Send</button>
+            <div class="ai-composer-box">
+              <textarea
+                id="ai-composer"
+                class="ai-composer"
+                rows="1"
+                maxlength="2000"
+                placeholder="Ask Gemini to plan your day…"
+              ></textarea>
+              <div class="ai-composer-actions">
+                <button id="ai-cancel-btn" class="ghost-btn ai-stop-btn" type="button" hidden>
+                  <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor"/>
+                  </svg>
+                  <span>Stop</span>
+                </button>
+                <button id="ai-send-btn" class="action-primary ai-send-btn" type="submit" aria-label="Send message" title="Send (Enter)">
+                  <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M8 12.5V3.5M4.25 7.25 8 3.5l3.75 3.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span>Send</span>
+                </button>
               </div>
+            </div>
+            <div class="ai-composer-meta">
+              <p id="ai-disclosure-note" class="ai-disclosure-note">
+                Sends this thread, draft, and Pomodoro length to Google Gemini.
+              </p>
+              <span class="ai-composer-kbd" aria-hidden="true"><kbd>Enter</kbd> send · <kbd>Shift+Enter</kbd> newline</span>
             </div>
           </form>
         </section>

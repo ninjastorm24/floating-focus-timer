@@ -1907,6 +1907,20 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     updateAiDraftSummary();
   }
 
+  function createGeminiAvatar(): HTMLSpanElement {
+    const avatar = document.createElement('span');
+    avatar.className = 'ai-msg-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none"><path d="M12 2C12.35 7.45 16.55 11.65 22 12C16.55 12.35 12.35 16.55 12 22C11.65 16.55 7.45 12.35 2 12C7.45 11.65 11.65 7.45 12 2Z" fill="url(#geminiPillGrad)"/></svg>';
+    return avatar;
+  }
+
+  function autoSizeAiComposer(): void {
+    aiComposer.style.height = 'auto';
+    aiComposer.style.height = `${Math.min(132, Math.max(36, aiComposer.scrollHeight))}px`;
+  }
+
   function renderAiThread(session: AiSessionView, showThinking: boolean): void {
     aiThread.replaceChildren();
 
@@ -1929,6 +1943,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
         chip.textContent = sample;
         chip.addEventListener('click', () => {
           aiComposer.value = sample;
+          autoSizeAiComposer();
           aiComposer.focus();
         });
         chips.append(chip);
@@ -1939,19 +1954,33 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     }
 
     for (const msg of session.messages) {
+      const row = document.createElement('div');
+      row.className = `ai-msg-row${msg.role === 'user' ? ' is-user' : ''}`;
+
       const bubble = document.createElement('article');
       bubble.className = `ai-bubble${msg.role === 'user' ? ' is-user' : ''}`;
-      const author = document.createElement('span');
-      author.className = 'ai-bubble-author';
-      author.textContent = msg.role === 'user' ? 'You' : 'Gemini';
+      if (msg.role === 'assistant') {
+        const author = document.createElement('span');
+        author.className = 'ai-bubble-author';
+        author.textContent = 'Gemini';
+        bubble.append(author);
+      }
       const body = document.createElement('p');
       body.className = 'ai-bubble-text';
       body.textContent = msg.text;
-      bubble.append(author, body);
-      aiThread.append(bubble);
+      bubble.append(body);
+
+      if (msg.role === 'assistant') {
+        row.append(createGeminiAvatar(), bubble);
+      } else {
+        row.append(bubble);
+      }
+      aiThread.append(row);
     }
 
     if (showThinking) {
+      const row = document.createElement('div');
+      row.className = 'ai-msg-row';
       const thinking = document.createElement('article');
       thinking.className = 'ai-bubble is-thinking';
       const author = document.createElement('span');
@@ -1961,7 +1990,8 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       body.className = 'ai-bubble-text';
       body.textContent = 'Planning your tasks…';
       thinking.append(author, body);
-      aiThread.append(thinking);
+      row.append(createGeminiAvatar(), thinking);
+      aiThread.append(row);
     }
 
     aiThread.scrollTop = aiThread.scrollHeight;
@@ -2096,6 +2126,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       renderAiSession(result.session);
       if (result.ok) {
         aiComposer.value = '';
+        autoSizeAiComposer();
         const count = result.session.draft?.rows.length ?? 0;
         announce(
           result.session.pendingDraft
@@ -2128,6 +2159,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     aiPendingImportOpId = null;
     const reset = await window.aiPlanner.resetSession();
     aiComposer.value = '';
+    autoSizeAiComposer();
     renderAiSession(reset);
     announce('Started a new AI planning conversation.');
     aiComposer.focus();
@@ -2381,6 +2413,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     event.preventDefault();
     void submitAiTurn(aiComposer.value, false);
   });
+  aiComposer.addEventListener('input', autoSizeAiComposer);
   aiComposer.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.shiftKey && !event.altKey) {
       event.preventDefault();
