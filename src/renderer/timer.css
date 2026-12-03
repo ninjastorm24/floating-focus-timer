@@ -659,6 +659,7 @@ select:disabled { opacity: 0.6; cursor: not-allowed; }
   padding-right: 4px;
 }
 .task-row {
+  flex-shrink: 0;
   width: 100%;
   min-height: 44px;
   padding: 8px 12px;
@@ -883,16 +884,17 @@ select:disabled { opacity: 0.6; cursor: not-allowed; }
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
 }
 .detail-actions button {
   min-height: 30px;
-  padding: 0 10px;
-  gap: 5px;
+  padding: 0 9px;
+  gap: 4px;
   font-size: 12px;
+  white-space: nowrap;
 }
 #toggle-task-status {
-  min-width: 132px;
+  min-width: 116px;
 }
 .detail-actions .detail-delete-btn {
   margin-left: auto;
