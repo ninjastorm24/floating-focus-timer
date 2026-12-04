@@ -68,7 +68,13 @@ Switch to **History** from the sidebar to review any Monday–Sunday week:
 - **Weekly KPIs:** Review total weekly focus time (plus active-day average), completed Pomodoros, active days consistency dots, and your peak focus day.
 - **Minutes & Sessions chart:** Switch between **Minutes** and **Sessions** views while keeping your selected day active, and click any bar to inspect that day's completed focus work (excluding break time).
 - **Per-task breakdown & Focus Mix:** See proportional progress bars for every task (including standalone sessions and moved or deleted tasks) paired with a **Focus Mix** donut ring on multi-task days.
-- If a session is running while you browse History or AI Planner, a live timer pill stays visible in the top-right corner—click it to jump straight back to the active timer.
+- If a session is running while you browse History, AI Planner, or Settings, a live timer pill stays visible in the top-right corner—click it to jump straight back to the active timer.
+
+### 6. Settings
+
+Open **Settings** from the sidebar. **Appearance** controls Light, Dark, System, and the accent color. **Alerts** controls the completion chime and desktop notifications. Choices save as you change them.
+
+In **Data & storage**, choose a week to export, save a planner backup, or preview a restore. Resetting local data requires typing `RESET`. You can choose whether to remove the saved Gemini key and model during reset.
 
 ---
 

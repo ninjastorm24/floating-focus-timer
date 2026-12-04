@@ -2,7 +2,7 @@
 
 | Version | Scope | Start here |
 |---|---|---|
-| v4 · 1.1.0 | Task notes, completion alerts, appearance, CSV export and JSON backup/restore | [Release guide](v4/README.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md) |
+| v4 · 1.1.0 | Task notes, completion alerts, a dedicated Settings page, appearance, CSV export and JSON backup/restore | [Release guide](v4/README.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md) |
 | v3 · 1.0.1–1.0.3 | Gemini AI Planner, macOS Apple Silicon, app settings and accent themes | [Release handoff](v3/HANDOFF.md) · [Roadmap](v3/IMPLEMENTATION_PLAN.md) |
 | v1 | Released Windows floating timer and ongoing qualification | [Version guide](v1/README.md) · [Roadmap](v1/IMPLEMENTATION_PLAN.md) |
 | v2 | Released daily planner, focus cycles, dashboard and history | [Version guide](v2/README.md) · [Roadmap](v2/IMPLEMENTATION_PLAN.md) |

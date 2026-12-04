@@ -17,7 +17,6 @@ module.exports = {
     ignore: [
       /^\/\.agents(?:\/|$)/,
       /^\/\.github(?:\/|$)/,
-      /^\/(?:brinstorm|referance)(?:\/|$)/,
       /^\/out(?:\/|$)/,
       /^\/plan(?:\/|$)/,
       /^\/scripts(?:\/|$)/,

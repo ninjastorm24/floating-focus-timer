@@ -1,5 +1,22 @@
 # Progress for 1.1.0
 
+## 4 December 2026 · Cleanup and 1.1.0 release
+
+Removed unused `assets/logo.png`, stale prototype ignore rules in `.gitignore` and `forge.config.js`, and 35 stale local build/prototype folders (`~12.3 GB` under `out/`, `brinstorm/`, and `referance/`), updated `.github/workflows/release.yml` release notes for the dedicated Settings page (`TASK-036`), verified `npm.cmd run typecheck`, **73/73** unit tests, and `npm.cmd run check:plan-sync`, merged `v1.1.0` into `main`, and pushed tag `v1.1.0` to trigger GitHub Actions release publication for Windows x64 and macOS Apple Silicon (`arm64`).
+
+## 4 December 2026 · TASK-036 Settings page
+
+Moved the full-window settings controls into Appearance, Alerts and Data & storage. The active timer shortcut works from Settings. Reset and restore each have a confirmation dialog with Cancel focused initially. Export and backup results appear beside their respective actions.
+
+`npm.cmd run typecheck` passed, `npm.cmd test` passed all 73 tests, and `npm.cmd run make -- --platform=win32 --arch=x64` built both Windows artifacts. All six smoke suites passed against the rebuilt `out/Floating Pomodoro-win32-x64/Floating Pomodoro.exe`: `v2-storage`, `v2-cycle`, `v2-journey`, `ai-planner-keys`, `ai-planner-ui` and `v4-features`. Parallel launches exposed an early inspector attachment in the storage and v4 scripts. Both now wait for the Electron main module before setting the test clock.
+
+The UI smoke covers category navigation, the active timer shortcut, 360 × 560 and 720 × 560 layout, cancel-and-return focus, reset with and without credential removal, and 55 visible dark text samples across five accents (each at least 4.5:1), plus the compact primary action. The v4 smoke covers weekly CSV, JSON backup, restore cancellation, confirmation and offline relaunch. Light and dark views were also inspected at desktop and narrow widths.
+
+| Current Windows x64 candidate | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Floating Pomodoro-win32-x64-1.1.0.zip | 158,655,274 | `b6884d2df67c5759dd399637e9d67b6c097ed7a24c5db1578cfa8b339d308b3e` |
+| Floating Pomodoro-1.1.0 Setup.exe | 155,588,096 | `9778be7bae6b27c67ef05091eaad50b201b9d5f98a45402cf155df2ab12d8558` |
+
 ## 4 December 2026 · TASK-035 release 1.1.0 candidate prepared (untagged)
 
 Bumped `package.json` and `package-lock.json` to `1.1.0` and updated `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, and `.github/workflows/release.yml` release notes for all five `1.1.0` features (editable task notes + SQLite schema 4, opt-in completion chime & silent OS notifications, Light/Dark/System appearance across 5 accent themes, weekly CSV export, and portable JSON backup/restore). Verified `npm.cmd run typecheck`, **73/73** unit tests, `npm.cmd run make -- --platform=win32 --arch=x64`, and `node tests/v4-features.smoke.cjs` against the versioned `1.1.0` packaged Windows x64 executable (`Microsoft Windows NT 10.0.26300.0`).

@@ -1,8 +1,8 @@
 # Handoff for 1.1.0
 
-**Ready for owner verification on branch `v1.1.0` (untagged).** All tasks (`TASK-029` through `TASK-035`) are complete and pushed to `origin/v1.1.0` (`package.json` = `1.1.0`, `typecheck`, **73/73** unit tests, **6/6** packaged Windows x64 smoke suites including 50 dark-mode WCAG AA contrast checks, and versioned Windows x64 ZIP + Squirrel Setup candidate checksums recorded in [PROGRESS.md](PROGRESS.md)).
+**Release `v1.1.0` merged to `main` and tagged on GitHub.** `TASK-029` through `TASK-036` (editable task notes + SQLite schema 4, opt-in completion alerts + chime, Light/Dark/System appearance + 5 accent themes, weekly CSV export, portable JSON backup/restore, dedicated Settings page, and workspace cleanup) are verified on Windows x64 (`typecheck`, **73/73** unit tests, **6/6** packaged smoke suites) and pushed to `main` with tag `v1.1.0`. [Results and checksums](PROGRESS.md) · [Implementation plan](IMPLEMENTATION_PLAN.md)
 
-**Next steps when verified:**
-1. Perform hands-on review of the Windows `1.1.0` build (notes, completion chime/notifications, Light/Dark/System across all 5 accents, weekly CSV export, JSON backup/restore).
-2. Merge branch `v1.1.0` into `main` and push tag `v1.1.0` to trigger GitHub Actions dual-platform Windows x64 + macOS Apple Silicon (`arm64`) release publication.
-3. When Mac hardware is available, verify the published macOS `.dmg`/`.app` (native notifications, Dark & System appearance, and cross-platform JSON backup restore). [Implementation plan](IMPLEMENTATION_PLAN.md) · [1.0.3 handoff](../v3/HANDOFF.md)
+**Next actionable steps:**
+1. Confirm GitHub Actions `Release` workflow publishes the `v1.1.0` Windows x64 (`Setup.exe` + `.zip`) and macOS Apple Silicon (`arm64` `.dmg` + `.zip`) assets and checksums cleanly.
+2. Verify native appearance, notification delivery, and cross-platform backup restore on macOS Apple Silicon when hardware is available.
+3. Optional: complete Windows code signing setup in [Code Signing Setup](../CODE_SIGNING_SETUP.md) or pick the next milestone items from the [feature list](<../1.1.0 feature list.md>).

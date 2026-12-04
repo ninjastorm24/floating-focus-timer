@@ -1,6 +1,6 @@
 # Floating Pomodoro 1.1.0
 
-This fourth milestone builds on 1.0.3 for Windows 11 x64 and macOS Apple Silicon. It covers editable task notes, opt-in completion alerts, Light/Dark/System appearance, and local history export and backup. Start with **TASK-029 · Editable task notes**. [Implementation plan](IMPLEMENTATION_PLAN.md)
+This fourth milestone builds on 1.0.3 for Windows 11 x64 and macOS Apple Silicon. It covers editable task notes, opt-in completion alerts, Light/Dark/System appearance, and local history export and backup. The dedicated Settings page groups appearance, alerts and data management. The latest delivery task is **TASK-036**. [Implementation plan](IMPLEMENTATION_PLAN.md)
 
 | Question | Read |
 | --- | --- |

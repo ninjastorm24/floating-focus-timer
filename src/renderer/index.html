@@ -64,7 +64,8 @@
           id="app-settings-btn"
           class="sidebar-utility-btn"
           type="button"
-          aria-haspopup="dialog"
+          aria-controls="settings-view"
+          aria-pressed="false"
           aria-label="App Settings"
           title="App Settings"
         >
@@ -774,6 +775,160 @@
         </div>
       </section>
 
+      <section id="settings-view" class="settings-view full-only" aria-label="Settings" hidden>
+        <div class="settings-tabs" role="tablist" aria-label="Settings categories">
+          <button id="settings-tab-appearance" type="button" role="tab" aria-controls="settings-appearance" aria-selected="true" tabindex="0">Appearance</button>
+          <button id="settings-tab-alerts" type="button" role="tab" aria-controls="settings-alerts" aria-selected="false" tabindex="-1">Alerts</button>
+          <button id="settings-tab-data" type="button" role="tab" aria-controls="settings-data" aria-selected="false" tabindex="-1">Data &amp; storage</button>
+        </div>
+        <p id="app-settings-error" class="error dialog-error" role="alert" hidden></p>
+        <div id="settings-appearance" class="settings-panel" role="tabpanel" aria-labelledby="settings-tab-appearance">
+          <section aria-labelledby="app-appearance-label">
+            <h2 id="app-appearance-label" class="app-settings-section-label">Color mode</h2>
+            <p class="app-settings-section-copy">System follows the appearance set on your device.</p>
+            <div id="appearance-picker" class="appearance-segment-grid" role="radiogroup" aria-labelledby="app-appearance-label">
+              <button type="button" class="appearance-segment-btn" role="radio" aria-checked="true" data-appearance-option="light">
+                <span class="mode-preview" aria-hidden="true"><i></i></span>
+                <span>Light</span>
+              </button>
+              <button type="button" class="appearance-segment-btn" role="radio" aria-checked="false" data-appearance-option="dark">
+                <span class="mode-preview" aria-hidden="true"><i></i></span>
+                <span>Dark</span>
+              </button>
+              <button type="button" class="appearance-segment-btn" role="radio" aria-checked="false" data-appearance-option="system">
+                <span class="mode-preview" aria-hidden="true"><i></i></span>
+                <span>System</span>
+              </button>
+            </div>
+          </section>
+
+          <section aria-labelledby="app-theme-label">
+            <h2 id="app-theme-label" class="app-settings-section-label">Accent color</h2>
+            <div id="theme-picker" class="theme-swatch-grid" role="radiogroup" aria-labelledby="app-theme-label">
+              <button type="button" class="theme-swatch-btn" role="radio" aria-checked="true" data-theme-option="violet">
+                <span class="theme-swatch-dot" data-swatch="violet" aria-hidden="true"></span>
+                <span>Violet</span>
+              </button>
+              <button type="button" class="theme-swatch-btn" role="radio" aria-checked="false" data-theme-option="blue">
+                <span class="theme-swatch-dot" data-swatch="blue" aria-hidden="true"></span>
+                <span>Ocean</span>
+              </button>
+              <button type="button" class="theme-swatch-btn" role="radio" aria-checked="false" data-theme-option="green">
+                <span class="theme-swatch-dot" data-swatch="green" aria-hidden="true"></span>
+                <span>Sage</span>
+              </button>
+              <button type="button" class="theme-swatch-btn" role="radio" aria-checked="false" data-theme-option="teal">
+                <span class="theme-swatch-dot" data-swatch="teal" aria-hidden="true"></span>
+                <span>Teal</span>
+              </button>
+              <button type="button" class="theme-swatch-btn" role="radio" aria-checked="false" data-theme-option="rose">
+                <span class="theme-swatch-dot" data-swatch="rose" aria-hidden="true"></span>
+                <span>Rose</span>
+              </button>
+            </div>
+          </section>
+        </div>
+        <div id="settings-alerts" class="settings-panel" role="tabpanel" aria-labelledby="settings-tab-alerts" hidden>
+          <section aria-labelledby="app-alerts-label">
+            <div class="app-settings-section-head">
+              <h2 id="app-alerts-label" class="app-settings-section-label">Completion alerts</h2>
+              <p class="app-settings-section-copy">Choose how to be alerted when a focus session or break ends.</p>
+            </div>
+            <div class="app-settings-toggle-list">
+              <label class="app-reset-option app-alert-toggle">
+                <span class="ai-draft-check-wrap">
+                  <input id="alert-chime-toggle" class="ai-draft-check" type="checkbox">
+                  <span class="ai-draft-check-box" aria-hidden="true">
+                    <svg viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                      <path d="m3 7.3 2.5 2.5L11 4.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                </span>
+                <span>Play a chime</span>
+              </label>
+              <label class="app-reset-option app-alert-toggle">
+                <span class="ai-draft-check-wrap">
+                  <input id="alert-notification-toggle" class="ai-draft-check" type="checkbox">
+                  <span class="ai-draft-check-box" aria-hidden="true">
+                    <svg viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                      <path d="m3 7.3 2.5 2.5L11 4.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                </span>
+                <span>Show a desktop notification</span>
+              </label>
+            </div>
+          </section>
+        </div>
+        <div id="settings-data" class="settings-panel" role="tabpanel" aria-labelledby="settings-tab-data" hidden>
+          <section aria-labelledby="local-data-label">
+            <h2 id="local-data-label" class="app-settings-section-label">On this device</h2>
+            <p id="settings-summary-error" class="error dialog-error" role="alert" hidden>Could not load the local data summary.</p>
+            <div class="app-settings-summary" aria-label="Local data summary">
+              <div class="app-settings-stat">
+                <span class="app-settings-stat-label">Planned tasks</span>
+                <strong id="app-settings-task-count" class="app-settings-stat-value">0</strong>
+              </div>
+              <div class="app-settings-stat">
+                <span class="app-settings-stat-label">Pomodoros</span>
+                <strong id="app-settings-session-count" class="app-settings-stat-value">0</strong>
+              </div>
+              <div class="app-settings-stat">
+                <span class="app-settings-stat-label">Gemini API key</span>
+                <strong id="app-settings-key-status" class="app-settings-stat-value">Not set</strong>
+              </div>
+            </div>
+          </section>
+          <section aria-labelledby="app-export-label">
+            <div class="app-settings-section-head">
+              <h2 id="app-export-label" class="app-settings-section-label">Weekly history</h2>
+              <p class="app-settings-section-copy">Choose a week to export completed sessions as a CSV file.</p>
+            </div>
+            <div class="app-export-week-row">
+              <div class="app-export-week-nav" role="group" aria-label="Choose export week">
+                <button id="export-prev-week" class="icon-btn app-export-week-btn" type="button" aria-label="Previous week" title="Previous week">
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+                <span id="export-week-range" class="app-export-week-range"></span>
+                <button id="export-next-week" class="icon-btn app-export-week-btn" type="button" aria-label="Next week" title="Next week">
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+              </div>
+              <button id="export-csv-btn" class="ghost-btn app-export-action-btn" type="button">
+                <span>Export history CSV</span>
+              </button>
+            </div>
+            <p id="app-export-feedback" class="app-export-feedback" role="status" aria-live="polite" hidden></p>
+          </section>
+          <section aria-labelledby="backup-label">
+            <div class="app-settings-section-head">
+              <h2 id="backup-label" class="app-settings-section-label">Planner backup</h2>
+              <p class="app-settings-section-copy">Save tasks and focus history to a JSON file, or review a backup before restoring it. Credentials and preferences stay on this device.</p>
+            </div>
+            <div class="app-backup-actions-row">
+              <button id="backup-json-btn" class="ghost-btn app-export-action-btn" type="button">
+                <span>Back up planner data</span>
+              </button>
+              <button id="restore-json-btn" class="ghost-btn app-export-action-btn" type="button">
+                <span>Restore from backup</span>
+              </button>
+            </div>
+            <p id="app-backup-feedback" class="app-export-feedback" role="status" aria-live="polite" hidden></p>
+          </section>
+          <section class="settings-reset-row" aria-labelledby="reset-data-label">
+            <div>
+              <h2 id="reset-data-label" class="app-settings-section-label">Reset app data</h2>
+              <p class="app-settings-section-copy">Clear local data and return to the default settings.</p>
+            </div>
+            <button id="open-reset-app" class="danger-btn" type="button" aria-haspopup="dialog">Reset app data…</button>
+          </section>
+        </div>
+      </section>
+
       <div class="planner-feedback full-only" id="planner-feedback" hidden>
         <p id="planner-status" class="planner-status" role="status" aria-live="polite"></p>
         <p id="planner-error" class="error" role="alert" hidden></p>
@@ -1106,159 +1261,18 @@
     </form>
   </dialog>
 
-  <dialog id="app-settings-dialog" class="task-dialog app-settings-dialog full-only" aria-labelledby="app-settings-heading">
-    <form id="app-settings-form" method="dialog" novalidate>
-      <header class="dialog-header">
-        <div class="dialog-title-group">
-          <span class="icon-badge icon-badge-violet" aria-hidden="true">
-            <svg viewBox="0 0 20 20" fill="none">
-              <path d="M10 12.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2Z" stroke="currentColor" stroke-width="1.6"/>
-              <path d="M16.1 10c0-.4-.04-.78-.12-1.15l1.55-1.2a.45.45 0 0 0 .1-.58l-1.46-2.54a.45.45 0 0 0-.55-.2l-1.82.73a6.2 6.2 0 0 0-1.98-1.14l-.28-1.94a.45.45 0 0 0-.45-.38H8.91a.45.45 0 0 0-.45.38l-.28 1.94a6.2 6.2 0 0 0-1.98 1.14l-1.82-.73a.45.45 0 0 0-.55.2L2.37 7.07a.45.45 0 0 0 .1.58l1.55 1.2a6.4 6.4 0 0 0 0 2.3l-1.55 1.2a.45.45 0 0 0-.1.58l1.46 2.54a.45.45 0 0 0 .55.2l1.82-.73c.6.48 1.27.87 1.98 1.14l.28 1.94a.45.45 0 0 0 .45.38h2.18a.45.45 0 0 0 .45-.38l.28-1.94c.71-.27 1.38-.66 1.98-1.14l1.82.73a.45.45 0 0 0 .55-.2l1.46-2.54a.45.45 0 0 0-.1-.58l-1.55-1.2c.08-.37.12-.75.12-1.15Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/>
-            </svg>
-          </span>
-          <div>
-            <h3 id="app-settings-heading">App Settings</h3>
-            <p class="dialog-subtitle">Manage local data stored on this device</p>
-          </div>
-        </div>
-        <button id="app-settings-close" class="dialog-close-btn" type="button" aria-label="Close app settings" title="Close (Esc)">
-          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="m4.2 4.2 7.6 7.6m0-7.6-7.6 7.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-          </svg>
-        </button>
-      </header>
-
-      <div class="app-settings-summary" aria-label="Local data summary">
-        <div class="app-settings-stat">
-          <span class="app-settings-stat-label">Planned tasks</span>
-          <strong id="app-settings-task-count" class="app-settings-stat-value">0</strong>
-        </div>
-        <div class="app-settings-stat">
-          <span class="app-settings-stat-label">Pomodoros</span>
-          <strong id="app-settings-session-count" class="app-settings-stat-value">0</strong>
-        </div>
-        <div class="app-settings-stat">
-          <span class="app-settings-stat-label">Gemini API key</span>
-          <strong id="app-settings-key-status" class="app-settings-stat-value">Not set</strong>
-        </div>
-      </div>
-
-      <section class="app-settings-appearance" aria-labelledby="app-appearance-label">
-        <p id="app-appearance-label" class="app-settings-section-label">Appearance</p>
-        <div id="appearance-picker" class="appearance-segment-grid" role="radiogroup" aria-labelledby="app-appearance-label">
-          <button type="button" class="appearance-segment-btn" role="radio" aria-checked="true" data-appearance-option="light">
-            <span>Light</span>
-          </button>
-          <button type="button" class="appearance-segment-btn" role="radio" aria-checked="false" data-appearance-option="dark">
-            <span>Dark</span>
-          </button>
-          <button type="button" class="appearance-segment-btn" role="radio" aria-checked="false" data-appearance-option="system">
-            <span>System</span>
-          </button>
-        </div>
-      </section>
-
-      <section class="app-settings-theme" aria-labelledby="app-theme-label">
-        <p id="app-theme-label" class="app-settings-section-label">Theme</p>
-        <div id="theme-picker" class="theme-swatch-grid" role="radiogroup" aria-labelledby="app-theme-label">
-          <button type="button" class="theme-swatch-btn" role="radio" aria-checked="true" data-theme-option="violet">
-            <span class="theme-swatch-dot" data-swatch="violet" aria-hidden="true"></span>
-            <span>Violet</span>
-          </button>
-          <button type="button" class="theme-swatch-btn" role="radio" aria-checked="false" data-theme-option="blue">
-            <span class="theme-swatch-dot" data-swatch="blue" aria-hidden="true"></span>
-            <span>Ocean</span>
-          </button>
-          <button type="button" class="theme-swatch-btn" role="radio" aria-checked="false" data-theme-option="green">
-            <span class="theme-swatch-dot" data-swatch="green" aria-hidden="true"></span>
-            <span>Sage</span>
-          </button>
-          <button type="button" class="theme-swatch-btn" role="radio" aria-checked="false" data-theme-option="teal">
-            <span class="theme-swatch-dot" data-swatch="teal" aria-hidden="true"></span>
-            <span>Teal</span>
-          </button>
-          <button type="button" class="theme-swatch-btn" role="radio" aria-checked="false" data-theme-option="rose">
-            <span class="theme-swatch-dot" data-swatch="rose" aria-hidden="true"></span>
-            <span>Rose</span>
-          </button>
-        </div>
-      </section>
-
-      <section class="app-settings-alerts" aria-labelledby="app-alerts-label">
-        <div class="app-settings-section-head">
-          <p id="app-alerts-label" class="app-settings-section-label">Completion alerts</p>
-          <p class="app-settings-section-copy">Signals once when focus or a break finishes naturally.</p>
-        </div>
-        <div class="app-settings-toggle-list">
-          <label class="app-reset-option app-alert-toggle">
-            <span class="ai-draft-check-wrap">
-              <input id="alert-chime-toggle" class="ai-draft-check" type="checkbox">
-              <span class="ai-draft-check-box" aria-hidden="true">
-                <svg viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                  <path d="m3 7.3 2.5 2.5L11 4.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </span>
-            </span>
-            <span>Play a chime</span>
-          </label>
-          <label class="app-reset-option app-alert-toggle">
-            <span class="ai-draft-check-wrap">
-              <input id="alert-notification-toggle" class="ai-draft-check" type="checkbox">
-              <span class="ai-draft-check-box" aria-hidden="true">
-                <svg viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                  <path d="m3 7.3 2.5 2.5L11 4.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </span>
-            </span>
-            <span>Show a desktop notification</span>
-          </label>
-        </div>
-      </section>
-
-      <section class="app-settings-export" aria-labelledby="app-export-label">
-        <div class="app-settings-section-head">
-          <p id="app-export-label" class="app-settings-section-label">Export &amp; backup</p>
-          <p class="app-settings-section-copy">Export one week of history to CSV, or back up and restore planner data as JSON (keeps credentials and preferences local).</p>
-        </div>
-        <div class="app-export-week-row">
-          <div class="app-export-week-nav" role="group" aria-label="Choose export week">
-            <button id="export-prev-week" class="icon-btn app-export-week-btn" type="button" aria-label="Previous week" title="Previous week">
-              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-            <span id="export-week-range" class="app-export-week-range"></span>
-            <button id="export-next-week" class="icon-btn app-export-week-btn" type="button" aria-label="Next week" title="Next week">
-              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-          </div>
-          <button id="export-csv-btn" class="ghost-btn app-export-action-btn" type="button">
-            <span>Export history CSV</span>
-          </button>
-        </div>
-        <div class="app-backup-actions-row">
-          <button id="backup-json-btn" class="ghost-btn app-export-action-btn" type="button">
-            <span>Back up planner data</span>
-          </button>
-          <button id="restore-json-btn" class="ghost-btn app-export-action-btn" type="button">
-            <span>Restore from backup</span>
-          </button>
-        </div>
-        <p id="app-export-feedback" class="app-export-feedback" role="status" aria-live="polite" hidden></p>
-      </section>
-
-      <section class="app-settings-danger" aria-labelledby="app-reset-title">
+  <dialog id="reset-app-dialog" class="task-dialog full-only" aria-labelledby="app-reset-title">
+    <form id="reset-app-form" method="dialog" novalidate>
+      <div class="app-settings-danger">
         <div class="app-settings-danger-head">
           <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M7.15 2.55a1 1 0 0 1 1.7 0l5.4 9.2A1 1 0 0 1 13.4 13.25H2.6a1 1 0 0 1-.85-1.5l5.4-9.2Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/>
             <path d="M8 6.1v3.1M8 11.35h.01" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>
           </svg>
-          <h4 id="app-reset-title">Reset app data</h4>
+          <h2 id="app-reset-title">Reset app data?</h2>
         </div>
         <p class="app-settings-danger-copy">
-          Permanently deletes all Daily Tasks, Focus History, streaks, active timer state, and AI Planner threads so you can start from a clean slate. This cannot be undone.
+          This permanently deletes tasks, focus history, the active timer and AI Planner conversations. Appearance and alert preferences return to their defaults.
         </p>
 
         <label class="app-reset-option">
@@ -1284,13 +1298,11 @@
             aria-describedby="app-reset-title"
           >
         </div>
-      </section>
-
-      <p id="app-settings-error" class="error dialog-error" role="alert" hidden></p>
-
+      </div>
+      <p id="reset-app-error" class="error dialog-error" role="alert" hidden></p>
       <footer class="dialog-footer">
         <div class="dialog-actions">
-          <button id="app-settings-cancel" class="ghost-btn" type="button">Cancel</button>
+          <button id="reset-app-cancel" class="ghost-btn" type="button" autofocus>Cancel</button>
           <button id="reset-app-confirm-btn" class="action-danger" type="submit" disabled>Reset app data</button>
         </div>
       </footer>

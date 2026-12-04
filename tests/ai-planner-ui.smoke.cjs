@@ -71,7 +71,7 @@ function measureTextContrast(selectors) {
   }
   return selectors.map(selector => {
     const element = document.querySelector(selector);
-    if (!element) throw new Error('Missing contrast sample: ' + selector);
+    if (!element?.checkVisibility()) throw new Error('Invisible contrast sample: ' + selector);
     const ancestors = [];
     for (let node = element; node; node = node.parentElement) ancestors.unshift(node);
     ctx.clearRect(0, 0, 1, 1);
@@ -88,15 +88,8 @@ function measureTextContrast(selectors) {
 }
 
 async function verifyDarkContrast(renderer) {
-  const selectors = [
-    '.kpi-value', '.kpi-label', '#focus-target-label', '.cycle-step:not(.is-current) strong',
-    '#primary', '#app-settings-btn', '.app-settings-danger-head', '.app-reset-confirm-field label',
-    '.appearance-segment-btn[aria-checked="true"]', '.theme-swatch-btn[aria-checked="true"]',
-  ];
-  for (const theme of ['violet', 'blue', 'green', 'rose', 'teal']) {
-    await evaluate(renderer, `document.querySelector('[data-theme-option="${theme}"]').click()`);
-    await waitFor(() => evaluate(renderer, `(document.documentElement.dataset.theme ?? 'violet') === '${theme}'`), theme);
-    // Let Chromium start the new palette's transitions and sample the settled colors.
+  const click = id => evaluate(renderer, `document.getElementById('${id}').click()`);
+  async function check(theme, selectors) {
     await evaluate(renderer, `(async () => {
       await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
       await Promise.allSettled(document.getAnimations()
@@ -107,6 +100,19 @@ async function verifyDarkContrast(renderer) {
     for (const [selector, ratio] of ratios) {
       assert.ok(ratio >= 4.5, `${theme} ${selector} text contrast: ${ratio.toFixed(2)}:1`);
     }
+  }
+  for (const theme of ['violet', 'blue', 'green', 'rose', 'teal']) {
+    await click('settings-tab-appearance');
+    await evaluate(renderer, `document.querySelector('[data-theme-option="${theme}"]').click()`);
+    await waitFor(() => evaluate(renderer, `(document.documentElement.dataset.theme ?? 'violet') === '${theme}'`), theme);
+    await check(theme, ['#app-settings-btn', '#settings-tab-appearance', '.appearance-segment-btn[aria-checked="true"]', '.theme-swatch-btn[aria-checked="true"]']);
+    await click('settings-tab-data');
+    await click('open-reset-app');
+    await check(theme, ['.app-settings-danger-head', '.app-reset-confirm-field label']);
+    await click('reset-app-cancel');
+    await click('active-timer-pill');
+    await check(theme, ['.kpi-value', '.kpi-label', '#focus-target-label', '.cycle-step:not(.is-current) strong', '#primary']);
+    await click('app-settings-btn');
   }
 }
 
@@ -286,6 +292,20 @@ async function main() {
       assert.equal(metrics.detailHidden, true, `Vacant detail card should be hidden on empty day at ${w}x${h}`);
       assert.ok(metrics.primaryBottom <= h, `Start button below fold at ${w}x${h}: ${JSON.stringify(metrics)}`);
       assert.ok(metrics.addTaskBottom <= h, `Add Task button below fold at ${w}x${h}: ${JSON.stringify(metrics)}`);
+      await evaluate(instance.renderer, "document.getElementById('app-settings-btn').click()");
+      for (const category of ['appearance', 'alerts', 'data']) {
+        await evaluate(instance.renderer, `document.getElementById('settings-tab-${category}').click()`);
+        const fits = await evaluate(instance.renderer, `(() => {
+          const page = document.getElementById('settings-view');
+          const panel = document.getElementById('settings-${category}');
+          const tabs = page.querySelector('[role=tablist]').getBoundingClientRect();
+          return document.getElementById('hero-title').getBoundingClientRect().bottom <= tabs.top
+            && tabs.bottom <= innerHeight && panel.checkVisibility()
+            && panel.scrollWidth <= panel.clientWidth && panel.getBoundingClientRect().right <= innerWidth;
+        })()`);
+        assert.ok(fits, `Settings heading, tabs and ${category} panel should fit at ${w}x${h}`);
+      }
+      await evaluate(instance.renderer, "document.getElementById('settings-tab-appearance').click(); document.getElementById('tab-planner').click()");
     }
     await instance.renderer.send('Emulation.clearDeviceMetricsOverride');
 
@@ -501,7 +521,8 @@ async function main() {
 
     // Switch theme to Teal, appearance to Dark, and enable Chime alert in App Settings before relaunch
     await evaluate(instance.renderer, "document.getElementById('app-settings-btn').click(); true");
-    await waitFor(() => evaluate(instance.renderer, "document.getElementById('app-settings-dialog').open === true"), 'settings dialog for theme');
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('settings-view').checkVisibility()"), 'settings page for theme');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('active-timer-pill').checkVisibility()"), true);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('alert-chime-toggle').checked"), false);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('alert-notification-toggle').checked"), false);
     await evaluate(instance.renderer, "document.querySelector('[data-appearance-option=\"system\"]').click()");
@@ -512,9 +533,10 @@ async function main() {
     await waitFor(() => evaluate(instance.renderer, "document.documentElement.dataset.appearance === 'dark'"), 'dark appearance applied');
     await verifyDarkContrast(instance.renderer);
     await waitFor(() => evaluate(instance.renderer, "document.documentElement.dataset.theme === 'teal'"), 'teal theme applied');
+    await evaluate(instance.renderer, "document.getElementById('settings-tab-alerts').click()");
     await evaluate(instance.renderer, "document.getElementById('alert-chime-toggle').click(); true");
     await waitFor(() => evaluate(instance.renderer, "window.planner.getPreferences().then(p => p.chimeEnabled === true && p.notificationEnabled === false && p.appearance === 'dark')"), 'chime and appearance preference saved');
-    await evaluate(instance.renderer, "document.getElementById('app-settings-cancel').click(); true");
+    await evaluate(instance.renderer, "document.getElementById('tab-planner').click(); true");
 
     // Verify compact floating pill receives Dark appearance + Teal theme while timer keeps running
     const floatedDark = await evaluate(instance.renderer, "window.timer.float('top-right')");
@@ -561,11 +583,23 @@ async function main() {
 
     // Exercise App Settings -> Reset app data (1st pass keeping AI key, 2nd pass also wiping AI key & model)
     await evaluate(instance.renderer, "document.getElementById('app-settings-btn').click(); true");
-    await waitFor(() => evaluate(instance.renderer, "document.getElementById('app-settings-dialog').open === true"), 'app settings dialog open');
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('settings-view').checkVisibility()"), 'app settings page open');
+    assert.equal(await evaluate(instance.renderer, "document.activeElement.id"), 'settings-tab-appearance');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('planner-workspace').hidden && document.getElementById('day-nav').hidden && !document.querySelector('dialog[open]')"), true);
+    await instance.renderer.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'End' });
+    await instance.renderer.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'End' });
+    assert.equal(await evaluate(instance.renderer, "document.activeElement.id"), 'settings-tab-data');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('settings-data').checkVisibility() && document.getElementById('settings-appearance').hidden"), true);
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('app-settings-task-count').textContent === '2'"), 'summary task count');
     assert.equal(await evaluate(instance.renderer, "document.getElementById('alert-chime-toggle').checked"), true);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('alert-notification-toggle').checked"), false);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('app-settings-key-status').textContent"), 'Saved');
+    await evaluate(instance.renderer, "document.getElementById('open-reset-app').focus(); document.getElementById('open-reset-app').click()");
+    assert.equal(await evaluate(instance.renderer, "document.activeElement.id"), 'reset-app-cancel');
+    await instance.renderer.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', windowsVirtualKeyCode: 27 });
+    await instance.renderer.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', windowsVirtualKeyCode: 27 });
+    await waitFor(() => evaluate(instance.renderer, "document.activeElement.id === 'open-reset-app' && !document.getElementById('reset-app-dialog').open"), 'cancel reset returns to Data & storage');
+    await evaluate(instance.renderer, "document.getElementById('open-reset-app').click()");
     assert.equal(await evaluate(instance.renderer, "document.getElementById('reset-app-confirm-btn').disabled"), true);
     await evaluate(instance.renderer, `(() => {
       const input = document.getElementById('reset-confirm-input');
@@ -581,8 +615,8 @@ async function main() {
       return true;
     })()`);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('reset-app-confirm-btn').disabled"), false);
-    await evaluate(instance.renderer, "document.getElementById('app-settings-form').requestSubmit(); true");
-    await waitFor(() => evaluate(instance.renderer, "document.getElementById('app-settings-dialog').open === false"), 'app settings closed after reset');
+    await evaluate(instance.renderer, "document.getElementById('reset-app-form').requestSubmit(); true");
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('settings-view').hidden && !document.getElementById('reset-app-dialog').open"), 'app settings closed after reset');
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('task-list').textContent.includes('No tasks planned')"), 'tasks wiped to clean slate');
     assert.equal(await evaluate(instance.renderer, "document.documentElement.dataset.theme ?? 'violet'"), 'violet');
     assert.equal(await evaluate(instance.renderer, "document.documentElement.dataset.appearance ?? 'light'"), 'light');
@@ -594,16 +628,17 @@ async function main() {
 
     // Second reset with includeAiSettings checked (and lowercase 'reset') -> wipes AI key & reverts model
     await evaluate(instance.renderer, "document.getElementById('app-settings-btn').click(); true");
-    await waitFor(() => evaluate(instance.renderer, "document.getElementById('app-settings-dialog').open === true"), 'app settings reopen');
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('settings-view').checkVisibility()"), 'app settings reopen');
+    await evaluate(instance.renderer, "document.getElementById('settings-tab-data').click(); document.getElementById('open-reset-app').click()");
     await evaluate(instance.renderer, `(() => {
       document.getElementById('reset-include-ai-key').checked = true;
       const input = document.getElementById('reset-confirm-input');
       input.value = 'reset';
       input.dispatchEvent(new Event('input', { bubbles: true }));
-      document.getElementById('app-settings-form').requestSubmit();
+      document.getElementById('reset-app-form').requestSubmit();
       return true;
     })()`);
-    await waitFor(() => evaluate(instance.renderer, "document.getElementById('app-settings-dialog').open === false"), 'app settings closed after full reset');
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('settings-view').hidden && !document.getElementById('reset-app-dialog').open"), 'app settings closed after full reset');
     await evaluate(instance.renderer, "document.getElementById('tab-ai-planner').click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-settings-label').textContent === 'API Key'"), 'AI key removed after full reset');
     assert.equal(await evaluate(instance.renderer, "document.getElementById('ai-setup-banner').hidden"), false);

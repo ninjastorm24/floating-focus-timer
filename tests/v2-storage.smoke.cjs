@@ -79,6 +79,7 @@ async function launchPackaged(exe, profile) {
     return /Debugger listening on (ws:\/\/\S+)/.exec(stderr)?.[1];
   }, 'main inspector');
   const mainClient = await connect(inspectorUrl);
+  await waitFor(() => evaluate(mainClient, "typeof process.mainModule?.require === 'function'"), 'Electron main module');
   await evaluate(
     mainClient,
     "process.mainModule.require('node:os').uptime = () => globalThis.smokeUptime; globalThis.smokeUptime = 100;",

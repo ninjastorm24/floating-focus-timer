@@ -81,6 +81,7 @@ async function launchElectron(profile, exeArg) {
     return /Debugger listening on (ws:\/\/\S+)/.exec(stderr)?.[1];
   }, 'main inspector');
   const mainClient = await connect(inspectorUrl);
+  await waitFor(() => evaluate(mainClient, "typeof process.mainModule?.require === 'function'"), 'Electron main module');
   await evaluate(
     mainClient,
     "process.mainModule.require('node:os').uptime = () => globalThis.smokeUptime; globalThis.smokeUptime = 100;",
@@ -182,7 +183,7 @@ async function main() {
 
     // 2. Verify all 5 accent themes work with Dark appearance without errors
     await evaluate(app.renderer, "document.getElementById('app-settings-btn').click(); true");
-    await waitFor(() => evaluate(app.renderer, "document.getElementById('app-settings-dialog').open === true"), 'settings open');
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('settings-view').checkVisibility()"), 'settings open');
     await evaluate(app.renderer, "document.querySelector('[data-appearance-option=\"dark\"]').click(); true");
     await waitFor(() => evaluate(app.renderer, "document.documentElement.dataset.appearance === 'dark'"), 'dark mode active');
     for (const accent of ['blue', 'green', 'teal', 'rose', 'violet']) {
@@ -195,12 +196,14 @@ async function main() {
 
     // 3. Enable chime alert (keep native OS notification off so test runner does not spam OS toast tray,
     // and hook chime reception in renderer to prove one-shot chime delivery on focus expiry + quiet skip-break)
+    await evaluate(app.renderer, "document.getElementById('settings-tab-alerts').click()");
+    assert.equal(await evaluate(app.renderer, "document.getElementById('alert-chime-toggle').checkVisibility()"), true);
     await evaluate(app.renderer, "document.getElementById('alert-chime-toggle').click(); true");
     await waitFor(
       () => evaluate(app.renderer, "window.planner.getPreferences().then(p => p.chimeEnabled === true && p.notificationEnabled === false)"),
       'chime enabled',
     );
-    await evaluate(app.renderer, "document.getElementById('app-settings-cancel').click(); true");
+    await evaluate(app.renderer, "document.getElementById('tab-planner').click(); true");
 
     await evaluate(app.renderer, `(() => {
       globalThis.__smokeChimeEvents = [];
@@ -258,7 +261,9 @@ async function main() {
     );
 
     await evaluate(app.renderer, "document.getElementById('app-settings-btn').click(); true");
-    await waitFor(() => evaluate(app.renderer, "document.getElementById('app-settings-dialog').open === true"), 'settings open for export');
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('settings-view').checkVisibility()"), 'settings open for export');
+    await evaluate(app.renderer, "document.getElementById('settings-tab-data').click()");
+    assert.equal(await evaluate(app.renderer, "document.getElementById('export-csv-btn').checkVisibility()"), true);
     await evaluate(app.renderer, "document.getElementById('export-csv-btn').click(); true");
     await waitFor(
       () => evaluate(app.renderer, "document.getElementById('app-export-feedback').textContent.includes('Exported 2 sessions (10 min)')"),
@@ -276,7 +281,7 @@ async function main() {
     await evaluate(app.mainClient, `globalThis.__nextSavePath = ${JSON.stringify(backupPath)}; true`);
     await evaluate(app.renderer, "document.getElementById('backup-json-btn').click(); true");
     await waitFor(
-      () => evaluate(app.renderer, "document.getElementById('app-export-feedback').textContent.includes('Saved backup (1 task, 2 Pomodoros)')"),
+      () => evaluate(app.renderer, "document.getElementById('app-backup-feedback').textContent.includes('Saved backup (1 task, 2 Pomodoros)')"),
       'JSON backup feedback',
     );
     const backupDoc = JSON.parse(await readFile(backupPath, 'utf8'));
@@ -309,7 +314,9 @@ async function main() {
     );
 
     await evaluate(app.renderer, "document.getElementById('app-settings-btn').click(); true");
-    await waitFor(() => evaluate(app.renderer, "document.getElementById('app-settings-dialog').open === true"), 'Profile B settings open');
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('settings-view').checkVisibility()"), 'Profile B settings open');
+    await evaluate(app.renderer, "document.getElementById('settings-tab-data').click()");
+    assert.equal(await evaluate(app.renderer, "document.getElementById('restore-json-btn').checkVisibility()"), true);
     await evaluate(app.renderer, "document.getElementById('restore-json-btn').click(); true");
     await waitFor(() => evaluate(app.renderer, "document.getElementById('restore-backup-dialog').open === true"), 'restore preview dialog open');
     assert.equal(
@@ -320,10 +327,15 @@ async function main() {
     assert.match(await evaluate(app.renderer, "document.getElementById('restore-incoming-counts').textContent"), /1 task · 2 Pomodoros/);
     assert.match(await evaluate(app.renderer, "document.getElementById('restore-current-counts').textContent"), /1 task · 0 Pomodoros/);
 
+    await evaluate(app.renderer, "document.getElementById('restore-backup-cancel').click()");
+    assert.equal(await evaluate(app.renderer, "document.activeElement.id"), 'restore-json-btn');
+    assert.equal(await evaluate(app.renderer, "document.getElementById('settings-data').checkVisibility()"), true);
+    await evaluate(app.renderer, "document.getElementById('restore-json-btn').click()");
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('restore-backup-dialog').open"), 'reopened restore preview');
     await evaluate(app.renderer, "document.getElementById('restore-backup-form').requestSubmit(); true");
     await waitFor(() => evaluate(app.renderer, "document.getElementById('restore-backup-dialog').open === false"), 'restore completed');
     await waitFor(() => evaluate(app.renderer, "document.getElementById('phase').textContent === 'Focus · 3 of 4'"), 'restored cycle position 3');
-    await evaluate(app.renderer, "document.getElementById('app-settings-cancel').click(); true");
+    await evaluate(app.renderer, "document.getElementById('tab-planner').click(); true");
     await waitFor(() => evaluate(app.renderer, "document.getElementById('detail-title').textContent === '=Budget, \"Q4\" review'"), 'restored task title visible');
     assert.equal(
       await evaluate(app.renderer, "document.getElementById('detail-note').textContent"),

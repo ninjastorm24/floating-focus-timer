@@ -1057,12 +1057,17 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const aiResetCancel = document.querySelector<HTMLButtonElement>('#ai-reset-cancel')!;
 
   const appSettingsBtn = document.querySelector<HTMLButtonElement>('#app-settings-btn')!;
-  const appSettingsDialog = document.querySelector<HTMLDialogElement>('#app-settings-dialog')!;
-  const appSettingsForm = document.querySelector<HTMLFormElement>('#app-settings-form')!;
-  const appSettingsClose = document.querySelector<HTMLButtonElement>('#app-settings-close')!;
-  const appSettingsCancel = document.querySelector<HTMLButtonElement>('#app-settings-cancel')!;
+  const settingsView = document.querySelector<HTMLElement>('#settings-view')!;
+  const settingsTabs = Array.from(settingsView.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+  const settingsData = document.querySelector<HTMLElement>('#settings-data')!;
+  const resetAppDialog = document.querySelector<HTMLDialogElement>('#reset-app-dialog')!;
+  const resetAppForm = document.querySelector<HTMLFormElement>('#reset-app-form')!;
+  const openResetApp = document.querySelector<HTMLButtonElement>('#open-reset-app')!;
+  const resetAppCancel = document.querySelector<HTMLButtonElement>('#reset-app-cancel')!;
+  const resetAppError = document.querySelector<HTMLElement>('#reset-app-error')!;
   const appSettingsTaskCount = document.querySelector<HTMLElement>('#app-settings-task-count')!;
   const appSettingsSessionCount = document.querySelector<HTMLElement>('#app-settings-session-count')!;
+  const settingsSummaryError = document.querySelector<HTMLElement>('#settings-summary-error')!;
   const appSettingsKeyStatus = document.querySelector<HTMLElement>('#app-settings-key-status')!;
   const appearancePicker = document.querySelector<HTMLElement>('#appearance-picker')!;
   const appearanceButtons = Array.from(appearancePicker.querySelectorAll<HTMLButtonElement>('[data-appearance-option]'));
@@ -1076,7 +1081,8 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const exportCsvBtn = document.querySelector<HTMLButtonElement>('#export-csv-btn')!;
   const backupJsonBtn = document.querySelector<HTMLButtonElement>('#backup-json-btn')!;
   const restoreJsonBtn = document.querySelector<HTMLButtonElement>('#restore-json-btn')!;
-  const appExportFeedback = document.querySelector<HTMLElement>('#app-export-feedback')!;
+  const csvFeedback = document.querySelector<HTMLElement>('#app-export-feedback')!;
+  const backupFeedback = document.querySelector<HTMLElement>('#app-backup-feedback')!;
   const restoreBackupDialog = document.querySelector<HTMLDialogElement>('#restore-backup-dialog')!;
   const restoreBackupForm = document.querySelector<HTMLFormElement>('#restore-backup-form')!;
   const restoreBackupDate = document.querySelector<HTMLElement>('#restore-backup-date')!;
@@ -1194,7 +1200,8 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
 
   let selectedDay = formatTodayLocal();
   let historyDay = selectedDay;
-  let activeTab: 'planner' | 'ai-planner' | 'history' = 'planner';
+  type AppTab = 'planner' | 'ai-planner' | 'history' | 'settings';
+  let activeTab: AppTab = 'planner';
   let latestSnapshot: ViewSnapshot | null = null;
   let tasks: PlannerTask[] = [];
   let selectedTaskId: string | null = null;
@@ -1933,7 +1940,6 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       dialog.open ||
       aiSettingsDialog.open ||
       aiResetDialog.open ||
-      appSettingsDialog.open ||
       restoreBackupDialog.open ||
       activeTab !== 'planner'
     ) {
@@ -2051,7 +2057,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
 
   function updateActiveTimerPill(): void {
     const showPill =
-      (activeTab === 'history' || activeTab === 'ai-planner') &&
+      activeTab !== 'planner' &&
       latestSnapshot !== null &&
       latestSnapshot.phase !== 'Ready';
     activeTimerPill.hidden = !showPill;
@@ -3351,7 +3357,17 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     }
   }
 
-  function switchTab(nextTab: 'planner' | 'ai-planner' | 'history'): void {
+  function switchTab(nextTab: AppTab): void {
+    const showingSettings = nextTab === 'settings';
+    if (showingSettings && activeTab !== 'settings') {
+      exportWeekAnchorDay = activeTab === 'history' ? historyDay : selectedDay;
+      syncExportWeekUi();
+      if (!exportingCsv) setFileFeedback(csvFeedback, '');
+      if (!backupBusy) setFileFeedback(backupFeedback, '');
+    }
+    if (showingSettings || activeTab === 'settings') {
+      settingsView.closest('main')!.scrollTop = 0;
+    }
     activeTab = nextTab;
     try {
       sessionStorage.setItem('fp-active-tab', nextTab);
@@ -3369,16 +3385,26 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     weeklyInsightCard.hidden = !showingDashboard;
     aiPlannerView.hidden = !showingAi;
     aiSettingsBtn.hidden = !showingAi;
-    dayNav.hidden = showingHistory;
+    dayNav.hidden = showingHistory || showingSettings;
+    appSettingsBtn.setAttribute('aria-pressed', String(showingSettings));
+    settingsView.hidden = !showingSettings;
+    heroGreeting.hidden = showingSettings;
+    const headings: Record<AppTab, [string, string]> = {
+      planner: ['Daily Focus', 'Stay focused, complete your tasks, and make steady progress.'],
+      'ai-planner': ['AI Planner', 'Talk through your day and choose what goes into Daily Tasks.'],
+      history: ['Focus History', 'Review your weekly progress and per-task focus breakdown.'],
+      settings: ['Settings', ''],
+    };
+    const [title, subtitle] = headings[nextTab];
+    heroTitle.textContent = title;
+    heroSubtitle.textContent = subtitle;
+    heroSubtitle.hidden = !subtitle;
     historyView.hidden = !showingHistory;
-    heroTitle.textContent = showingHistory ? 'Focus History' : showingAi ? 'AI Planner' : 'Daily Focus';
-    heroSubtitle.textContent = showingHistory
-      ? 'Review your weekly progress and per-task focus breakdown.'
-      : showingAi
-        ? 'Talk through your day and choose what goes into Daily Tasks.'
-        : 'Stay focused, complete your tasks, and make steady progress.';
     updateActiveTimerPill();
-    if (showingHistory) {
+    if (showingSettings) {
+      const selectedTab = settingsTabs.find(tab => tab.getAttribute('aria-selected') === 'true')!;
+      selectSettingsTab(selectedTab);
+    } else if (showingHistory) {
       void loadHistory(historyDay);
     } else if (showingAi) {
       void refreshAiSession();
@@ -3387,7 +3413,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     }
   }
 
-  let appSettingsOpener: HTMLElement | null = null;
+  let summarySequence = 0;
   let resettingAppData = false;
   let exportingCsv = false;
   let backupBusy = false;
@@ -3436,6 +3462,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     exportCsvBtn.disabled = dataBusy;
     backupJsonBtn.disabled = dataBusy;
     restoreJsonBtn.disabled = dataBusy;
+    openResetApp.disabled = dataBusy;
   }
 
   function renderRestorePreviewDialog(preview: RestoreBackupPreviewView): void {
@@ -3464,7 +3491,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
         // Best-effort cleanup
       });
     }
-    if (restoreFocus && appSettingsDialog.open) {
+    if (restoreFocus && isSettingsDataVisible()) {
       restoreJsonBtn.focus();
     }
   }
@@ -3472,26 +3499,26 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   backupJsonBtn.addEventListener('click', async () => {
     if (exportingCsv || backupBusy) return;
     backupBusy = true;
-    setExportFeedback('Preparing backup…', false);
+    setFileFeedback(backupFeedback, 'Preparing backup…', false);
     syncExportWeekUi();
     try {
       const result = await planner.exportBackupJson();
       if (!result.ok) {
-        setExportFeedback(result.error, true);
+        setFileFeedback(backupFeedback, result.error, true);
       } else if (result.canceled) {
-        setExportFeedback('Backup canceled.', false);
+        setFileFeedback(backupFeedback, 'Backup canceled.', false);
       } else {
-        setExportFeedback(
+        setFileFeedback(backupFeedback,
           `Saved backup (${result.taskCount} task${result.taskCount === 1 ? '' : 's'}, ${result.sessionCount} Pomodoro${result.sessionCount === 1 ? '' : 's'}).`,
           false,
         );
       }
     } catch {
-      setExportFeedback('Could not save backup file. Try again.', true);
+      setFileFeedback(backupFeedback, 'Could not save backup file. Try again.', true);
     } finally {
       backupBusy = false;
       syncExportWeekUi();
-      if (appSettingsDialog.open) {
+      if (isSettingsDataVisible()) {
         backupJsonBtn.focus();
       }
     }
@@ -3500,16 +3527,18 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   restoreJsonBtn.addEventListener('click', async () => {
     if (exportingCsv || backupBusy) return;
     backupBusy = true;
-    setExportFeedback('Opening backup file…', false);
+    setFileFeedback(backupFeedback, 'Opening backup file…', false);
     syncExportWeekUi();
     try {
       const result = await planner.previewRestoreBackup();
       if (!result.ok) {
-        setExportFeedback(result.error, true);
+        setFileFeedback(backupFeedback, result.error, true);
       } else if (result.canceled) {
-        setExportFeedback('Restore canceled.', false);
+        setFileFeedback(backupFeedback, 'Restore canceled.', false);
+      } else if (!isSettingsDataVisible()) {
+        await planner.cancelRestoreBackup(result.preview.previewId);
       } else {
-        setExportFeedback('');
+        setFileFeedback(backupFeedback, '');
         activeRestorePreview = result.preview;
         renderRestorePreviewDialog(result.preview);
         restoreBackupError.hidden = true;
@@ -3525,34 +3554,29 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
         restoreBackupCancel.focus();
       }
     } catch {
-      setExportFeedback('Could not open backup file. Try again.', true);
+      setFileFeedback(backupFeedback, 'Could not open backup file. Try again.', true);
     } finally {
       backupBusy = false;
       syncExportWeekUi();
-      if (appSettingsDialog.open && !restoreBackupDialog.open) {
+      if (isSettingsDataVisible() && !restoreBackupDialog.open) {
         restoreJsonBtn.focus();
       }
     }
   });
 
-  restoreBackupClose.addEventListener('click', () => {
-    closeRestorePreviewDialog(true, true);
-    setExportFeedback('Restore canceled.', false);
-  });
-  restoreBackupCancel.addEventListener('click', () => {
-    closeRestorePreviewDialog(true, true);
-    setExportFeedback('Restore canceled.', false);
-  });
-  restoreBackupDialog.addEventListener('cancel', (event) => {
+  function cancelRestorePreview(): void {
+    if (backupBusy) return;
+    closeRestorePreviewDialog(true);
+    setFileFeedback(backupFeedback, 'Restore canceled.', false);
+  }
+  restoreBackupClose.addEventListener('click', cancelRestorePreview);
+  restoreBackupCancel.addEventListener('click', cancelRestorePreview);
+  restoreBackupDialog.addEventListener('cancel', event => {
     event.preventDefault();
-    closeRestorePreviewDialog(true, true);
-    setExportFeedback('Restore canceled.', false);
+    cancelRestorePreview();
   });
-  restoreBackupDialog.addEventListener('click', (event) => {
-    if (event.target === restoreBackupDialog) {
-      closeRestorePreviewDialog(true, true);
-      setExportFeedback('Restore canceled.', false);
-    }
+  restoreBackupDialog.addEventListener('click', event => {
+    if (event.target === restoreBackupDialog) cancelRestorePreview();
   });
 
   restoreBackupForm.addEventListener('submit', async (event) => {
@@ -3587,9 +3611,10 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       aiSyncedDraftRevision = null;
       aiPendingImportOpId = null;
       timerController.setSelectedTask(null, true);
+      ++summarySequence;
       appSettingsTaskCount.textContent = String(result.taskCount);
       appSettingsSessionCount.textContent = String(result.sessionCount);
-      setExportFeedback(
+      setFileFeedback(backupFeedback,
         `Restored ${result.taskCount} task${result.taskCount === 1 ? '' : 's'} and ${result.sessionCount} Pomodoro${result.sessionCount === 1 ? '' : 's'} (next cycle slot ${result.nextCyclePosition} of 4).`,
         false,
       );
@@ -3601,7 +3626,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       announce(
         `Restored ${result.taskCount} tasks and ${result.sessionCount} Pomodoros from backup.`,
       );
-      if (appSettingsDialog.open) {
+      if (isSettingsDataVisible()) {
         restoreJsonBtn.focus();
       }
     } catch {
@@ -3615,49 +3640,49 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     }
   });
 
-  function setExportFeedback(message: string, isError = false): void {
-    appExportFeedback.textContent = message;
-    appExportFeedback.classList.toggle('is-error', isError);
-    appExportFeedback.hidden = message.length === 0;
+  function setFileFeedback(feedback: HTMLElement, message: string, isError = false): void {
+    feedback.textContent = message;
+    feedback.classList.toggle('is-error', isError);
+    feedback.hidden = message.length === 0;
   }
 
   exportPrevWeekBtn.addEventListener('click', () => {
     exportWeekAnchorDay = shiftLocalDate(getMondayOfWeek(exportWeekAnchorDay), -7);
-    setExportFeedback('');
+    setFileFeedback(csvFeedback, '');
     syncExportWeekUi();
   });
   exportNextWeekBtn.addEventListener('click', () => {
     const today = formatTodayLocal();
     const candidate = shiftLocalDate(getMondayOfWeek(exportWeekAnchorDay), 7);
     exportWeekAnchorDay = candidate > today ? today : candidate;
-    setExportFeedback('');
+    setFileFeedback(csvFeedback, '');
     syncExportWeekUi();
   });
   exportCsvBtn.addEventListener('click', async () => {
     if (exportingCsv) return;
     exportingCsv = true;
-    setExportFeedback('Preparing CSV export…', false);
+    setFileFeedback(csvFeedback, 'Preparing CSV export…', false);
     syncExportWeekUi();
     try {
       const result = await planner.exportWeeklyHistoryCsv(exportWeekAnchorDay);
       if (!result.ok) {
-        setExportFeedback(result.error, true);
+        setFileFeedback(csvFeedback, result.error, true);
       } else if (result.canceled) {
-        setExportFeedback('Export canceled.', false);
+        setFileFeedback(csvFeedback, 'Export canceled.', false);
       } else {
         const rangeLabel = formatCompactWeekRange(result.weekStart, result.weekEnd);
         const message =
           result.rowCount === 0
             ? `Exported header-only CSV (0 sessions) for ${rangeLabel}.`
             : `Exported ${result.rowCount} session${result.rowCount === 1 ? '' : 's'} (${formatFocusMinutes(result.totalFocusMinutes)}) for ${rangeLabel}.`;
-        setExportFeedback(message, false);
+        setFileFeedback(csvFeedback, message, false);
       }
     } catch {
-      setExportFeedback('Could not export history CSV. Try again.', true);
+      setFileFeedback(csvFeedback, 'Could not export history CSV. Try again.', true);
     } finally {
       exportingCsv = false;
       syncExportWeekUi();
-      if (appSettingsDialog.open) {
+      if (isSettingsDataVisible()) {
         exportCsvBtn.focus();
       }
     }
@@ -3673,8 +3698,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   }
 
   async function selectAppAppearance(nextAppearance: AppAppearanceName): Promise<void> {
-    if (nextAppearance === currentAppearance) return;
-    syncAppearancePickerUi(nextAppearance);
+    appSettingsError.hidden = true;
     try {
       const state = await planner.setAppearance(nextAppearance);
       applyAppearanceToDocument(state.resolved, true);
@@ -3715,9 +3739,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   }
 
   async function selectAppTheme(nextTheme: AppThemeName): Promise<void> {
-    if (nextTheme === currentTheme) return;
-    applyThemeToDocument(nextTheme, true);
-    syncThemePickerUi(nextTheme);
+    appSettingsError.hidden = true;
     try {
       const persisted = await planner.setTheme(nextTheme);
       applyThemeToDocument(persisted, true);
@@ -3783,88 +3805,89 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     resetAppConfirmBtn.disabled = resettingAppData || !confirmed;
   }
 
-  function closeAppSettingsDialog(restoreFocus: boolean): void {
-    if (appSettingsDialog.open) {
-      appSettingsDialog.close();
-    }
-    resetConfirmInput.value = '';
-    resetIncludeAiKey.checked = false;
-    appSettingsError.hidden = true;
-    appSettingsError.textContent = '';
-    syncResetConfirmState();
-    if (restoreFocus) {
-      (appSettingsOpener ?? appSettingsBtn).focus();
-    }
+  function isSettingsDataVisible(): boolean {
+    return activeTab === 'settings' && !settingsData.hidden;
   }
 
-  async function openAppSettingsDialog(opener: HTMLElement): Promise<void> {
-    appSettingsOpener = opener;
-    resettingAppData = false;
-    resetConfirmInput.value = '';
-    resetIncludeAiKey.checked = false;
-    appSettingsError.hidden = true;
-    appSettingsError.textContent = '';
-    setExportFeedback('');
-    resetAppConfirmBtn.textContent = 'Reset app data';
-    exportWeekAnchorDay = activeTab === 'history' ? historyDay : selectedDay;
-    syncExportWeekUi();
-    syncResetConfirmState();
+  function selectSettingsTab(selected: HTMLButtonElement): void {
+    for (const tab of settingsTabs) {
+      const active = tab === selected;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      document.getElementById(tab.getAttribute('aria-controls')!)!.hidden = !active;
+    }
+    selected.focus({ preventScroll: true });
+    if (isSettingsDataVisible()) void loadSettingsSummary();
+  }
 
+  for (const [index, tab] of settingsTabs.entries()) {
+    tab.addEventListener('click', () => selectSettingsTab(tab));
+    tab.addEventListener('keydown', event => {
+      const last = settingsTabs.length - 1;
+      let next: number;
+      switch (event.key) {
+        case 'ArrowLeft': next = index === 0 ? last : index - 1; break;
+        case 'ArrowRight': next = index === last ? 0 : index + 1; break;
+        case 'Home': next = 0; break;
+        case 'End': next = last; break;
+        default: return;
+      }
+      event.preventDefault();
+      selectSettingsTab(settingsTabs[next]!);
+    });
+  }
+
+  async function loadSettingsSummary(): Promise<void> {
+    const sequence = ++summarySequence;
+    settingsSummaryError.hidden = true;
     appSettingsTaskCount.textContent = '…';
     appSettingsSessionCount.textContent = '…';
     appSettingsKeyStatus.textContent = '…';
-
-    if (!appSettingsDialog.open) {
-      appSettingsDialog.showModal();
-    }
-    appSettingsCancel.focus();
-
     try {
       const summary = await planner.getAppDataSummary();
+      if (sequence !== summarySequence) return;
       appSettingsTaskCount.textContent = String(summary.taskCount);
       appSettingsSessionCount.textContent = String(summary.completedSessionCount);
       appSettingsKeyStatus.textContent = summary.aiKeyConfigured ? 'Saved' : 'Not set';
-      applyThemeToDocument(summary.theme, true);
-      syncThemePickerUi(summary.theme);
-      syncAppearancePickerUi(summary.appearance);
-      syncAlertTogglesUi(summary.chimeEnabled, summary.notificationEnabled);
     } catch {
+      if (sequence !== summarySequence) return;
       appSettingsTaskCount.textContent = '—';
       appSettingsSessionCount.textContent = '—';
       appSettingsKeyStatus.textContent = '—';
-      appSettingsError.textContent = 'Could not load local data summary.';
-      appSettingsError.hidden = false;
+      settingsSummaryError.hidden = false;
     }
   }
 
-  appSettingsBtn.addEventListener('click', () => {
-    void openAppSettingsDialog(appSettingsBtn);
+  appSettingsBtn.addEventListener('click', () => switchTab('settings'));
+  openResetApp.addEventListener('click', () => {
+    resetAppForm.reset();
+    resetAppError.hidden = true;
+    syncResetConfirmState();
+    resetAppDialog.showModal();
+    resetAppCancel.focus();
   });
-  appSettingsClose.addEventListener('click', () => closeAppSettingsDialog(true));
-  appSettingsCancel.addEventListener('click', () => closeAppSettingsDialog(true));
-  appSettingsDialog.addEventListener('cancel', (event) => {
-    event.preventDefault();
-    if (!resettingAppData) closeAppSettingsDialog(true);
+  resetAppCancel.addEventListener('click', () => resetAppDialog.close());
+  resetAppDialog.addEventListener('cancel', event => {
+    if (resettingAppData) event.preventDefault();
   });
-  appSettingsDialog.addEventListener('click', (event) => {
-    if (event.target === appSettingsDialog && !resettingAppData) {
-      closeAppSettingsDialog(true);
-    }
+  resetAppDialog.addEventListener('click', event => {
+    if (event.target === resetAppDialog && !resettingAppData) resetAppDialog.close();
   });
   resetConfirmInput.addEventListener('input', () => {
-    appSettingsError.hidden = true;
-    appSettingsError.textContent = '';
+    resetAppError.hidden = true;
+    resetAppError.textContent = '';
     syncResetConfirmState();
   });
 
-  appSettingsForm.addEventListener('submit', async (event) => {
+  resetAppForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (resettingAppData || resetConfirmInput.value.trim().toUpperCase() !== 'RESET') {
       return;
     }
     resettingAppData = true;
-    appSettingsError.hidden = true;
-    appSettingsError.textContent = '';
+    resetAppCancel.disabled = true;
+    resetAppError.hidden = true;
+    resetAppError.textContent = '';
     resetAppConfirmBtn.textContent = 'Resetting…';
     syncResetConfirmState();
     const includeAiSettings = resetIncludeAiKey.checked;
@@ -3894,8 +3917,10 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       syncAppearancePickerUi('light');
       syncAlertTogglesUi(false, false);
       timerController.setSelectedTask(null, true);
-      closeAppSettingsDialog(false);
+      resetAppDialog.close();
+      selectSettingsTab(settingsTabs[0]!);
       switchTab('planner');
+      tabPlanner.focus();
       void loadDay(selectedDay, null, true);
       void refreshAiSession();
       announce(
@@ -3904,10 +3929,11 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
           : 'App data reset. Starting from a clean slate.',
       );
     } catch {
-      appSettingsError.textContent = 'Could not reset app data. Try again.';
-      appSettingsError.hidden = false;
+      resetAppError.textContent = 'Could not reset app data. Try again.';
+      resetAppError.hidden = false;
     } finally {
       resettingAppData = false;
+      resetAppCancel.disabled = false;
       resetAppConfirmBtn.textContent = 'Reset app data';
       syncResetConfirmState();
     }
@@ -3946,6 +3972,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
 
   timerController.onFocusCompleted(() => {
     void loadDay(selectedDay, selectedTaskId, true);
+    if (isSettingsDataVisible()) void loadSettingsSummary();
     if (activeTab === 'history') {
       void loadHistory(historyDay);
     }
@@ -3989,7 +4016,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     syncThemePickerUi(currentTheme);
     syncAppearancePickerUi(currentAppearance);
   });
-  if (savedTab === 'ai-planner' || savedTab === 'history') {
+  if (savedTab === 'ai-planner' || savedTab === 'history' || savedTab === 'settings') {
     switchTab(savedTab);
   }
   return initialLoad;
