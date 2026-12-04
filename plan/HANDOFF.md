@@ -1,6 +1,8 @@
 # Session handoff
 
-**Next implementation task for 1.1.0 (`v1.1.0` branch).** All feature tasks (`TASK-029`–`TASK-033`) are Done. Begin **TASK-034 · Packaged acceptance**. [1.1.0 handoff](v4/HANDOFF.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md) · [1.0.3 release qualification](v3/HANDOFF.md)
+**Next implementation task for 1.1.0 (`v1.1.0` branch).** `TASK-029`–`TASK-034` are Done on Windows x64 (**73/73** unit tests + **6/6** packaged smoke suites passing). Begin **TASK-035 · Prepare release 1.1.0** (version bump, release docs, Windows candidate artifact build + checksums, stopping before git tag for owner verification). [1.1.0 handoff](v4/HANDOFF.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md) · [1.0.3 release qualification](v3/HANDOFF.md)
+
+Dark appearance has been rechecked in the Windows x64 package, including five accent palettes. The remaining native appearance check is on macOS Apple Silicon. [Verification](v4/PROGRESS.md)
 
 The [1.0.1 UI and UX audit](v3/UI_UX_AUDIT.md) is available for product review alongside the existing qualification work.
 

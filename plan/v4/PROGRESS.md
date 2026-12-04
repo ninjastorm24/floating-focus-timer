@@ -1,5 +1,23 @@
 # Progress for 1.1.0
 
+## 4 December 2026 · TASK-034 packaged Windows acceptance completed
+
+Allowlisted `assets/chime.wav` in `forge.config.js`, added `tests/v4-features.smoke.cjs`, updated `tests/ai-planner-keys.smoke.cjs` for the expanded `window.planner` surface, and verified the packaged Windows x64 binary (`out/Floating Pomodoro-win32-x64/Floating Pomodoro.exe`, Electron `45.5.0`, OS `Microsoft Windows NT 10.0.26300.0`, disposable profiles, zero-network enforcement) across **all 6/6 packaged smoke suites** plus `npm.cmd run typecheck` and **73/73** unit tests:
+- `tests/v2-storage.smoke.cjs` — PASS (fresh schema 4 + `tasks.note`, v1 upgrade, multiline note create/edit/relaunch, cycle persistence)
+- `tests/v2-cycle.smoke.cjs` — PASS (compact pill fit, 10 duration presets, 4-session focus/break cycles)
+- `tests/v2-journey.smoke.cjs` — PASS (Mon→Wed move, 50m/75m history, v1 window/timer regressions)
+- `tests/ai-planner-keys.smoke.cjs` — PASS (Windows DPAPI `safeStorage`, compact isolation, zero startup network traffic)
+- `tests/ai-planner-ui.smoke.cjs` — PASS (AI Planner import of learning step as note, multiline edit + offline relaunch, 50 dark-mode WCAG AA contrast checks >= 4.5:1 across all 5 accents, Dark+Teal compact sync, Reset app data)
+- `tests/v4-features.smoke.cjs` — PASS (packaged `app://timer/chime.wav` audio decode under CSP `media-src 'self'`, one-shot focus completion chime + quiet skip-break, Dark + 5 accents, weekly CSV export reconciled against History with formula neutralization, JSON backup export + preview with Cancel focused + transactional restore into second profile preserving local theme/appearance + offline relaunch)
+
+Native macOS Apple Silicon (`arm64`) packaged verification remains open until Mac hardware or CI release artifacts are checked.
+
+## 4 December 2026 · TASK-031 dark contrast
+
+Replaced the pale Dashboard cards, timer setup and cycle steps in Dark appearance with shared charcoal surfaces. Added a dark foreground for filled accent controls and brighter warning labels. Compared the Violet dashboard metric value before and after in Windows Electron using disposable profiles. Its text contrast increased from 1.01:1 to 13.89:1, and its supporting label increased from 2.00:1 to 8.77:1. Ten sampled Light foreground/background pairs matched the preceding build.
+
+Typecheck and all 73 unit tests passed. The development and packaged Windows x64 AI Planner UI smokes passed, including the new 50 dark text-pair checks, the compact primary action and System preference resolution. Inspected the populated Dashboard, History, AI Planner and floating timer in the Windows package. Native macOS visual verification remains open. [UI smoke](../../tests/ai-planner-ui.smoke.cjs)
+
 ## 4 December 2026 · TASK-033 completed (JSON backup and restore)
 
 Implemented FR-025: added single-snapshot export and transactional `replaceAllFromBackup` in `FocusStore`, `BackupService` (`src/main/backup.ts`) with format-1 (`floating-pomodoro-backup`, version 1) validation, opaque preview IDs, Ready-timer enforcement, stale-destination state token refresh, and post-commit AI session reset + `TimerSession.syncRestoredCyclePosition`, main-owned native save/open dialog IPC (`planner:export-backup-json`, `planner:preview-restore-backup`, `planner:cancel-restore-backup`, `planner:confirm-restore-backup`), and App Settings **Back up planner data**, **Restore from backup**, and **Restore preview** confirmation dialog (Cancel focused by default). Verified with `npm.cmd run typecheck`, **73/73** unit tests (`tests/backup.test.ts` covering cross-profile round-trip of tasks, multiline notes, deleted-task history snapshots, durable receipts, and cycle slot 4→LongBreak wrap, local credential/preference preservation, active-timer block, stale preview detection, cancel, mid-transaction rollback, and corrupt/unsupported file rejection), and Electron `ai-planner-ui.smoke.cjs`.

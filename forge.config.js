@@ -24,7 +24,7 @@ module.exports = {
       /^\/src\/(?!renderer(?:\/|$))/,
       /^\/src\/renderer\/index\.ts$/,
       /^\/(?:tests|dist\/tests)(?:\/|$)/,
-      /^\/assets\/(?!(?:mark|logo)\.svg$|icons(?:$|\/app-256\.png$))/,
+      /^\/assets\/(?!(?:mark|logo)\.svg$|chime\.wav$|icons(?:$|\/app-256\.png$))/,
       /\.md$/,
       /^(?!\/assets\/icons\/app-256\.png$).*\.png$/,
       /^\/(?:forge\.config\.js|tsconfig\.json|\.node-version)$/,

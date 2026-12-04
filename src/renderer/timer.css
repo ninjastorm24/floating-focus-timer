@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   color: var(--ink);
   background: var(--bg);
@@ -310,7 +311,6 @@
   --pill-bg-2: var(--pill-bg);
   --pill-border: var(--violet-border);
   --rest-soft: rgba(var(--rest-rgb), 0.14);
-  --pill-rgb: 24, 26, 33;
   --done: #88dab0;
   --done-soft: rgba(92, 190, 135, 0.13);
   --coral: #ffb29e;
@@ -4941,12 +4941,9 @@ button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
 }
 .compact .timer:has(.error:not([hidden])) #phase { visibility: hidden; }
 
-/* Native chrome and the compact pill already follow the resolved appearance. */
-:root[data-appearance="dark"] .readout {
+/* Keep the full countdown on a raised surface; the pill supplies its own backdrop. */
+:root[data-appearance="dark"]:not(.compact) .readout {
   background: linear-gradient(155deg, var(--surface-soft), var(--surface));
-}
-:root[data-appearance="dark"].compact .readout {
-  background: transparent;
 }
 :root[data-appearance="dark"] .tasks-empty-btn-ai {
   background: var(--surface-soft);

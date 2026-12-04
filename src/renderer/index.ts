@@ -400,7 +400,7 @@ function createEmptyTasksIllustrationSvg(): SVGSVGElement {
   cardGroup.append(
     createSvgEl('rect', {
       x: '31', y: '18', width: '60', height: '56', rx: '13',
-      fill: '#ffffff',
+      fill: 'var(--surface)',
       stroke: 'var(--violet-border)',
       'stroke-width': '1.4',
     }),
@@ -450,12 +450,12 @@ function createEmptyTasksIllustrationSvg(): SVGSVGElement {
     createSvgEl('circle', {
       cx: '89', cy: '23', r: '11',
       fill: 'url(#emptyBadgeGrad)',
-      stroke: '#ffffff',
+      stroke: 'var(--surface)',
       'stroke-width': '2.2',
     }),
     createSvgEl('path', {
       d: 'm84.8 23.2 2.7 2.7 5.3-5.6',
-      stroke: '#ffffff',
+      stroke: 'var(--on-accent)',
       'stroke-width': '2',
       'stroke-linecap': 'round',
       'stroke-linejoin': 'round',

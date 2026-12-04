@@ -1,5 +1,9 @@
 # Project progress
 
+**4 December 2026 · TASK-034 completed (Packaged Windows acceptance).** Allowlisted `assets/chime.wav` in `forge.config.js`, added `tests/v4-features.smoke.cjs`, and verified `out/Floating Pomodoro-win32-x64/Floating Pomodoro.exe` on `Microsoft Windows NT 10.0.26300.0` with `typecheck`, **73/73** unit tests, and **6/6** packaged smoke suites (`v2-storage`, `v2-cycle`, `v2-journey`, `ai-planner-keys`, `ai-planner-ui`, `v4-features`). Next: **TASK-035 · Prepare release 1.1.0**. [1.1.0 progress](v4/PROGRESS.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md)
+
+**4 December 2026 · Dark appearance contrast.** Dashboard metric text improved from 1.01:1 to 13.89:1 in Violet. All 73 unit tests and the packaged Windows UI smoke passed. [Measurements and coverage](v4/PROGRESS.md)
+
 **4 December 2026 · TASK-033 completed (JSON backup and restore).** Shipped versioned format-1 JSON backup export, validated preview + Ready-timer + stale-destination + transactional restore (`src/main/backup.ts`), cycle-position timer sync, and App Settings Backup & Restore UI on branch `v1.1.0` (`typecheck`, 73/73 unit tests, Electron `ai-planner-ui.smoke.cjs` passing). Next: **TASK-034 · Packaged acceptance**. [1.1.0 progress](v4/PROGRESS.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md)
 
 **4 December 2026 · TASK-032 completed (Weekly CSV export).** Shipped weekly per-run history export (`src/main/csv-export.ts`), RFC-4180 quoting + formula neutralization, atomic save dialog IPC, and App Settings week picker + CSV export UI on branch `v1.1.0` (`typecheck`, 71/71 unit tests, Electron `ai-planner-ui.smoke.cjs` passing). Next: **TASK-033 · JSON backup and restore**. [1.1.0 progress](v4/PROGRESS.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md)

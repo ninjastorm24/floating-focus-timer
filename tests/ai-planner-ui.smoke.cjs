@@ -58,6 +58,58 @@ async function evaluate(client, expression) {
   return result.value;
 }
 
+// Runs in the renderer. Composite the actual CSS background colors through
+// transparent ancestors and read sRGB bytes in Chromium's canvas color space.
+function measureTextContrast(selectors) {
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  function luminance() {
+    const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data).map(byte => {
+      const value = byte / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  return selectors.map(selector => {
+    const element = document.querySelector(selector);
+    if (!element) throw new Error('Missing contrast sample: ' + selector);
+    const ancestors = [];
+    for (let node = element; node; node = node.parentElement) ancestors.unshift(node);
+    ctx.clearRect(0, 0, 1, 1);
+    for (const node of ancestors) {
+      ctx.fillStyle = getComputedStyle(node).backgroundColor;
+      ctx.fillRect(0, 0, 1, 1);
+    }
+    const bg = luminance();
+    ctx.fillStyle = getComputedStyle(element).color;
+    ctx.fillRect(0, 0, 1, 1);
+    const fg = luminance();
+    return [selector, (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)];
+  });
+}
+
+async function verifyDarkContrast(renderer) {
+  const selectors = [
+    '.kpi-value', '.kpi-label', '#focus-target-label', '.cycle-step:not(.is-current) strong',
+    '#primary', '#app-settings-btn', '.app-settings-danger-head', '.app-reset-confirm-field label',
+    '.appearance-segment-btn[aria-checked="true"]', '.theme-swatch-btn[aria-checked="true"]',
+  ];
+  for (const theme of ['violet', 'blue', 'green', 'rose', 'teal']) {
+    await evaluate(renderer, `document.querySelector('[data-theme-option="${theme}"]').click()`);
+    await waitFor(() => evaluate(renderer, `(document.documentElement.dataset.theme ?? 'violet') === '${theme}'`), theme);
+    // Let Chromium start the new palette's transitions and sample the settled colors.
+    await evaluate(renderer, `(async () => {
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+      await Promise.allSettled(document.getAnimations()
+        .filter(animation => animation instanceof CSSTransition)
+        .map(animation => animation.finished));
+    })()`);
+    const ratios = await evaluate(renderer, `(${measureTextContrast})(${JSON.stringify(selectors)})`);
+    for (const [selector, ratio] of ratios) {
+      assert.ok(ratio >= 4.5, `${theme} ${selector} text contrast: ${ratio.toFixed(2)}:1`);
+    }
+  }
+}
+
 async function launchElectron(profile, exeArg) {
   await rm(join(profile, 'DevToolsActivePort'), { force: true });
   const isDevElectron = !exeArg;
@@ -452,9 +504,13 @@ async function main() {
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('app-settings-dialog').open === true"), 'settings dialog for theme');
     assert.equal(await evaluate(instance.renderer, "document.getElementById('alert-chime-toggle').checked"), false);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('alert-notification-toggle').checked"), false);
+    await evaluate(instance.renderer, "document.querySelector('[data-appearance-option=\"system\"]').click()");
+    await waitFor(() => evaluate(instance.renderer, "window.timer.getAppearance().then(state => state.appearance === 'system')"), 'System preference saved');
+    const systemMode = await evaluate(instance.mainClient, `process.mainModule.require('electron').nativeTheme.shouldUseDarkColors ? 'dark' : 'light'`);
+    await waitFor(() => evaluate(instance.renderer, `(document.documentElement.dataset.appearance ?? 'light') === '${systemMode}'`), 'System appearance matches the OS');
     await evaluate(instance.renderer, "document.querySelector('[data-appearance-option=\"dark\"]').click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.documentElement.dataset.appearance === 'dark'"), 'dark appearance applied');
-    await evaluate(instance.renderer, "document.querySelector('[data-theme-option=\"teal\"]').click(); true");
+    await verifyDarkContrast(instance.renderer);
     await waitFor(() => evaluate(instance.renderer, "document.documentElement.dataset.theme === 'teal'"), 'teal theme applied');
     await evaluate(instance.renderer, "document.getElementById('alert-chime-toggle').click(); true");
     await waitFor(() => evaluate(instance.renderer, "window.planner.getPreferences().then(p => p.chimeEnabled === true && p.notificationEnabled === false && p.appearance === 'dark')"), 'chime and appearance preference saved');
@@ -469,6 +525,12 @@ async function main() {
       return compact.webContents.executeJavaScript("({ theme: document.documentElement.dataset.theme ?? 'violet', appearance: document.documentElement.dataset.appearance ?? 'light', phase: document.getElementById('session-view').dataset.phase })");
     })()`);
     assert.deepEqual(compactStyle, { theme: 'teal', appearance: 'dark', phase: 'Running' });
+    const compactRatios = await evaluate(instance.mainClient, `(() => {
+      const { BrowserWindow } = process.mainModule.require('electron');
+      const compact = BrowserWindow.getAllWindows().find(w => w.webContents.getURL().endsWith('/compact.html'));
+      return compact.webContents.executeJavaScript(${JSON.stringify(`(${measureTextContrast})(['#primary'])`)});
+    })()`);
+    assert.ok(compactRatios[0][1] >= 4.5, 'dark compact timer action contrast');
     await evaluate(instance.mainClient, `(() => {
       const { BrowserWindow } = process.mainModule.require('electron');
       const compact = BrowserWindow.getAllWindows().find(w => w.webContents.getURL().endsWith('/compact.html'));
