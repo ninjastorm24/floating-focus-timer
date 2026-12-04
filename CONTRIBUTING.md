@@ -27,6 +27,7 @@ For brand changes, use [mark.svg](assets/mark.svg) for the mark and [logo.svg](a
    node tests/v2-journey.smoke.cjs
    node tests/ai-planner-keys.smoke.cjs
    node tests/ai-planner-ui.smoke.cjs
+   node tests/v4-features.smoke.cjs
    ```
 
    Each suite accepts the packaged executable path as its first argument for custom output directories. For Windows icon changes, check the running taskbar button and identify whether you launched the portable, installed or development build. Record the Windows version and display scale.

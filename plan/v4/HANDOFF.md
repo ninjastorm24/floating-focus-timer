@@ -1,7 +1,8 @@
 # Handoff for 1.1.0
 
-**Next task: TASK-035 · Prepare release 1.1.0 (without tagging).** `TASK-029`–`TASK-034` are complete on Windows x64 (`typecheck`, 73/73 unit tests, 6/6 packaged Windows smoke suites including dark-mode WCAG AA contrast checks and `tests/v4-features.smoke.cjs`). Next: bump `package.json` and `package-lock.json` to `1.1.0`, update `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, and `.github/workflows/release.yml` release notes for `1.1.0`, build the versioned Windows x64 portable ZIP and Squirrel Setup artifacts, verify SHA-256 checksums, and push branch `v1.1.0` ready for owner verification before tagging `v1.1.0`. [Implementation plan](IMPLEMENTATION_PLAN.md)
+**Ready for owner verification on branch `v1.1.0` (untagged).** All tasks (`TASK-029` through `TASK-035`) are complete and pushed to `origin/v1.1.0` (`package.json` = `1.1.0`, `typecheck`, **73/73** unit tests, **6/6** packaged Windows x64 smoke suites including 50 dark-mode WCAG AA contrast checks, and versioned Windows x64 ZIP + Squirrel Setup candidate checksums recorded in [PROGRESS.md](PROGRESS.md)).
 
-The dark palette follow-up passed a Windows x64 packaged check across all five accents. For the Mac appearance check, inspect the populated Dashboard, selected controls, dialogs and compact timer in both Dark and System when Mac hardware is available. [Results](PROGRESS.md)
-
-Branch `v1.1.0` tracks 1.1.0 implementation above `v1.0.3`. Prior release results are available in the [1.0.3 handoff](../v3/HANDOFF.md).
+**Next steps when verified:**
+1. Perform hands-on review of the Windows `1.1.0` build (notes, completion chime/notifications, Light/Dark/System across all 5 accents, weekly CSV export, JSON backup/restore).
+2. Merge branch `v1.1.0` into `main` and push tag `v1.1.0` to trigger GitHub Actions dual-platform Windows x64 + macOS Apple Silicon (`arm64`) release publication.
+3. When Mac hardware is available, verify the published macOS `.dmg`/`.app` (native notifications, Dark & System appearance, and cross-platform JSON backup restore). [Implementation plan](IMPLEMENTATION_PLAN.md) · [1.0.3 handoff](../v3/HANDOFF.md)

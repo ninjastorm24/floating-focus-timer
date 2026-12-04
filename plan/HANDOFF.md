@@ -1,6 +1,6 @@
 # Session handoff
 
-**Next implementation task for 1.1.0 (`v1.1.0` branch).** `TASK-029`–`TASK-034` are Done on Windows x64 (**73/73** unit tests + **6/6** packaged smoke suites passing). Begin **TASK-035 · Prepare release 1.1.0** (version bump, release docs, Windows candidate artifact build + checksums, stopping before git tag for owner verification). [1.1.0 handoff](v4/HANDOFF.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md) · [1.0.3 release qualification](v3/HANDOFF.md)
+**`v1.1.0` branch ready for owner verification (untagged).** All v4 tasks (`TASK-029`–`TASK-035`) are Done and pushed to `origin/v1.1.0` (**73/73** unit tests, **6/6** packaged Windows x64 smoke suites, and versioned `1.1.0` Windows x64 ZIP + Squirrel Setup candidate verified). Merge `v1.1.0` → `main` and tag `v1.1.0` after hands-on verification to publish Windows + macOS Apple Silicon release artifacts. [1.1.0 handoff](v4/HANDOFF.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md) · [1.0.3 release qualification](v3/HANDOFF.md)
 
 Dark appearance has been rechecked in the Windows x64 package, including five accent palettes. The remaining native appearance check is on macOS Apple Silicon. [Verification](v4/PROGRESS.md)
 

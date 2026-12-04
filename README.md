@@ -9,10 +9,11 @@ An offline-first desktop focus timer, daily task planner, weekly focus analytics
 ## Why Floating Pomodoro?
 
 - **Always-on-top compact pill:** Snap the timer to any of 6 screen corners/edges so your countdown stays visible over your editor, browser, or slides without stealing keyboard focus.
-- **Task-linked or standalone focus:** Attach focus blocks to daily tasks to track Pomodoro progress with an explicit **In focus** indicator, or start a standalone run anytime.
-- **Smart 4-session break cycle & dynamic minute pills:** Pick any duration from 5 to 50 minutes (5-minute steps, 25 by default) with one sculpted progress pill per minute. Runs 1–3 automatically start a short break (1/5 of the run) and run 4 starts a long break (3/5 of the run).
-- **Optional BYOK AI Planner (Gemini):** Talk through messy goals in plain language, edit suggested tasks and Pomodoro estimates side-by-side, and import reviewed tasks atomically into any planned day without interrupting a running timer.
-- **Offline-first & local SQLite:** Tasks, completed sessions, streaks, and cycle progress live locally under your user profile. Personal Gemini API keys are encrypted locally using Windows DPAPI or macOS Keychain (`safeStorage`).
+- **Task-linked or standalone focus with notes:** Attach focus blocks to daily tasks with editable multiline notes (including learning steps carried over from AI Planner imports), track Pomodoro progress with an explicit **In focus** indicator, or start a standalone run anytime.
+- **Smart 4-session break cycle & opt-in completion alerts:** Pick any duration from 5 to 50 minutes (5-minute steps, 25 by default) with sculpted minute progress pills, automatic short/long breaks, and optional independent **Play a chime** and **Show a desktop notification** toggles in App Settings (both off by default).
+- **Light, Dark & System appearance + 5 accent themes:** Pair Light, Dark, or OS-following System appearance with five curated accent themes (**Violet**, **Ocean**, **Sage**, **Teal**, **Rose**) synced live across both windows.
+- **Optional BYOK AI Planner (Gemini):** Talk through messy goals in plain language, edit suggested tasks and Pomodoro estimates side-by-side, and import reviewed tasks (with their learning steps saved as editable notes) atomically into any planned day without interrupting a running timer.
+- **Offline-first SQLite, CSV export & portable JSON backup:** Tasks, notes, completed sessions, streaks, and cycle progress live locally under your user profile. Export any Monday–Sunday week to CSV, or save and restore portable versioned JSON backups across Windows and macOS while keeping credentials and preferences local. Personal Gemini API keys are encrypted locally using Windows DPAPI or macOS Keychain (`safeStorage`).
 
 ---
 
@@ -83,7 +84,7 @@ Download the package for your platform from the [latest GitHub Release](https://
 
 ### Windows 11 (x64)
 
-- **Windows Installer (`Floating-Pomodoro-<version>-Setup.exe`):** Per-user Squirrel.Windows installer. Run Setup, launch **Floating Pomodoro** from the Start menu, and uninstall anytime via **Settings → Apps → Installed apps**. Existing `0.4.x` profiles upgrade automatically to SQLite schema v3 without losing tasks or history.
+- **Windows Installer (`Floating-Pomodoro-<version>-Setup.exe`):** Per-user Squirrel.Windows installer. Run Setup, launch **Floating Pomodoro** from the Start menu, and uninstall anytime via **Settings → Apps → Installed apps**. Existing `0.4.x` and `1.0.x` profiles upgrade automatically to SQLite schema v4 without losing tasks, notes, receipts, or history.
 - **Portable ZIP (`Floating-Pomodoro-win32-x64-<version>.zip`):** Extract the entire archive to a writable folder and open `Floating Pomodoro.exe`. No installer or separate Node.js/Electron runtime is required.
 
 ### macOS (Apple Silicon / arm64)
@@ -124,10 +125,10 @@ For packaged storage, focus-cycle, AI Planner, and UI smoke checks, follow the [
 | Folder | What lives there |
 |---|---|
 | [src/core/](src/core/) | Timer state machine, break cycle math, and placement calculations |
-| [src/main/](src/main/) | Session ownership, SQLite persistence (schema v3), DPAPI key store, Gemini provider, windows, and IPC validation |
+| [src/main/](src/main/) | Session ownership, SQLite persistence (schema v4), completion alerts, appearance controller, CSV export, JSON backup/restore, DPAPI/Keychain key store, Gemini provider, windows, and IPC validation |
 | [src/preload/](src/preload/) and [src/renderer/](src/renderer/) | Sandboxed UI bridges (`timer`, `planner`, `aiPlanner`) and full/floating views |
 | [src/shared/](src/shared/) | Shared TypeScript contracts and strict payload validators |
-| [assets/](assets/) | SVG logos, multi-size icons, Windows ICO, and README showcase screenshots |
+| [assets/](assets/) | SVG logos, packaged chime WAV, multi-size icons, Windows ICO/macOS ICNS, and README showcase screenshots |
 | [tests/](tests/) | Unit tests and packaged Windows smoke suites |
 | [plan/](plan/) | Product requirements, architecture, roadmap, UI/UX audit, decisions, and handoff |
 | [.github/](.github/) and [.agents/](.agents/) | Windows CI, Release automation, plan-sync checks, and agent workflows |

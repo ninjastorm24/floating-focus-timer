@@ -1,5 +1,15 @@
 # Progress for 1.1.0
 
+## 4 December 2026 · TASK-035 release 1.1.0 candidate prepared (untagged)
+
+Bumped `package.json` and `package-lock.json` to `1.1.0` and updated `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, and `.github/workflows/release.yml` release notes for all five `1.1.0` features (editable task notes + SQLite schema 4, opt-in completion chime & silent OS notifications, Light/Dark/System appearance across 5 accent themes, weekly CSV export, and portable JSON backup/restore). Verified `npm.cmd run typecheck`, **73/73** unit tests, `npm.cmd run make -- --platform=win32 --arch=x64`, and `node tests/v4-features.smoke.cjs` against the versioned `1.1.0` packaged Windows x64 executable (`Microsoft Windows NT 10.0.26300.0`).
+
+Windows x64 candidate artifacts (ready for owner verification on branch `v1.1.0`; **no git tag created yet**):
+- `Floating Pomodoro-win32-x64-1.1.0.zip` (`158,653,967 bytes`) · SHA-256: `55ac7325f9e7d6fa73083376c01be726fc08d8896dabfb6bf003ab9df3fb1fd2`
+- `Floating Pomodoro-1.1.0 Setup.exe` (`155,587,072 bytes`) · SHA-256: `5ffcb29b6da0388138744db35c9a72f2751c1cf1a92b2f8380024361a7bd683b`
+
+macOS Apple Silicon (`arm64`) `.dmg` and `.zip` artifacts will be built by GitHub Actions (`macos-15`) once branch `v1.1.0` is verified, merged to `main`, and tagged `v1.1.0`.
+
 ## 4 December 2026 · TASK-034 packaged Windows acceptance completed
 
 Allowlisted `assets/chime.wav` in `forge.config.js`, added `tests/v4-features.smoke.cjs`, updated `tests/ai-planner-keys.smoke.cjs` for the expanded `window.planner` surface, and verified the packaged Windows x64 binary (`out/Floating Pomodoro-win32-x64/Floating Pomodoro.exe`, Electron `45.5.0`, OS `Microsoft Windows NT 10.0.26300.0`, disposable profiles, zero-network enforcement) across **all 6/6 packaged smoke suites** plus `npm.cmd run typecheck` and **73/73** unit tests:
