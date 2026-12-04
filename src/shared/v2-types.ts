@@ -161,4 +161,5 @@ export interface PlannerApi {
   setTheme(theme: AppTheme): Promise<AppTheme>;
   getPreferences(): Promise<AppPreferences>;
   setAlertSettings(input: UpdateAlertSettingsInput): Promise<AppPreferences>;
+  setAppearance(appearance: AppAppearance): Promise<{ readonly appearance: AppAppearance; readonly resolved: ResolvedAppearance }>;
 }

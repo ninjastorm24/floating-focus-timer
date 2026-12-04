@@ -1,9 +1,15 @@
 import type { FocusDurationMinutes } from '../core/focus';
 import type { Anchor } from '../core/placement';
 import type { TimerSnapshot } from '../core/timer';
+import type { AppAppearance, ResolvedAppearance } from './v2-types';
 
 export type Presentation = 'Full' | 'Compact';
 export type PlacementResult = { ok: true } | { ok: false; code: 'UNAVAILABLE' | 'INVALID_INPUT' | 'PLACEMENT_FAILED' };
+
+export interface AppearanceState {
+  readonly appearance: AppAppearance;
+  readonly resolved: ResolvedAppearance;
+}
 
 export interface PublishedTimerSnapshot extends TimerSnapshot {
   readonly presentation: Presentation;
@@ -24,4 +30,6 @@ export interface TimerApi {
   expand(): Promise<PlacementResult>;
   onSnapshot(listener: (snapshot: PublishedTimerSnapshot) => void): () => void;
   onPlayChime(listener: (eventId: string) => void): () => void;
+  getAppearance(): Promise<AppearanceState>;
+  onAppearance(listener: (state: AppearanceState) => void): () => void;
 }

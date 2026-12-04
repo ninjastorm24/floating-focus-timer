@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import type { AiPlannerApi } from '../shared/ai-planner-types';
-import type { PublishedTimerSnapshot, TimerApi } from '../shared/timer-api';
+import type { AppearanceState, PublishedTimerSnapshot, TimerApi } from '../shared/timer-api';
 import type { PlannerApi } from '../shared/v2-types';
 
 const timer: TimerApi = {
@@ -26,6 +26,12 @@ const timer: TimerApi = {
     ipcRenderer.on('timer:play-chime', listener);
     return () => { ipcRenderer.off('timer:play-chime', listener); };
   },
+  getAppearance: () => ipcRenderer.invoke('timer:get-appearance'),
+  onAppearance(callback) {
+    const listener = (_event: IpcRendererEvent, state: AppearanceState) => callback(state);
+    ipcRenderer.on('timer:appearance', listener);
+    return () => { ipcRenderer.off('timer:appearance', listener); };
+  },
 };
 
 const planner: PlannerApi = {
@@ -43,6 +49,7 @@ const planner: PlannerApi = {
   setTheme: (theme) => ipcRenderer.invoke('planner:set-theme', theme),
   getPreferences: () => ipcRenderer.invoke('planner:get-preferences'),
   setAlertSettings: (input) => ipcRenderer.invoke('planner:set-alert-settings', input),
+  setAppearance: (appearance) => ipcRenderer.invoke('planner:set-appearance', appearance),
 };
 
 const aiPlanner: AiPlannerApi = {

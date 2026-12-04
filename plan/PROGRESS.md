@@ -1,5 +1,7 @@
 # Project progress
 
+**4 December 2026 · TASK-031 completed (Light, Dark and System appearance).** Shipped `AppearanceController`, native Light/Dark window chrome for all 5 accents, pre-show hydration + live broadcast to Full & Compact windows, App Settings Light/Dark/System selector, and full dark-mode styling on branch `v1.1.0` (`typecheck`, 68/68 unit tests, Electron `ai-planner-ui.smoke.cjs` passing). Next: **TASK-032 · Weekly CSV export**. [1.1.0 progress](v4/PROGRESS.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md)
+
 **4 December 2026 · TASK-030 completed (Completion alerts).** Shipped explicit natural break expiry events, packaged chime `assets/chime.wav`, silent generic OS notifications, extended `AppPreferencesStore`, and independent App Settings toggles on branch `v1.1.0` (`typecheck`, 65/65 unit tests, Electron `ai-planner-ui.smoke.cjs` passing). Next: **TASK-031 · Light, Dark and System appearance**. [1.1.0 progress](v4/PROGRESS.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md)
 
 **4 December 2026 · TASK-029 completed (Editable task notes).** Shipped SQLite schema 4, manual/AI task notes, 1.0.3-compatible receipt replay, and shared dialog/details UI on branch `v1.1.0` (`typecheck`, 62/62 unit tests, Electron `ai-planner-ui.smoke.cjs` passing). Next: **TASK-030 · Completion alerts**. [1.1.0 progress](v4/PROGRESS.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md)

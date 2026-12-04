@@ -157,7 +157,7 @@ async function verifyFreshInstall(exe) {
     assert.equal(await evaluate(app.renderer, "window.open('about:blank') === null"), true);
     assert.equal(
       await evaluate(app.renderer, 'Object.keys(window.planner).sort().join(",")'),
-      'createTask,deleteTask,getAppDataSummary,getDashboardMetrics,getPreferences,getTheme,getWeeklyHistory,listTasksByDate,moveTask,resetAppData,setAlertSettings,setTaskCompleted,setTheme,updateTask',
+      'createTask,deleteTask,getAppDataSummary,getDashboardMetrics,getPreferences,getTheme,getWeeklyHistory,listTasksByDate,moveTask,resetAppData,setAlertSettings,setAppearance,setTaskCompleted,setTheme,updateTask',
     );
     assert.equal(await evaluate(app.renderer, "document.getElementById('phase').textContent"), 'Focus · 1 of 4');
     assert.equal(await evaluate(app.renderer, "document.getElementById('remaining').textContent"), '25:00');

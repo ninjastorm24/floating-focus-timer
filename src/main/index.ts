@@ -1,10 +1,11 @@
 import { existsSync, watch, type FSWatcher } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { app, Menu, powerMonitor, protocol, safeStorage, session } from 'electron';
+import { app, Menu, nativeTheme, powerMonitor, protocol, safeStorage, session } from 'electron';
 import { AI_KEY_FILENAME, AiKeyStore } from './ai-planner-keys';
 import { GeminiPlanProvider } from './ai-planner-provider';
 import { AiPlannerService } from './ai-planner-session';
+import { AppearanceController } from './appearance';
 import { registerTimerIpc } from './ipc';
 import { APP_PREFERENCES_FILENAME, AppPreferencesStore } from './preferences';
 import { TimerSession } from './session';
@@ -54,13 +55,32 @@ async function openShell(): Promise<void> {
   const preferences = new AppPreferencesStore(join(app.getPath('userData'), APP_PREFERENCES_FILENAME));
   const aiKeys = new AiKeyStore(join(app.getPath('userData'), AI_KEY_FILENAME), safeStorage);
   const aiPlanner = new AiPlannerService(aiKeys, new GeminiPlanProvider());
-  
+  const appearance = new AppearanceController(preferences.getAppearance(), {
+    get shouldUseDarkColors() {
+      return nativeTheme.shouldUseDarkColors;
+    },
+    setThemeSource(source) {
+      nativeTheme.themeSource = source;
+    },
+    onUpdated(listener) {
+      nativeTheme.on('updated', listener);
+      return () => {
+        nativeTheme.off('updated', listener);
+      };
+    },
+  });
+
   try {
     const timerSession = new TimerSession(undefined, undefined, { store });
     const refreshTimer = () => { timerSession.dispatch('refresh'); };
-    const windows: TimerWindows = new TimerWindows(refreshTimer, () => ipc.publishPresentation(), preferences.getTheme());
+    const windows: TimerWindows = new TimerWindows(
+      refreshTimer,
+      () => ipc.publishPresentation(),
+      preferences.getTheme(),
+      appearance.getState().resolved,
+    );
     const window = windows.full;
-    const ipc = registerTimerIpc(windows, timerSession, store, aiKeys, aiPlanner, preferences);
+    const ipc = registerTimerIpc(windows, timerSession, store, aiKeys, aiPlanner, preferences, appearance);
     const onActivate = () => windows.revealActiveWindow();
     powerMonitor.on('resume', windows.onRestore);
     app.on('activate', onActivate);
@@ -102,12 +122,14 @@ async function openShell(): Promise<void> {
       app.off('activate', onActivate);
       aiPlanner.cancelTurn();
       ipc.dispose();
+      appearance.dispose();
       timerSession.dispose();
       store.close();
     });
     window.once('ready-to-show', () => window.show());
     await window.loadURL(fullUrl);
   } catch (error) {
+    appearance.dispose();
     store.close();
     throw error;
   }

@@ -6,6 +6,8 @@ type PlannerTask = import('../shared/v2-types').TaskRecord;
 type WeeklyHistory = import('../shared/v2-types').WeeklyHistorySummary;
 type DashboardData = import('../shared/v2-types').DashboardMetrics;
 type AppThemeName = import('../shared/v2-types').AppTheme;
+type AppAppearanceName = import('../shared/v2-types').AppAppearance;
+type ResolvedAppearanceName = import('../shared/v2-types').ResolvedAppearance;
 type AiPlannerBridge = import('../shared/ai-planner-types').AiPlannerApi;
 type AiSessionView = import('../shared/ai-planner-types').AiPlannerSessionSnapshot;
 type AiKeyStatusView = import('../shared/ai-planner-types').AiKeyStatus;
@@ -22,10 +24,20 @@ interface Window {
 const compactMode = location.pathname === '/compact.html';
 const isMacPlatform = /Mac/i.test(navigator.userAgent);
 const VALID_THEMES: ReadonlySet<string> = new Set(['violet', 'blue', 'green', 'teal', 'rose']);
+const VALID_APPEARANCES: ReadonlySet<string> = new Set(['light', 'dark', 'system']);
 const THEME_STORAGE_KEY = 'fp-theme';
+const APPEARANCE_STORAGE_KEY = 'fp-appearance';
 
 function normalizeTheme(value: unknown): AppThemeName {
   return typeof value === 'string' && VALID_THEMES.has(value) ? (value as AppThemeName) : 'violet';
+}
+
+function normalizeAppearance(value: unknown): AppAppearanceName {
+  return typeof value === 'string' && VALID_APPEARANCES.has(value) ? (value as AppAppearanceName) : 'light';
+}
+
+function normalizeResolvedAppearance(value: unknown): ResolvedAppearanceName {
+  return value === 'dark' ? 'dark' : 'light';
 }
 
 function applyThemeToDocument(theme: AppThemeName, syncStorage = false): void {
@@ -43,14 +55,32 @@ function applyThemeToDocument(theme: AppThemeName, syncStorage = false): void {
   }
 }
 
+function applyAppearanceToDocument(resolved: ResolvedAppearanceName, syncStorage = false): void {
+  if (resolved === 'dark') {
+    document.documentElement.dataset.appearance = 'dark';
+  } else {
+    delete document.documentElement.dataset.appearance;
+  }
+  if (syncStorage) {
+    try {
+      localStorage.setItem(APPEARANCE_STORAGE_KEY, resolved);
+    } catch {
+      // Ignore storage errors if unavailable
+    }
+  }
+}
+
 try {
   applyThemeToDocument(normalizeTheme(localStorage.getItem(THEME_STORAGE_KEY)), false);
+  applyAppearanceToDocument(normalizeResolvedAppearance(localStorage.getItem(APPEARANCE_STORAGE_KEY)), false);
 } catch {
   // Ignore storage errors if unavailable
 }
 window.addEventListener('storage', (event) => {
   if (event.key === THEME_STORAGE_KEY) {
     applyThemeToDocument(normalizeTheme(event.newValue), false);
+  } else if (event.key === APPEARANCE_STORAGE_KEY) {
+    applyAppearanceToDocument(normalizeResolvedAppearance(event.newValue), false);
   }
 });
 
@@ -875,11 +905,21 @@ function mountTimerView(timer: TimerBridge): TimerController {
       // Keep timer usable if audio cannot initialize
     }
   });
+  const unsubscribeAppearance = timer.onAppearance((state) => {
+    applyAppearanceToDocument(state.resolved, true);
+  });
   window.addEventListener('pagehide', () => {
     unsubscribe();
     unsubscribeChime();
+    unsubscribeAppearance();
   }, { once: true });
-  const ready = timer.getSnapshot().then((snapshot) => {
+  const ready = Promise.all([
+    timer.getSnapshot(),
+    timer.getAppearance().catch(() => null),
+  ]).then(([snapshot, appearanceState]) => {
+    if (appearanceState) {
+      applyAppearanceToDocument(appearanceState.resolved, true);
+    }
     render(snapshot);
     view.hidden = false;
     primary.focus();
@@ -1023,6 +1063,8 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const appSettingsTaskCount = document.querySelector<HTMLElement>('#app-settings-task-count')!;
   const appSettingsSessionCount = document.querySelector<HTMLElement>('#app-settings-session-count')!;
   const appSettingsKeyStatus = document.querySelector<HTMLElement>('#app-settings-key-status')!;
+  const appearancePicker = document.querySelector<HTMLElement>('#appearance-picker')!;
+  const appearanceButtons = Array.from(appearancePicker.querySelectorAll<HTMLButtonElement>('[data-appearance-option]'));
   const themePicker = document.querySelector<HTMLElement>('#theme-picker')!;
   const themeButtons = Array.from(themePicker.querySelectorAll<HTMLButtonElement>('[data-theme-option]'));
   const alertChimeToggle = document.querySelector<HTMLInputElement>('#alert-chime-toggle')!;
@@ -3329,6 +3371,49 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   let appSettingsOpener: HTMLElement | null = null;
   let resettingAppData = false;
   let currentTheme: AppThemeName = normalizeTheme(document.documentElement.dataset.theme);
+  let currentAppearance: AppAppearanceName = 'light';
+
+  function syncAppearancePickerUi(appearance: AppAppearanceName): void {
+    currentAppearance = appearance;
+    for (const btn of appearanceButtons) {
+      const selected = btn.dataset.appearanceOption === appearance;
+      btn.setAttribute('aria-checked', String(selected));
+      btn.tabIndex = selected ? 0 : -1;
+    }
+  }
+
+  async function selectAppAppearance(nextAppearance: AppAppearanceName): Promise<void> {
+    if (nextAppearance === currentAppearance) return;
+    syncAppearancePickerUi(nextAppearance);
+    try {
+      const state = await planner.setAppearance(nextAppearance);
+      applyAppearanceToDocument(state.resolved, true);
+      syncAppearancePickerUi(state.appearance);
+    } catch {
+      appSettingsError.textContent = 'Could not save appearance preference.';
+      appSettingsError.hidden = false;
+    }
+  }
+
+  for (const btn of appearanceButtons) {
+    btn.addEventListener('click', () => {
+      const option = btn.dataset.appearanceOption;
+      if (option) void selectAppAppearance(normalizeAppearance(option));
+    });
+  }
+  appearancePicker.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft' && event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+      return;
+    }
+    const idx = appearanceButtons.findIndex((b) => b === document.activeElement);
+    if (idx < 0) return;
+    event.preventDefault();
+    const delta = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1;
+    const nextBtn = appearanceButtons[(idx + delta + appearanceButtons.length) % appearanceButtons.length]!;
+    nextBtn.focus();
+    const option = nextBtn.dataset.appearanceOption;
+    if (option) void selectAppAppearance(normalizeAppearance(option));
+  });
 
   function syncThemePickerUi(theme: AppThemeName): void {
     currentTheme = theme;
@@ -3448,6 +3533,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       appSettingsKeyStatus.textContent = summary.aiKeyConfigured ? 'Saved' : 'Not set';
       applyThemeToDocument(summary.theme, true);
       syncThemePickerUi(summary.theme);
+      syncAppearancePickerUi(summary.appearance);
       syncAlertTogglesUi(summary.chimeEnabled, summary.notificationEnabled);
     } catch {
       appSettingsTaskCount.textContent = '—';
@@ -3511,6 +3597,8 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       }
       applyThemeToDocument('violet', true);
       syncThemePickerUi('violet');
+      applyAppearanceToDocument('light', true);
+      syncAppearancePickerUi('light');
       syncAlertTogglesUi(false, false);
       timerController.setSelectedTask(null, true);
       closeAppSettingsDialog(false);
@@ -3599,11 +3687,14 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     savedTab = null;
   }
   const initialLoad = loadDay(selectedDay);
-  void planner.getTheme().then((savedTheme) => {
-    applyThemeToDocument(savedTheme, true);
-    syncThemePickerUi(savedTheme);
+  void planner.getPreferences().then((savedPrefs) => {
+    applyThemeToDocument(savedPrefs.theme, true);
+    syncThemePickerUi(savedPrefs.theme);
+    syncAppearancePickerUi(savedPrefs.appearance);
+    syncAlertTogglesUi(savedPrefs.chimeEnabled, savedPrefs.notificationEnabled);
   }).catch(() => {
     syncThemePickerUi(currentTheme);
+    syncAppearancePickerUi(currentAppearance);
   });
   if (savedTab === 'ai-planner' || savedTab === 'history') {
     switchTab(savedTab);

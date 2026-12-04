@@ -1,6 +1,6 @@
 # Session handoff
 
-**Next implementation task for 1.1.0 (`v1.1.0` branch).** TASK-029 (Editable task notes) and TASK-030 (Completion alerts) are Done. Begin **TASK-031 · Light, Dark and System appearance**. [1.1.0 handoff](v4/HANDOFF.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md) · [1.0.3 release qualification](v3/HANDOFF.md)
+**Next implementation task for 1.1.0 (`v1.1.0` branch).** TASK-029, TASK-030, and TASK-031 are Done. Begin **TASK-032 · Weekly CSV export**. [1.1.0 handoff](v4/HANDOFF.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md) · [1.0.3 release qualification](v3/HANDOFF.md)
 
 The [1.0.1 UI and UX audit](v3/UI_UX_AUDIT.md) is available for product review alongside the existing qualification work.
 

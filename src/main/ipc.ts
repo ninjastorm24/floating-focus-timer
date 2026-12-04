@@ -5,12 +5,13 @@ import type { TimerCommand, TimerSnapshot } from '../core/timer';
 import { CompletionAlertDispatcher } from './alerts';
 import type { AiKeyStore } from './ai-planner-keys';
 import type { AiPlannerService } from './ai-planner-session';
+import type { AppearanceController } from './appearance';
 import { PlannerService } from './planner';
 import type { AppPreferencesStore } from './preferences';
 import type { TimerSession } from './session';
 import type { FocusStore } from './storage';
 import { compactUrl, fullUrl, TimerWindows } from './windows';
-import type { Presentation } from '../shared/timer-api';
+import type { AppearanceState, Presentation } from '../shared/timer-api';
 
 const simpleCommands: ReadonlyArray<readonly [string, TimerCommand]> = [
   ['timer:get-snapshot', 'refresh'],
@@ -35,6 +36,7 @@ const plannerChannels = [
   'planner:set-theme',
   'planner:get-preferences',
   'planner:set-alert-settings',
+  'planner:set-appearance',
 ] as const;
 
 const aiPlannerChannels = [
@@ -58,6 +60,7 @@ export function registerTimerIpc(
   aiKeys: AiKeyStore,
   aiPlanner: AiPlannerService,
   preferences: AppPreferencesStore,
+  appearance: AppearanceController,
 ) {
   const planner = new PlannerService(store);
   let revision = 0;
@@ -110,7 +113,20 @@ export function registerTimerIpc(
     }
   }
 
+  function broadcastAppearance(state: AppearanceState) {
+    windows.setAppearance(state.resolved);
+    for (const window of [windows.full, windows.compact]) {
+      if (!window || window.isDestroyed()) continue;
+      const contents = window.webContents;
+      const url = window === windows.full ? fullUrl : compactUrl;
+      if (contents.mainFrame.url === url) {
+        contents.send('timer:appearance', state);
+      }
+    }
+  }
+
   const unsubscribe = timer.onSnapshot(broadcast);
+  const unsubscribeAppearance = appearance.onChange(broadcastAppearance);
   const alerts = new CompletionAlertDispatcher(
     timer,
     () => preferences.getPreferences(),
@@ -196,6 +212,12 @@ export function registerTimerIpc(
     const result = await windows.expand();
     if (result.ok) broadcast(timer.dispatch('refresh'));
     return result;
+  });
+
+  ipcMain.handle('timer:get-appearance', (event, ...args: unknown[]) => {
+    authorize(event);
+    if (args.length !== 0) throw new Error('Invalid appearance request');
+    return appearance.getState();
   });
 
   ipcMain.handle('planner:list-tasks', (event, ...args: unknown[]) => {
@@ -291,6 +313,15 @@ export function registerTimerIpc(
     return preferences.setAlertSettings(args[0]);
   });
 
+  ipcMain.handle('planner:set-appearance', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 1) throw new Error('Invalid appearance request');
+    const saved = preferences.setAppearance(args[0]);
+    const state = appearance.setPreference(saved);
+    windows.setAppearance(state.resolved);
+    return state;
+  });
+
   ipcMain.handle('planner:reset-app-data', (event, ...args: unknown[]) => {
     authorizeFull(event);
     if (
@@ -313,6 +344,8 @@ export function registerTimerIpc(
     }
     const defaultTheme = preferences.reset();
     windows.setTheme(defaultTheme);
+    const resetAppearance = appearance.setPreference(preferences.getAppearance());
+    broadcastAppearance(resetAppearance);
     store.resetAllData();
     timer.resetToCleanSlate();
     return { ok: true as const };
@@ -386,12 +419,14 @@ export function registerTimerIpc(
 
   function dispose() {
     alerts.dispose();
+    unsubscribeAppearance();
     unsubscribe();
     for (const [channel] of simpleCommands) ipcMain.removeHandler(channel);
     ipcMain.removeHandler('timer:start');
     ipcMain.removeHandler('timer:set-duration');
     ipcMain.removeHandler('timer:float');
     ipcMain.removeHandler('timer:expand');
+    ipcMain.removeHandler('timer:get-appearance');
     for (const channel of plannerChannels) ipcMain.removeHandler(channel);
     for (const channel of aiPlannerChannels) ipcMain.removeHandler(channel);
   }
