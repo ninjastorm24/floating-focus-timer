@@ -1,7 +1,8 @@
-import { ipcMain, type IpcMainInvokeEvent } from 'electron';
+import { ipcMain, Notification, type IpcMainInvokeEvent } from 'electron';
 import { isValidFocusDurationMinutes } from '../core/focus';
 import { isAnchor } from '../core/placement';
 import type { TimerCommand, TimerSnapshot } from '../core/timer';
+import { CompletionAlertDispatcher } from './alerts';
 import type { AiKeyStore } from './ai-planner-keys';
 import type { AiPlannerService } from './ai-planner-session';
 import { PlannerService } from './planner';
@@ -32,6 +33,8 @@ const plannerChannels = [
   'planner:reset-app-data',
   'planner:get-theme',
   'planner:set-theme',
+  'planner:get-preferences',
+  'planner:set-alert-settings',
 ] as const;
 
 const aiPlannerChannels = [
@@ -108,6 +111,29 @@ export function registerTimerIpc(
   }
 
   const unsubscribe = timer.onSnapshot(broadcast);
+  const alerts = new CompletionAlertDispatcher(
+    timer,
+    () => preferences.getPreferences(),
+    {
+      playChime: ({ id }) => {
+        const primary =
+          windows.presentation === 'Compact' && windows.compact && !windows.compact.isDestroyed()
+            ? windows.compact
+            : windows.full;
+        const target = primary && !primary.isDestroyed() ? primary : null;
+        if (!target) return;
+        const expectedUrl = target === windows.full ? fullUrl : compactUrl;
+        if (target.webContents.mainFrame.url === expectedUrl) {
+          target.webContents.send('timer:play-chime', id);
+        }
+      },
+      showNotification: ({ title, body, silent }) => {
+        if (!Notification.isSupported()) return;
+        const notification = new Notification({ title, body, silent });
+        notification.show();
+      },
+    },
+  );
   for (const [channel, command] of simpleCommands) {
     ipcMain.handle(channel, (event, ...args: unknown[]) => {
       const mode = authorize(event);
@@ -227,11 +253,15 @@ export function registerTimerIpc(
     authorizeFull(event);
     if (args.length !== 0) throw new Error('Invalid app settings request');
     const counts = store.getDataCounts();
+    const prefs = preferences.getPreferences();
     return {
       taskCount: counts.taskCount,
       completedSessionCount: counts.completedSessionCount,
       aiKeyConfigured: aiKeys.getStatus().configured,
-      theme: preferences.getTheme(),
+      theme: prefs.theme,
+      appearance: prefs.appearance,
+      chimeEnabled: prefs.chimeEnabled,
+      notificationEnabled: prefs.notificationEnabled,
     };
   });
 
@@ -247,6 +277,18 @@ export function registerTimerIpc(
     const saved = preferences.setTheme(args[0]);
     windows.setTheme(saved);
     return saved;
+  });
+
+  ipcMain.handle('planner:get-preferences', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 0) throw new Error('Invalid preferences request');
+    return preferences.getPreferences();
+  });
+
+  ipcMain.handle('planner:set-alert-settings', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 1) throw new Error('Invalid alert settings request');
+    return preferences.setAlertSettings(args[0]);
   });
 
   ipcMain.handle('planner:reset-app-data', (event, ...args: unknown[]) => {
@@ -343,6 +385,7 @@ export function registerTimerIpc(
   });
 
   function dispose() {
+    alerts.dispose();
     unsubscribe();
     for (const [channel] of simpleCommands) ipcMain.removeHandler(channel);
     ipcMain.removeHandler('timer:start');

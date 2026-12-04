@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import { formatLocalDate, type CyclePosition, type FocusDurationMinutes } from '../core/focus';
 import {
   FocusTimer,
+  type CompletedBreakEvent,
   type CompletedFocusEvent,
   type TimerCommand,
   type TimerCommandOptions,
@@ -47,6 +48,7 @@ export class TimerSession {
   private readonly events = new EventEmitter<{
     snapshot: [TimerSnapshot];
     complete: [CompletedFocusEvent];
+    breakComplete: [CompletedBreakEvent];
   }>();
   private cancelRefresh?: () => void;
   private lastPublished?: TimerSnapshot;
@@ -100,23 +102,28 @@ export class TimerSession {
   dispatch(command: TimerCommand, options?: TimerCommandOptions): TimerSnapshot {
     this.assertNotDisposed();
 
-    const { snapshot, completedFocus } = this.timer.advance(command, this.now(), options);
+    const { snapshot, completedFocus, completedBreak } = this.timer.advance(command, this.now(), options);
+    let focusRecorded = true;
     if (completedFocus && this.store) {
       const completedAt = this.wallNow();
-      this.store.recordCompletedFocusRun({
+      const commit = this.store.recordCompletedFocusRun({
         runId: completedFocus.runId,
         taskId: completedFocus.taskId,
         completedAt,
         completionDay: formatLocalDate(new Date(completedAt)),
         durationMinutes: completedFocus.durationMinutes,
       });
+      focusRecorded = commit.recorded;
     }
 
     this.syncRefresh(snapshot.phase === 'Running');
     this.publishIfChanged(snapshot);
 
-    if (completedFocus) {
+    if (completedFocus && focusRecorded) {
       this.events.emit('complete', completedFocus);
+    }
+    if (completedBreak) {
+      this.events.emit('breakComplete', completedBreak);
     }
     return snapshot;
   }
@@ -129,6 +136,11 @@ export class TimerSession {
   onComplete(listener: (event: CompletedFocusEvent) => void): () => void {
     this.events.on('complete', listener);
     return () => { this.events.off('complete', listener); };
+  }
+
+  onBreakComplete(listener: (event: CompletedBreakEvent) => void): () => void {
+    this.events.on('breakComplete', listener);
+    return () => { this.events.off('breakComplete', listener); };
   }
 
   dispose(): void {

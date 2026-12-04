@@ -21,6 +21,11 @@ const timer: TimerApi = {
     ipcRenderer.on('timer:snapshot', listener);
     return () => { ipcRenderer.off('timer:snapshot', listener); };
   },
+  onPlayChime(callback) {
+    const listener = (_event: IpcRendererEvent, eventId: string) => callback(eventId);
+    ipcRenderer.on('timer:play-chime', listener);
+    return () => { ipcRenderer.off('timer:play-chime', listener); };
+  },
 };
 
 const planner: PlannerApi = {
@@ -36,6 +41,8 @@ const planner: PlannerApi = {
   resetAppData: (input) => ipcRenderer.invoke('planner:reset-app-data', input),
   getTheme: () => ipcRenderer.invoke('planner:get-theme'),
   setTheme: (theme) => ipcRenderer.invoke('planner:set-theme', theme),
+  getPreferences: () => ipcRenderer.invoke('planner:get-preferences'),
+  setAlertSettings: (input) => ipcRenderer.invoke('planner:set-alert-settings', input),
 };
 
 const aiPlanner: AiPlannerApi = {

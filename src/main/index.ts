@@ -14,6 +14,7 @@ import { TimerWindows, fullUrl, compactUrl, taskbarDetails } from './windows';
 const assets = new Map([
   ['app://timer/logo.svg', { path: 'assets/logo.svg', type: 'image/svg+xml' }],
   ['app://timer/mark.svg', { path: 'assets/mark.svg', type: 'image/svg+xml' }],
+  ['app://timer/chime.wav', { path: 'assets/chime.wav', type: 'audio/wav' }],
   [compactUrl, { path: 'src/renderer/index.html', type: 'text/html; charset=utf-8' }],
   [fullUrl, { path: 'src/renderer/index.html', type: 'text/html; charset=utf-8' }],
   ['app://timer/index.js', { path: 'dist/src/renderer/index.js', type: 'text/javascript; charset=utf-8' }],
@@ -31,7 +32,7 @@ async function openShell(): Promise<void> {
     return new Response(new Uint8Array(data), {
       headers: {
         'Content-Type': asset.type,
-        'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+        'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
       },
     });
   });
@@ -116,6 +117,7 @@ const handlingSquirrelEvent = process.platform === 'win32' && Boolean(require('e
 if (handlingSquirrelEvent) {
   app.quit();
 } else {
+  app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
   if (taskbarDetails) app.setAppUserModelId(taskbarDetails.appId);
   protocol.registerSchemesAsPrivileged([
     { scheme: 'app', privileges: { standard: true, secure: true } },

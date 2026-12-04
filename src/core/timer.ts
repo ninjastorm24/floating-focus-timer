@@ -27,6 +27,13 @@ export interface CompletedFocusEvent {
   readonly nextCyclePosition: CyclePosition;
 }
 
+export interface CompletedBreakEvent {
+  readonly kind: 'ShortBreak' | 'LongBreak';
+  readonly breakMinutes: number;
+  readonly completedPosition: CyclePosition;
+  readonly nextCyclePosition: CyclePosition;
+}
+
 type TimerState =
   | {
       phase: 'Ready';
@@ -93,6 +100,7 @@ export interface TimerAdvanceResult {
   readonly completed: boolean;
   readonly completedFocus: CompletedFocusEvent | null;
   readonly breakCompleted: boolean;
+  readonly completedBreak: CompletedBreakEvent | null;
 }
 
 export interface FocusTimerOptions {
@@ -169,7 +177,7 @@ export class FocusTimer {
 
   advance(command: TimerCommand, nowMs: number, options: TimerCommandOptions = {}): TimerAdvanceResult {
     let completedFocus: CompletedFocusEvent | null = null;
-    let breakCompleted = false;
+    let completedBreak: CompletedBreakEvent | null = null;
 
     if (this.state.phase === 'Running' && nowMs >= this.state.deadlineMs) {
       if (this.state.kind === 'Focus') {
@@ -196,7 +204,12 @@ export class FocusTimer {
           deadlineMs: nowMs + breakMinutes * 60_000,
         };
       } else {
-        breakCompleted = true;
+        completedBreak = {
+          kind: this.state.kind,
+          breakMinutes: this.state.breakMinutes,
+          completedPosition: this.state.completedPosition,
+          nextCyclePosition: this.state.nextCyclePosition,
+        };
         this.state = {
           phase: 'Ready',
           kind: 'Focus',
@@ -204,6 +217,8 @@ export class FocusTimer {
         };
       }
     }
+
+    const breakCompleted = completedBreak !== null;
 
     // If a countdown just settled at expiry on this call, do not apply a stale command to the new phase.
     if (!completedFocus && !breakCompleted) {
@@ -305,6 +320,7 @@ export class FocusTimer {
       completed: completedFocus !== null,
       completedFocus,
       breakCompleted,
+      completedBreak,
     };
   }
 

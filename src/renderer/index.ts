@@ -853,7 +853,32 @@ function mountTimerView(timer: TimerBridge): TimerController {
   });
 
   const unsubscribe = timer.onSnapshot(render);
-  window.addEventListener('pagehide', unsubscribe, { once: true });
+  const playedChimeIds = new Set<string>();
+  let chimeAudio: HTMLAudioElement | null = null;
+  const unsubscribeChime = timer.onPlayChime((eventId) => {
+    if (!eventId || playedChimeIds.has(eventId)) return;
+    playedChimeIds.add(eventId);
+    if (playedChimeIds.size > 32) {
+      const oldest = playedChimeIds.values().next().value;
+      if (oldest) playedChimeIds.delete(oldest);
+    }
+    try {
+      if (!chimeAudio) {
+        chimeAudio = new Audio('app://timer/chime.wav');
+        chimeAudio.preload = 'auto';
+      }
+      chimeAudio.currentTime = 0;
+      void chimeAudio.play().catch(() => {
+        // Keep timer usable if audio output is unavailable
+      });
+    } catch {
+      // Keep timer usable if audio cannot initialize
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    unsubscribe();
+    unsubscribeChime();
+  }, { once: true });
   const ready = timer.getSnapshot().then((snapshot) => {
     render(snapshot);
     view.hidden = false;
@@ -1000,6 +1025,8 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const appSettingsKeyStatus = document.querySelector<HTMLElement>('#app-settings-key-status')!;
   const themePicker = document.querySelector<HTMLElement>('#theme-picker')!;
   const themeButtons = Array.from(themePicker.querySelectorAll<HTMLButtonElement>('[data-theme-option]'));
+  const alertChimeToggle = document.querySelector<HTMLInputElement>('#alert-chime-toggle')!;
+  const alertNotificationToggle = document.querySelector<HTMLInputElement>('#alert-notification-toggle')!;
   const resetIncludeAiKey = document.querySelector<HTMLInputElement>('#reset-include-ai-key')!;
   const resetConfirmInput = document.querySelector<HTMLInputElement>('#reset-confirm-input')!;
   const appSettingsError = document.querySelector<HTMLElement>('#app-settings-error')!;
@@ -3346,6 +3373,36 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     if (option) void selectAppTheme(normalizeTheme(option));
   });
 
+  function syncAlertTogglesUi(chimeEnabled: boolean, notificationEnabled: boolean): void {
+    alertChimeToggle.checked = chimeEnabled;
+    alertNotificationToggle.checked = notificationEnabled;
+  }
+
+  async function saveAlertToggle(patch: { chimeEnabled?: boolean; notificationEnabled?: boolean }): Promise<void> {
+    appSettingsError.hidden = true;
+    appSettingsError.textContent = '';
+    try {
+      const saved = await planner.setAlertSettings(patch);
+      syncAlertTogglesUi(saved.chimeEnabled, saved.notificationEnabled);
+    } catch {
+      try {
+        const current = await planner.getPreferences();
+        syncAlertTogglesUi(current.chimeEnabled, current.notificationEnabled);
+      } catch {
+        // Ignore fallback reload error
+      }
+      appSettingsError.textContent = 'Could not save alert preference.';
+      appSettingsError.hidden = false;
+    }
+  }
+
+  alertChimeToggle.addEventListener('change', () => {
+    void saveAlertToggle({ chimeEnabled: alertChimeToggle.checked });
+  });
+  alertNotificationToggle.addEventListener('change', () => {
+    void saveAlertToggle({ notificationEnabled: alertNotificationToggle.checked });
+  });
+
   function syncResetConfirmState(): void {
     const confirmed = resetConfirmInput.value.trim().toUpperCase() === 'RESET';
     resetAppConfirmBtn.disabled = resettingAppData || !confirmed;
@@ -3391,6 +3448,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       appSettingsKeyStatus.textContent = summary.aiKeyConfigured ? 'Saved' : 'Not set';
       applyThemeToDocument(summary.theme, true);
       syncThemePickerUi(summary.theme);
+      syncAlertTogglesUi(summary.chimeEnabled, summary.notificationEnabled);
     } catch {
       appSettingsTaskCount.textContent = '—';
       appSettingsSessionCount.textContent = '—';
@@ -3453,6 +3511,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       }
       applyThemeToDocument('violet', true);
       syncThemePickerUi('violet');
+      syncAlertTogglesUi(false, false);
       timerController.setSelectedTask(null, true);
       closeAppSettingsDialog(false);
       switchTab('planner');

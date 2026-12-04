@@ -447,11 +447,15 @@ async function main() {
       return compact.webContents.executeJavaScript("window.timer.expand()");
     })()`);
 
-    // Switch theme to Teal in App Settings before relaunch so we verify persistence across restart
+    // Switch theme to Teal and enable Chime alert in App Settings before relaunch so we verify persistence across restart
     await evaluate(instance.renderer, "document.getElementById('app-settings-btn').click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('app-settings-dialog').open === true"), 'settings dialog for theme');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('alert-chime-toggle').checked"), false);
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('alert-notification-toggle').checked"), false);
     await evaluate(instance.renderer, "document.querySelector('[data-theme-option=\"teal\"]').click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.documentElement.dataset.theme === 'teal'"), 'teal theme applied');
+    await evaluate(instance.renderer, "document.getElementById('alert-chime-toggle').click(); true");
+    await waitFor(() => evaluate(instance.renderer, "window.planner.getPreferences().then(p => p.chimeEnabled === true && p.notificationEnabled === false)"), 'chime preference saved');
     await evaluate(instance.renderer, "document.getElementById('app-settings-cancel').click(); true");
 
     await instance.closeCleanly();
@@ -479,6 +483,8 @@ async function main() {
     await evaluate(instance.renderer, "document.getElementById('app-settings-btn').click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('app-settings-dialog').open === true"), 'app settings dialog open');
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('app-settings-task-count').textContent === '2'"), 'summary task count');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('alert-chime-toggle').checked"), true);
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('alert-notification-toggle').checked"), false);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('app-settings-key-status').textContent"), 'Saved');
     assert.equal(await evaluate(instance.renderer, "document.getElementById('reset-app-confirm-btn').disabled"), true);
     await evaluate(instance.renderer, `(() => {
@@ -499,6 +505,7 @@ async function main() {
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('app-settings-dialog').open === false"), 'app settings closed after reset');
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('task-list').textContent.includes('No tasks planned')"), 'tasks wiped to clean slate');
     assert.equal(await evaluate(instance.renderer, "document.documentElement.dataset.theme ?? 'violet'"), 'violet');
+    assert.equal(await evaluate(instance.renderer, "window.planner.getPreferences().then(p => p.chimeEnabled === false && p.notificationEnabled === false)"), true);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('session-view').dataset.phase"), 'Ready');
     assert.equal(await evaluate(instance.renderer, "document.getElementById('remaining').textContent"), '25:00');
     await evaluate(instance.renderer, "document.getElementById('tab-ai-planner').click(); true");

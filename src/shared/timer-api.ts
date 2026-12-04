@@ -23,4 +23,5 @@ export interface TimerApi {
   float(anchor: Anchor): Promise<PlacementResult>;
   expand(): Promise<PlacementResult>;
   onSnapshot(listener: (snapshot: PublishedTimerSnapshot) => void): () => void;
+  onPlayChime(listener: (eventId: string) => void): () => void;
 }

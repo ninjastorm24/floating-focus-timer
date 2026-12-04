@@ -104,11 +104,38 @@ export function isValidAppTheme(value: unknown): value is AppTheme {
   return typeof value === 'string' && (APP_THEMES as readonly string[]).includes(value);
 }
 
+export const APP_APPEARANCES = ['light', 'dark', 'system'] as const;
+export type AppAppearance = (typeof APP_APPEARANCES)[number];
+export type ResolvedAppearance = 'light' | 'dark';
+export const DEFAULT_APP_APPEARANCE: AppAppearance = 'light';
+
+export function isValidAppAppearance(value: unknown): value is AppAppearance {
+  return typeof value === 'string' && (APP_APPEARANCES as readonly string[]).includes(value);
+}
+
+export interface AlertSettings {
+  readonly chimeEnabled: boolean;
+  readonly notificationEnabled: boolean;
+}
+
+export interface UpdateAlertSettingsInput {
+  readonly chimeEnabled?: boolean;
+  readonly notificationEnabled?: boolean;
+}
+
+export interface AppPreferences extends AlertSettings {
+  readonly theme: AppTheme;
+  readonly appearance: AppAppearance;
+}
+
 export interface AppDataSummary {
   readonly taskCount: number;
   readonly completedSessionCount: number;
   readonly aiKeyConfigured: boolean;
   readonly theme: AppTheme;
+  readonly appearance: AppAppearance;
+  readonly chimeEnabled: boolean;
+  readonly notificationEnabled: boolean;
 }
 
 export interface ResetAppDataInput {
@@ -132,4 +159,6 @@ export interface PlannerApi {
   resetAppData(input: ResetAppDataInput): Promise<ResetAppDataResult>;
   getTheme(): Promise<AppTheme>;
   setTheme(theme: AppTheme): Promise<AppTheme>;
+  getPreferences(): Promise<AppPreferences>;
+  setAlertSettings(input: UpdateAlertSettingsInput): Promise<AppPreferences>;
 }
