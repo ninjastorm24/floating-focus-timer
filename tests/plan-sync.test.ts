@@ -25,6 +25,9 @@ test('flags product/code changes when no plan/ files were updated and maps affec
   const codeOnly = analyzePlanSync(['src/main/storage.ts', 'src/renderer/index.ts']);
   strictEqual(codeOnly.needsPlanReview, true);
   deepStrictEqual(codeOnly.planFiles, []);
+  ok(codeOnly.recommendedDocs.includes('plan/v4/DATA_MODEL_AND_API.md'));
+  ok(codeOnly.recommendedDocs.includes('plan/v4/UI_UX_SPECIFICATION.md'));
+  ok(codeOnly.recommendedDocs.includes('plan/v4/HANDOFF.md'));
   ok(codeOnly.recommendedDocs.includes('plan/v2/DATA_MODEL_AND_API.md'));
   ok(codeOnly.recommendedDocs.includes('plan/v2/UI_UX_SPECIFICATION.md'));
   ok(codeOnly.recommendedDocs.includes('plan/v2/PROGRESS.md'));
@@ -45,6 +48,12 @@ test('includes AI Planner milestone docs for feature files and shared changes wi
   strictEqual(feature.needsPlanReview, true);
   ok(feature.recommendedDocs.includes('plan/v3/ARCHITECTURE.md'));
   ok(feature.recommendedDocs.includes('plan/v3/TEST_STRATEGY.md'));
+  ok(feature.recommendedDocs.includes('plan/v4/TEST_STRATEGY.md'));
+
+  const activeRelease = analyzePlanSync(['src/main/ai-planner-session.ts', 'plan/v4/PRD.md']);
+  strictEqual(activeRelease.needsPlanReview, false);
+  ok(activeRelease.recommendedDocs.includes('plan/v3/ARCHITECTURE.md'));
+  ok(activeRelease.recommendedDocs.includes('plan/v4/ARCHITECTURE.md'));
 
   const shared = analyzePlanSync(['src/main/storage.ts', 'plan/v3/PROGRESS.md']);
   strictEqual(shared.needsPlanReview, false);

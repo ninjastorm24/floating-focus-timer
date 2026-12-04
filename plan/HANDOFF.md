@@ -1,5 +1,7 @@
 # Session handoff
 
+**Next implementation task for 1.1.0.** Begin TASK-029 with an AI import regression test for retaining a learning step as an editable note. The v4 plan covers notes, alerts, appearance, CSV export and JSON backup/restore. [1.1.0 handoff](v4/HANDOFF.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md) · [1.0.3 release qualification](v3/HANDOFF.md)
+
 The [1.0.1 UI and UX audit](v3/UI_UX_AUDIT.md) is available for product review alongside the existing qualification work.
 
 `main` is at release **1.0.3** (Windows `x64` + macOS Apple Silicon `arm64`, adding **App Settings → Reset app data** (`DEC-044`), **Five Curated Accent Themes** (`DEC-045`: Violet, Ocean, Sage, Teal, Rose), anchored sidebar Settings button, and flicker-free button clicks; SignPath Foundation setup saved in [Code Signing Setup](CODE_SIGNING_SETUP.md)). [1.0.1 / 1.0.2 / 1.0.3 handoff](v3/HANDOFF.md)

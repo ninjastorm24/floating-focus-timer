@@ -1,0 +1,19 @@
+# Implementation plan for 1.1.0
+
+Build from tag `v1.0.3` (`b74f2bc`). Start with notes because they fix a visible loss of information and become part of the backup format. The sequence below is a delivery order. The dependency column identifies which earlier work each task actually needs.
+
+| Task | Status | Depends on | Deliverable and completion evidence |
+| --- | --- | --- | --- |
+| TASK-029 · Editable task notes | Not Started | Existing task and AI import services | FR-021. Ship schema 4, manual create/edit/details and AI step import in one change. Verify legacy upgrades, retry after editing or deletion, and offline relaunch. |
+| TASK-030 · Completion alerts | Not Started | Existing timer and preference store | FR-022. Add alert preferences and natural expiry events. Prove one delivery per enabled channel in full and compact modes, with early skip/reset quiet. |
+| TASK-031 · Light, Dark and System appearance | Not Started | Existing accent themes and preference store | FR-023. Apply appearance to both windows and native chrome. Verify the settings migration preserves the accent and alert choices, including after relaunch. |
+| TASK-032 · Weekly CSV export | Not Started | Existing session history | FR-024. Export per-run rows through App Settings. Compare the selected week to History, including standalone and deleted-task sessions. |
+| TASK-033 · JSON backup and restore | Not Started | TASK-029 | FR-025. Round-trip the completed task schema and receipts. Verify preview, explicit replacement, rollback, restored cycle position and cross-platform portability. |
+| TASK-034 · Packaged acceptance | Not Started | TASK-029–033 | Run the feature matrix and inherited regressions with disposable profiles. Record app version, OS, artifact and result for Windows x64 and macOS arm64. [Test strategy](TEST_STRATEGY.md) |
+| TASK-035 · Prepare release 1.1.0 | Not Started | TASK-034 | Update package and lockfile version, release notes and user-facing docs. Build the versioned Windows and macOS artifacts, confirm the candidate matches qualified code, and record checksums and release disposition. |
+
+## Begin TASK-029
+
+1. Extend the existing AI import test. Import a reviewed learning step, edit the saved note, replay the original operation, and assert one task with the edited note. [Import tests](../../tests/ai-planner-import.test.ts)
+2. Implement fresh and upgraded SQLite storage, then thread the note through task reads, manual writes and the AI transaction. Exercise title-only edits and pre-1.1.0 receipts. [Planner](../../src/main/planner.ts) · [Storage](../../src/main/storage.ts)
+3. Connect the shared task dialog and selected-task details. In a packaged app, import a step, edit it, close and relaunch offline. Record the observed text and migration result in [progress](PROGRESS.md). [AI UI smoke](../../tests/ai-planner-ui.smoke.cjs)

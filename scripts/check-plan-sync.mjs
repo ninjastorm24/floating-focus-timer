@@ -61,14 +61,14 @@ function normalizePath(rawPath) {
 export function analyzePlanSync(rawFiles) {
   const files = [...new Set(rawFiles.map(normalizePath).filter(Boolean))].sort();
   const planFiles = files.filter((file) => file.startsWith('plan/'));
-  // Shared modules still have v2 contracts. Include the new milestone when the
-  // diff contains its plan or an AI Planner-specific source or test.
+  // The active release inherits v2 contracts and the optional v3 AI planner.
   const reviewsAiPlanner = files.some(file =>
     file.startsWith('plan/v3/') || /^(?:src|tests)\/(?:[^/]+\/)*ai-planner[./-]/.test(file)
   );
-  const docsForReview = docs => reviewsAiPlanner
-    ? [...docs, ...docs.map(doc => doc.replace('plan/v2/', 'plan/v3/'))]
-    : docs;
+  const milestones = reviewsAiPlanner ? ['v4', 'v2', 'v3'] : ['v4', 'v2'];
+  const docsForReview = docs => milestones.flatMap(milestone =>
+    docs.map(doc => doc.replace('plan/v2/', `plan/${milestone}/`))
+  );
   const relevantFiles = [];
   const matchedAreas = [];
   const recommendedDocs = new Set();

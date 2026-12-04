@@ -1,5 +1,13 @@
 # Project progress
 
+**4 December 2026 · 1.1.0 release planned.** Opened the fourth milestone and connected it to plan-sync and the contributor instructions. Typecheck, 61/61 unit tests and the plan-sync check passed. The first feature task is editable task notes. [1.1.0 progress](v4/PROGRESS.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md)
+
+**4 December 2026 · 1.1.0 kickoff review.** Verified that local `main` is tagged `v1.0.3`, reviewed the inherited timer and planner contracts and checked the active schema and AI import path. Typecheck and all 61 unit tests passed on that baseline. The project index now explains milestone ownership, and the feature list includes a [task-notes implementation kickoff](<1.1.0 feature list.md#starting-implementation>).
+
+**4 December 2026 · 1.1.0 feature proposal.** Combined the product review, the four feature candidates from the UX audit and the floating quick-capture proposal into a single list. The recommended bundle covers task notes, completion alerts, dark mode and export/backup. The plan-sync check passed and all 30 local Markdown links in the four edited documents resolved. [1.1.0 feature list](<1.1.0 feature list.md>)
+
+**4 December 2026 · Feature review.** Checked the 1.0.3 task, import and history code against the [UI and UX audit](v3/UI_UX_AUDIT.md). Gemini drafts contain a learning step, but the import saves only the task title, date and estimate. Editable task notes are the first recommendation for product review.
+
 The [Windows UI and UX audit](v3/UI_UX_AUDIT.md) records the three-size Dashboard check and verified AI Planner journey.
 
 Release **1.0.3** (`main`) ships **Windows 11 (`x64`)** + **macOS Apple Silicon (`arm64`)** `.dmg`/`.zip` with **App Settings → Reset app data** (`DEC-044`), **Five Curated Accent Themes** (`DEC-045`: Violet, Ocean, Sage, Teal, Rose), anchored bottom-sidebar Settings button, and flicker-free button clicks (**61/61** unit tests + **5/5** packaged Windows smokes passing). [1.0.1 / 1.0.2 / 1.0.3 progress](v3/PROGRESS.md)

@@ -1,0 +1,11 @@
+# Decisions for 1.1.0
+
+These are planning assumptions for implementation review. The implementation plan tracks delivery separately.
+
+| ID | Proposed choice | Rationale |
+| --- | --- | --- |
+| DEC-046 | Use the four-feature bundle from the proposal and implement notes first. | The current import loses actionable text and notes belong in the portable backup format. |
+| DEC-047 | Store an optional plain-text task note in SQLite. On the first import, main copies the matched learning step. | Manual and imported tasks share one editor, while existing import receipts can replay after a draft is gone. |
+| DEC-048 | Make completion alerts independently opt-in and dispatch them from genuine main-owned expiry events. | Silent mode is the shipped default, and both windows observe the same timer. |
+| DEC-049 | Preserve Light as the initial appearance for new and existing profiles. Offer System explicitly and keep the accent independent. | An upgrade preserves the familiar dashboard and chosen accent. |
+| DEC-050 | Export one week of history as CSV. Use a versioned JSON backup for portable planner data and a previewed, transactional replacement while the timer is Ready. | CSV is immediately readable. A consistent backup can preserve IDs, deleted-task history, import retries and the next cycle position across platforms. |
