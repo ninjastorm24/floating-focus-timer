@@ -98,7 +98,7 @@ export interface DashboardMetrics {
 
 export const APP_THEMES = ['violet', 'blue', 'green', 'teal', 'rose'] as const;
 export type AppTheme = (typeof APP_THEMES)[number];
-export const DEFAULT_APP_THEME: AppTheme = 'violet';
+export const DEFAULT_APP_THEME: AppTheme = 'teal';
 
 export function isValidAppTheme(value: unknown): value is AppTheme {
   return typeof value === 'string' && (APP_THEMES as readonly string[]).includes(value);

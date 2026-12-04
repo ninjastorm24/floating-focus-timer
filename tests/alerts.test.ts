@@ -255,9 +255,9 @@ test('AppPreferencesStore upgrades legacy theme-only preferences and preserves u
     });
 
     // Reset clears back to defaults
-    assert.equal(reloaded.reset(), 'violet');
+    assert.equal(reloaded.reset(), 'teal');
     assert.deepEqual(reloaded.getPreferences(), {
-      theme: 'violet',
+      theme: 'teal',
       appearance: 'light',
       chimeEnabled: false,
       notificationEnabled: false,

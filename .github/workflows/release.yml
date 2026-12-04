@@ -215,6 +215,11 @@ jobs:
 
           ### What's New in ${GITHUB_REF_NAME}
 
+          - **Smooth Appearance & Theme Transitions:** Switching between **Light**, **Dark**, **System**, or any of the five accent themes now cross-fades smoothly (`240ms`) across the interface instead of snapping abruptly, while respecting `prefers-reduced-motion` and keeping startup instant.
+          - **Light Teal Default Look:** Fresh installations and **Reset app data** now default to **Light Teal** (`Light` appearance + `Teal` accent) with zero flash on launch. Existing profiles keep their previously saved appearance and accent theme.
+
+          ### Included in the 1.1.x Series
+
           - **Dedicated Settings Page:** Full-window Settings view organized into **Appearance**, **Alerts**, and **Data & storage**, keeping your active timer pill accessible from Settings and separating **Reset app data** and **Restore** behind explicit confirmation dialogs with **Cancel** focused by default.
           - **Editable Task Notes (SQLite Schema 4):** Keep actionable next steps right on each task—AI Planner imports automatically carry each suggestion's learning step into the task note (preserving edits across retries and offline relaunches), and manual tasks share the same multiline **Note** field and task-detail display.
           - **Opt-In Completion Alerts:** Independently toggle **Play a chime** (packaged local audio) and **Show a desktop notification** (generic, silent OS notification) in **Settings → Alerts**. Both start off; enabled cues signal once when focus, a short break, or a long break ends naturally while early skips and resets stay quiet.

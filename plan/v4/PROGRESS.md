@@ -1,5 +1,14 @@
 # Progress for 1.1.0
 
+## 4 December 2026 · Release 1.1.1 (Smooth Light/Dark & accent transition + Light Teal default `DEC-052`)
+
+Added a unified `240ms cubic-bezier(0.22, 1, 0.36, 1)` GPU cross-fade (`document.startViewTransition` with scoped CSS color-transition fallback and `::view-transition { pointer-events: none }`) for live Light/Dark/System and accent theme switches in `src/renderer/index.ts` and `src/renderer/timer.css`, while keeping initial boot, Reset app data, and `prefers-reduced-motion: reduce` instant and flushing any pending mutation safely on rapid clicks. Changed the fresh-install and Reset default look to **Light Teal** (`DEFAULT_APP_THEME = 'teal'`, `<html lang="en" data-theme="teal">`, `DEC-052`) while preserving existing saved user accents. Bumped `package.json`, `package-lock.json`, and `.github/workflows/release.yml` to `1.1.1`, rebuilt Windows x64 packages (`npm.cmd run make -- --platform=win32 --arch=x64`), and verified `npm.cmd run typecheck`, **73/73** unit tests, **6/6** packaged Windows smoke suites (`v2-storage`, `v2-cycle`, `v2-journey`, `ai-planner-keys`, `ai-planner-ui`, `v4-features`), and `npm.cmd run check:plan-sync` before pushing `main` and tag `v1.1.1`.
+
+| Windows x64 1.1.1 artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Floating Pomodoro-win32-x64-1.1.1.zip | 158,655,924 | `ebcb166bd5d3dd76885201b396a24d09a349341a84839ccacfd6880308f4e47a` |
+| Floating Pomodoro-1.1.1 Setup.exe | 155,588,608 | `f6a4b662a02bfdc20755102f23e42aa40060f08de2a64e02ef4fec2ba4b48059` |
+
 ## 4 December 2026 · Cleanup and 1.1.0 release
 
 Removed unused `assets/logo.png`, stale prototype ignore rules in `.gitignore` and `forge.config.js`, and 35 stale local build/prototype folders (`~12.3 GB` under `out/`, `brinstorm/`, and `referance/`), updated `.github/workflows/release.yml` release notes for the dedicated Settings page (`TASK-036`), verified `npm.cmd run typecheck`, **73/73** unit tests, and `npm.cmd run check:plan-sync`, merged `v1.1.0` into `main`, and pushed tag `v1.1.0` to trigger GitHub Actions release publication for Windows x64 and macOS Apple Silicon (`arm64`).

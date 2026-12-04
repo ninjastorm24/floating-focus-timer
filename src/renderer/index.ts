@@ -30,7 +30,7 @@ const THEME_STORAGE_KEY = 'fp-theme';
 const APPEARANCE_STORAGE_KEY = 'fp-appearance';
 
 function normalizeTheme(value: unknown): AppThemeName {
-  return typeof value === 'string' && VALID_THEMES.has(value) ? (value as AppThemeName) : 'violet';
+  return typeof value === 'string' && VALID_THEMES.has(value) ? (value as AppThemeName) : 'teal';
 }
 
 function normalizeAppearance(value: unknown): AppAppearanceName {
@@ -41,11 +41,92 @@ function normalizeResolvedAppearance(value: unknown): ResolvedAppearanceName {
   return value === 'dark' ? 'dark' : 'light';
 }
 
-function applyThemeToDocument(theme: AppThemeName, syncStorage = false): void {
-  if (theme === 'violet') {
-    delete document.documentElement.dataset.theme;
+type DocumentWithViewTransition = Document & {
+  startViewTransition?: (callback: () => void) => {
+    finished: Promise<void>;
+    skipTransition: () => void;
+  };
+};
+
+let activeVisualTransition: { skipTransition: () => void; flush: () => void } | null = null;
+let fallbackTransitionTimer: number | null = null;
+
+function prefersReducedMotion(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function cancelActiveVisualTransition(): void {
+  if (!activeVisualTransition) return;
+  const prev = activeVisualTransition;
+  activeVisualTransition = null;
+  prev.flush();
+  try {
+    prev.skipTransition();
+  } catch {
+    // Ignore transition cancellation errors
+  }
+}
+
+function runVisualTransition(mutate: () => void, animate: boolean): void {
+  if (!animate || document.visibilityState === 'hidden' || prefersReducedMotion()) {
+    cancelActiveVisualTransition();
+    mutate();
+    return;
+  }
+
+  const doc = document as DocumentWithViewTransition;
+  if (typeof doc.startViewTransition === 'function') {
+    cancelActiveVisualTransition();
+    let ran = false;
+    const runOnce = () => {
+      if (ran) return;
+      ran = true;
+      mutate();
+    };
+    try {
+      const transition = doc.startViewTransition(runOnce);
+      const entry = {
+        skipTransition: () => transition.skipTransition(),
+        flush: runOnce,
+      };
+      activeVisualTransition = entry;
+      void transition.finished.catch(() => {}).finally(() => {
+        if (activeVisualTransition === entry) {
+          activeVisualTransition = null;
+        }
+      });
+      return;
+    } catch {
+      runOnce();
+      return;
+    }
+  }
+
+  if (fallbackTransitionTimer !== null) {
+    window.clearTimeout(fallbackTransitionTimer);
+  }
+  document.documentElement.classList.add('is-appearance-transitioning');
+  mutate();
+  fallbackTransitionTimer = window.setTimeout(() => {
+    document.documentElement.classList.remove('is-appearance-transitioning');
+    fallbackTransitionTimer = null;
+  }, 260);
+}
+
+function applyThemeToDocument(theme: AppThemeName, syncStorage = false, animate = false): void {
+  const current = normalizeTheme(document.documentElement.dataset.theme);
+  const changed = theme !== current;
+  const apply = () => {
+    if (theme === 'violet') {
+      delete document.documentElement.dataset.theme;
+    } else {
+      document.documentElement.dataset.theme = theme;
+    }
+  };
+  if (changed) {
+    runVisualTransition(apply, animate);
   } else {
-    document.documentElement.dataset.theme = theme;
+    apply();
   }
   if (syncStorage) {
     try {
@@ -56,11 +137,21 @@ function applyThemeToDocument(theme: AppThemeName, syncStorage = false): void {
   }
 }
 
-function applyAppearanceToDocument(resolved: ResolvedAppearanceName, syncStorage = false): void {
-  if (resolved === 'dark') {
-    document.documentElement.dataset.appearance = 'dark';
+function applyAppearanceToDocument(resolved: ResolvedAppearanceName, syncStorage = false, animate = false): void {
+  const current: ResolvedAppearanceName =
+    document.documentElement.dataset.appearance === 'dark' ? 'dark' : 'light';
+  const changed = resolved !== current;
+  const apply = () => {
+    if (resolved === 'dark') {
+      document.documentElement.dataset.appearance = 'dark';
+    } else {
+      delete document.documentElement.dataset.appearance;
+    }
+  };
+  if (changed) {
+    runVisualTransition(apply, animate);
   } else {
-    delete document.documentElement.dataset.appearance;
+    apply();
   }
   if (syncStorage) {
     try {
@@ -72,16 +163,16 @@ function applyAppearanceToDocument(resolved: ResolvedAppearanceName, syncStorage
 }
 
 try {
-  applyThemeToDocument(normalizeTheme(localStorage.getItem(THEME_STORAGE_KEY)), false);
-  applyAppearanceToDocument(normalizeResolvedAppearance(localStorage.getItem(APPEARANCE_STORAGE_KEY)), false);
+  applyThemeToDocument(normalizeTheme(localStorage.getItem(THEME_STORAGE_KEY)), false, false);
+  applyAppearanceToDocument(normalizeResolvedAppearance(localStorage.getItem(APPEARANCE_STORAGE_KEY)), false, false);
 } catch {
   // Ignore storage errors if unavailable
 }
 window.addEventListener('storage', (event) => {
   if (event.key === THEME_STORAGE_KEY) {
-    applyThemeToDocument(normalizeTheme(event.newValue), false);
+    applyThemeToDocument(normalizeTheme(event.newValue), false, true);
   } else if (event.key === APPEARANCE_STORAGE_KEY) {
-    applyAppearanceToDocument(normalizeResolvedAppearance(event.newValue), false);
+    applyAppearanceToDocument(normalizeResolvedAppearance(event.newValue), false, true);
   }
 });
 
@@ -907,7 +998,7 @@ function mountTimerView(timer: TimerBridge): TimerController {
     }
   });
   const unsubscribeAppearance = timer.onAppearance((state) => {
-    applyAppearanceToDocument(state.resolved, true);
+    applyAppearanceToDocument(state.resolved, true, true);
   });
   window.addEventListener('pagehide', () => {
     unsubscribe();
@@ -3701,7 +3792,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     appSettingsError.hidden = true;
     try {
       const state = await planner.setAppearance(nextAppearance);
-      applyAppearanceToDocument(state.resolved, true);
+      applyAppearanceToDocument(state.resolved, true, true);
       syncAppearancePickerUi(state.appearance);
     } catch {
       appSettingsError.textContent = 'Could not save appearance preference.';
@@ -3742,7 +3833,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     appSettingsError.hidden = true;
     try {
       const persisted = await planner.setTheme(nextTheme);
-      applyThemeToDocument(persisted, true);
+      applyThemeToDocument(persisted, true, true);
       syncThemePickerUi(persisted);
     } catch {
       appSettingsError.textContent = 'Could not save theme preference.';
@@ -3911,9 +4002,9 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
         aiFetchedModels = null;
         aiTestedModelsCount = null;
       }
-      applyThemeToDocument('violet', true);
-      syncThemePickerUi('violet');
-      applyAppearanceToDocument('light', true);
+      applyThemeToDocument('teal', true, false);
+      syncThemePickerUi('teal');
+      applyAppearanceToDocument('light', true, false);
       syncAppearancePickerUi('light');
       syncAlertTogglesUi(false, false);
       timerController.setSelectedTask(null, true);

@@ -101,7 +101,7 @@ async function verifyDarkContrast(renderer) {
       assert.ok(ratio >= 4.5, `${theme} ${selector} text contrast: ${ratio.toFixed(2)}:1`);
     }
   }
-  for (const theme of ['violet', 'blue', 'green', 'rose', 'teal']) {
+  for (const theme of ['violet', 'teal', 'green', 'rose', 'blue']) {
     await click('settings-tab-appearance');
     await evaluate(renderer, `document.querySelector('[data-theme-option="${theme}"]').click()`);
     await waitFor(() => evaluate(renderer, `(document.documentElement.dataset.theme ?? 'violet') === '${theme}'`), theme);
@@ -532,13 +532,13 @@ async function main() {
     await evaluate(instance.renderer, "document.querySelector('[data-appearance-option=\"dark\"]').click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.documentElement.dataset.appearance === 'dark'"), 'dark appearance applied');
     await verifyDarkContrast(instance.renderer);
-    await waitFor(() => evaluate(instance.renderer, "document.documentElement.dataset.theme === 'teal'"), 'teal theme applied');
+    await waitFor(() => evaluate(instance.renderer, "document.documentElement.dataset.theme === 'blue'"), 'blue theme applied');
     await evaluate(instance.renderer, "document.getElementById('settings-tab-alerts').click()");
     await evaluate(instance.renderer, "document.getElementById('alert-chime-toggle').click(); true");
     await waitFor(() => evaluate(instance.renderer, "window.planner.getPreferences().then(p => p.chimeEnabled === true && p.notificationEnabled === false && p.appearance === 'dark')"), 'chime and appearance preference saved');
     await evaluate(instance.renderer, "document.getElementById('tab-planner').click(); true");
 
-    // Verify compact floating pill receives Dark appearance + Teal theme while timer keeps running
+    // Verify compact floating pill receives Dark appearance + Ocean Blue theme while timer keeps running
     const floatedDark = await evaluate(instance.renderer, "window.timer.float('top-right')");
     assert.equal(floatedDark.ok, true);
     const compactStyle = await evaluate(instance.mainClient, `(() => {
@@ -546,7 +546,7 @@ async function main() {
       const compact = BrowserWindow.getAllWindows().find(w => w.webContents.getURL().endsWith('/compact.html'));
       return compact.webContents.executeJavaScript("({ theme: document.documentElement.dataset.theme ?? 'violet', appearance: document.documentElement.dataset.appearance ?? 'light', phase: document.getElementById('session-view').dataset.phase })");
     })()`);
-    assert.deepEqual(compactStyle, { theme: 'teal', appearance: 'dark', phase: 'Running' });
+    assert.deepEqual(compactStyle, { theme: 'blue', appearance: 'dark', phase: 'Running' });
     const compactRatios = await evaluate(instance.mainClient, `(() => {
       const { BrowserWindow } = process.mainModule.require('electron');
       const compact = BrowserWindow.getAllWindows().find(w => w.webContents.getURL().endsWith('/compact.html'));
@@ -565,7 +565,7 @@ async function main() {
     // Launch 2 (Relaunch): verify both existing & imported tasks persist offline on Dashboard, saved key, theme, and chosen model persist
     instance = await launchElectron(profile, exeArg);
     await waitFor(() => evaluate(instance.renderer, "document.querySelectorAll('.task-row').length === 2"), 'persisted 2 tasks');
-    await waitFor(() => evaluate(instance.renderer, "document.documentElement.dataset.theme === 'teal'"), 'persisted teal theme');
+    await waitFor(() => evaluate(instance.renderer, "document.documentElement.dataset.theme === 'blue'"), 'persisted blue theme');
     await waitFor(() => evaluate(instance.renderer, "document.documentElement.dataset.appearance === 'dark'"), 'persisted dark appearance');
     assert.match(await evaluate(instance.renderer, "document.getElementById('task-list').textContent"), /Learn SMC order blocks \(focused\)/);
     await evaluate(instance.renderer, "document.querySelectorAll('.task-row .task-select-btn')[1].click(); true");
@@ -618,9 +618,9 @@ async function main() {
     await evaluate(instance.renderer, "document.getElementById('reset-app-form').requestSubmit(); true");
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('settings-view').hidden && !document.getElementById('reset-app-dialog').open"), 'app settings closed after reset');
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('task-list').textContent.includes('No tasks planned')"), 'tasks wiped to clean slate');
-    assert.equal(await evaluate(instance.renderer, "document.documentElement.dataset.theme ?? 'violet'"), 'violet');
+    assert.equal(await evaluate(instance.renderer, "document.documentElement.dataset.theme ?? 'violet'"), 'teal');
     assert.equal(await evaluate(instance.renderer, "document.documentElement.dataset.appearance ?? 'light'"), 'light');
-    assert.equal(await evaluate(instance.renderer, "window.planner.getPreferences().then(p => p.chimeEnabled === false && p.notificationEnabled === false && p.appearance === 'light')"), true);
+    assert.equal(await evaluate(instance.renderer, "window.planner.getPreferences().then(p => p.theme === 'teal' && p.chimeEnabled === false && p.notificationEnabled === false && p.appearance === 'light')"), true);
     assert.equal(await evaluate(instance.renderer, "document.getElementById('session-view').dataset.phase"), 'Ready');
     assert.equal(await evaluate(instance.renderer, "document.getElementById('remaining').textContent"), '25:00');
     await evaluate(instance.renderer, "document.getElementById('tab-ai-planner').click(); true");

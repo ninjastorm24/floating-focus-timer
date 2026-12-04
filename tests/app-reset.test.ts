@@ -120,14 +120,14 @@ test('AiKeyStore resetModel removes persisted model config and reverts to defaul
   }
 });
 
-test('AppPreferencesStore persists valid themes across reload, rejects invalid themes, and resets to violet', () => {
+test('AppPreferencesStore persists valid themes across reload, rejects invalid themes, and resets to teal', () => {
   const dir = mkdtempSync(join(tmpdir(), 'fp-theme-prefs-'));
   const prefsPath = join(dir, APP_PREFERENCES_FILENAME);
   try {
     const store = new AppPreferencesStore(prefsPath);
-    assert.equal(store.getTheme(), 'violet');
+    assert.equal(store.getTheme(), 'teal');
 
-    for (const theme of ['blue', 'green', 'teal', 'rose'] as const) {
+    for (const theme of ['violet', 'blue', 'green', 'teal', 'rose'] as const) {
       assert.equal(store.setTheme(theme), theme);
       assert.equal(store.getTheme(), theme);
     }
@@ -137,9 +137,9 @@ test('AppPreferencesStore persists valid themes across reload, rejects invalid t
     const reloaded = new AppPreferencesStore(prefsPath);
     assert.equal(reloaded.getTheme(), 'rose');
 
-    assert.equal(reloaded.reset(), 'violet');
+    assert.equal(reloaded.reset(), 'teal');
     assert.equal(existsSync(prefsPath), false);
-    assert.equal(new AppPreferencesStore(prefsPath).getTheme(), 'violet');
+    assert.equal(new AppPreferencesStore(prefsPath).getTheme(), 'teal');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

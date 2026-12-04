@@ -12,4 +12,4 @@
 
 Review the full window at 360 × 560 and 720 × 560 and with keyboard-only navigation. Check compact mode while another app has keyboard focus. [Existing UX audit](../v3/UI_UX_AUDIT.md)
 
-In Dark appearance, use a shared charcoal surface for metric cards, the timer setup, cycle steps and task details. Give primary actions dark lettering on the pastel accent fill. Use a lighter coral for warnings and a visible checkbox border against the dialog surface. System uses the same palette when the OS resolves to dark.
+In Dark appearance, use a shared charcoal surface for metric cards, the timer setup, cycle steps and task details. Give primary actions dark lettering on the pastel accent fill. Use a lighter coral for warnings and a visible checkbox border against the dialog surface. System uses the same palette when the OS resolves to dark. Live appearance and accent switches cross-fade smoothly (`240ms` via the View Transitions API with CSS color-transition fallback, `pointer-events: none` so clicks stay responsive, and instant switching on initial boot or `prefers-reduced-motion: reduce`).

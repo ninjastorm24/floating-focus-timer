@@ -126,10 +126,10 @@ test('AppPreferencesStore reads legacy theme-only files, persists appearance alo
       notificationEnabled: false,
     });
 
-    // Reset restores Light + Violet + alerts off
-    assert.equal(reloaded.reset(), 'violet');
+    // Reset restores Light + Teal + alerts off
+    assert.equal(reloaded.reset(), 'teal');
     assert.deepEqual(reloaded.getPreferences(), {
-      theme: 'violet',
+      theme: 'teal',
       appearance: 'light',
       chimeEnabled: false,
       notificationEnabled: false,
