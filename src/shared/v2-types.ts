@@ -146,6 +146,18 @@ export interface ResetAppDataResult {
   readonly ok: true;
 }
 
+export type ExportHistoryCsvResult =
+  | { readonly ok: true; readonly canceled: true }
+  | {
+      readonly ok: true;
+      readonly canceled: false;
+      readonly weekStart: string;
+      readonly weekEnd: string;
+      readonly rowCount: number;
+      readonly totalFocusMinutes: number;
+    }
+  | { readonly ok: false; readonly error: string };
+
 export interface PlannerApi {
   listTasksByDate(plannedDate: string): Promise<TaskRecord[]>;
   createTask(input: CreateTaskInput): Promise<TaskRecord>;
@@ -162,4 +174,5 @@ export interface PlannerApi {
   getPreferences(): Promise<AppPreferences>;
   setAlertSettings(input: UpdateAlertSettingsInput): Promise<AppPreferences>;
   setAppearance(appearance: AppAppearance): Promise<{ readonly appearance: AppAppearance; readonly resolved: ResolvedAppearance }>;
+  exportWeeklyHistoryCsv(selectedDay: string): Promise<ExportHistoryCsvResult>;
 }

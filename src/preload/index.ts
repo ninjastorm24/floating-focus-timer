@@ -50,6 +50,7 @@ const planner: PlannerApi = {
   getPreferences: () => ipcRenderer.invoke('planner:get-preferences'),
   setAlertSettings: (input) => ipcRenderer.invoke('planner:set-alert-settings', input),
   setAppearance: (appearance) => ipcRenderer.invoke('planner:set-appearance', appearance),
+  exportWeeklyHistoryCsv: (selectedDay) => ipcRenderer.invoke('planner:export-weekly-csv', selectedDay),
 };
 
 const aiPlanner: AiPlannerApi = {

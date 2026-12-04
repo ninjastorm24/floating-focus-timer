@@ -57,6 +57,21 @@ export interface BatchImportTasksResult {
   readonly rowToTaskId: Readonly<Record<string, string>>;
 }
 
+export interface WeeklyExportSessionRow {
+  readonly runId: string;
+  readonly completionDay: string;
+  readonly completedAt: number;
+  readonly taskTitle: string | null;
+  readonly durationMinutes: FocusDurationMinutes;
+  readonly cyclePosition: CyclePosition;
+}
+
+export interface WeeklyExportData {
+  readonly weekStart: string;
+  readonly weekEnd: string;
+  readonly rows: readonly WeeklyExportSessionRow[];
+}
+
 export class ImportReceiptConflictError extends Error {
   constructor(message: string) {
     super(message);
@@ -695,6 +710,42 @@ export class FocusStore {
       weekEnd,
       days,
       selectedDay: this.getDayHistory(validDay),
+    };
+  }
+
+  getWeeklyExportData(selectedDay: string): WeeklyExportData {
+    const validDay = assertLocalDate(selectedDay, 'selectedDay');
+    const weekDates = getWeekDates(validDay);
+    const weekStart = weekDates[0];
+    const weekEnd = weekDates[6];
+
+    const rows = this.db
+      .prepare(`
+        SELECT
+          fs.run_id,
+          fs.completion_day,
+          fs.completed_at,
+          COALESCE(t.title, fs.task_title) AS task_title,
+          fs.duration_minutes,
+          fs.cycle_position
+        FROM focus_sessions fs
+        LEFT JOIN tasks t ON t.id = fs.task_id
+        WHERE fs.completion_day BETWEEN ? AND ?
+        ORDER BY fs.completion_day ASC, fs.completed_at ASC, fs.rowid ASC
+      `)
+      .all(weekStart, weekEnd);
+
+    return {
+      weekStart,
+      weekEnd,
+      rows: rows.map((row) => ({
+        runId: asString(row.run_id, 'run_id'),
+        completionDay: asString(row.completion_day, 'completion_day'),
+        completedAt: asNumber(row.completed_at, 'completed_at'),
+        taskTitle: asNullableString(row.task_title, 'task_title'),
+        durationMinutes: assertDurationMinutes(asNumber(row.duration_minutes, 'duration_minutes')),
+        cyclePosition: assertCyclePosition(asNumber(row.cycle_position, 'cycle_position')),
+      })),
     };
   }
 

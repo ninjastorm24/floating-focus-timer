@@ -1215,6 +1215,32 @@
         </div>
       </section>
 
+      <section class="app-settings-export" aria-labelledby="app-export-label">
+        <div class="app-settings-section-head">
+          <p id="app-export-label" class="app-settings-section-label">Export focus history</p>
+          <p class="app-settings-section-copy">Save one local Monday–Sunday week as a UTF-8 CSV file.</p>
+        </div>
+        <div class="app-export-week-row">
+          <div class="app-export-week-nav" role="group" aria-label="Choose export week">
+            <button id="export-prev-week" class="icon-btn app-export-week-btn" type="button" aria-label="Previous week" title="Previous week">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <span id="export-week-range" class="app-export-week-range"></span>
+            <button id="export-next-week" class="icon-btn app-export-week-btn" type="button" aria-label="Next week" title="Next week">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+          <button id="export-csv-btn" class="ghost-btn app-export-action-btn" type="button">
+            <span>Export history CSV</span>
+          </button>
+        </div>
+        <p id="app-export-feedback" class="app-export-feedback" role="status" aria-live="polite" hidden></p>
+      </section>
+
       <section class="app-settings-danger" aria-labelledby="app-reset-title">
         <div class="app-settings-danger-head">
           <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">

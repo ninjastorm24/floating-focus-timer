@@ -1,5 +1,7 @@
 # Project progress
 
+**4 December 2026 · TASK-032 completed (Weekly CSV export).** Shipped weekly per-run history export (`src/main/csv-export.ts`), RFC-4180 quoting + formula neutralization, atomic save dialog IPC, and App Settings week picker + CSV export UI on branch `v1.1.0` (`typecheck`, 71/71 unit tests, Electron `ai-planner-ui.smoke.cjs` passing). Next: **TASK-033 · JSON backup and restore**. [1.1.0 progress](v4/PROGRESS.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md)
+
 **4 December 2026 · TASK-031 completed (Light, Dark and System appearance).** Shipped `AppearanceController`, native Light/Dark window chrome for all 5 accents, pre-show hydration + live broadcast to Full & Compact windows, App Settings Light/Dark/System selector, and full dark-mode styling on branch `v1.1.0` (`typecheck`, 68/68 unit tests, Electron `ai-planner-ui.smoke.cjs` passing). Next: **TASK-032 · Weekly CSV export**. [1.1.0 progress](v4/PROGRESS.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md)
 
 **4 December 2026 · TASK-030 completed (Completion alerts).** Shipped explicit natural break expiry events, packaged chime `assets/chime.wav`, silent generic OS notifications, extended `AppPreferencesStore`, and independent App Settings toggles on branch `v1.1.0` (`typecheck`, 65/65 unit tests, Electron `ai-planner-ui.smoke.cjs` passing). Next: **TASK-031 · Light, Dark and System appearance**. [1.1.0 progress](v4/PROGRESS.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md)

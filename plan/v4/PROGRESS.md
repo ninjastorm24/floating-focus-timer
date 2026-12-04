@@ -1,5 +1,9 @@
 # Progress for 1.1.0
 
+## 4 December 2026 · TASK-032 completed (Weekly CSV export)
+
+Implemented FR-024: added `FocusStore.getWeeklyExportData` matching History's local Monday–Sunday window, `src/main/csv-export.ts` with UTF-8 RFC-4180 quoting, spreadsheet formula-prefix neutralization, and atomic temporary-sibling writes, main-owned native save dialog IPC (`planner:export-weekly-csv`, returning counts only), and the week picker + **Export history CSV** button with inline status feedback and focus return in App Settings. Verified with `npm.cmd run typecheck`, **71/71** unit tests (`tests/csv-export.test.ts` reconciling exported rows and minutes against `getWeeklyHistory`, renamed/deleted/standalone labels, header-only empty weeks, Unicode/formulas/newlines, canceled save, and write-error safety), and Electron `ai-planner-ui.smoke.cjs`.
+
 ## 4 December 2026 · TASK-031 completed (Light, Dark and System appearance)
 
 Implemented FR-023: added `AppearanceController` (`src/main/appearance.ts`) resolving `light` / `dark` / `system` via Electron `nativeTheme`, updated `TimerWindows` with Light & Dark native window backgrounds and Windows `titleBarOverlay` palettes across all 5 accent themes, added `timer:get-appearance` / `timer:appearance` hydration and live broadcast for both Full and Compact windows before showing, added the Light/Dark/System segmented selector in App Settings, and built complete `:root[data-appearance="dark"]` token and surface styling for all 5 accents. Verified with `npm.cmd run typecheck`, **68/68** unit tests (`tests/appearance.test.ts` covering explicit & System resolution, live OS updates, legacy theme-only upgrades, and Reset), and Electron `ai-planner-ui.smoke.cjs` (verifying Dark + Teal in both Full & Compact pill during an active focus run, relaunch persistence, and Reset to Light/Violet).

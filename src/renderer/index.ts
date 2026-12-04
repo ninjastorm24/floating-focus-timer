@@ -1069,6 +1069,11 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const themeButtons = Array.from(themePicker.querySelectorAll<HTMLButtonElement>('[data-theme-option]'));
   const alertChimeToggle = document.querySelector<HTMLInputElement>('#alert-chime-toggle')!;
   const alertNotificationToggle = document.querySelector<HTMLInputElement>('#alert-notification-toggle')!;
+  const exportPrevWeekBtn = document.querySelector<HTMLButtonElement>('#export-prev-week')!;
+  const exportNextWeekBtn = document.querySelector<HTMLButtonElement>('#export-next-week')!;
+  const exportWeekRange = document.querySelector<HTMLElement>('#export-week-range')!;
+  const exportCsvBtn = document.querySelector<HTMLButtonElement>('#export-csv-btn')!;
+  const appExportFeedback = document.querySelector<HTMLElement>('#app-export-feedback')!;
   const resetIncludeAiKey = document.querySelector<HTMLInputElement>('#reset-include-ai-key')!;
   const resetConfirmInput = document.querySelector<HTMLInputElement>('#reset-confirm-input')!;
   const appSettingsError = document.querySelector<HTMLElement>('#app-settings-error')!;
@@ -3370,8 +3375,97 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
 
   let appSettingsOpener: HTMLElement | null = null;
   let resettingAppData = false;
+  let exportingCsv = false;
+  let exportWeekAnchorDay = selectedDay;
   let currentTheme: AppThemeName = normalizeTheme(document.documentElement.dataset.theme);
   let currentAppearance: AppAppearanceName = 'light';
+
+  function getMondayOfWeek(dateText: string): string {
+    const [year, month, day] = dateText.split('-').map(Number);
+    const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+    const daysSinceMonday = (weekday + 6) % 7;
+    return shiftLocalDate(dateText, -daysSinceMonday);
+  }
+
+  function formatCompactWeekRange(weekStart: string, weekEnd: string): string {
+    const startDate = new Date(`${weekStart}T12:00:00`);
+    const endDate = new Date(`${weekEnd}T12:00:00`);
+    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+      return `${weekStart} – ${weekEnd}`;
+    }
+    const sameYear = startDate.getFullYear() === endDate.getFullYear();
+    const startText = startDate.toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      ...(sameYear ? {} : { year: 'numeric' }),
+    });
+    const endText = endDate.toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+    return `${startText} – ${endText}`;
+  }
+
+  function syncExportWeekUi(): void {
+    const weekStart = getMondayOfWeek(exportWeekAnchorDay);
+    const weekEnd = shiftLocalDate(weekStart, 6);
+    exportWeekRange.textContent = formatCompactWeekRange(weekStart, weekEnd);
+    exportWeekRange.dataset.weekStart = weekStart;
+    exportWeekRange.dataset.weekEnd = weekEnd;
+    const todayMonday = getMondayOfWeek(formatTodayLocal());
+    exportNextWeekBtn.disabled = exportingCsv || weekStart >= todayMonday;
+    exportPrevWeekBtn.disabled = exportingCsv;
+    exportCsvBtn.disabled = exportingCsv;
+  }
+
+  function setExportFeedback(message: string, isError = false): void {
+    appExportFeedback.textContent = message;
+    appExportFeedback.classList.toggle('is-error', isError);
+    appExportFeedback.hidden = message.length === 0;
+  }
+
+  exportPrevWeekBtn.addEventListener('click', () => {
+    exportWeekAnchorDay = shiftLocalDate(getMondayOfWeek(exportWeekAnchorDay), -7);
+    setExportFeedback('');
+    syncExportWeekUi();
+  });
+  exportNextWeekBtn.addEventListener('click', () => {
+    const today = formatTodayLocal();
+    const candidate = shiftLocalDate(getMondayOfWeek(exportWeekAnchorDay), 7);
+    exportWeekAnchorDay = candidate > today ? today : candidate;
+    setExportFeedback('');
+    syncExportWeekUi();
+  });
+  exportCsvBtn.addEventListener('click', async () => {
+    if (exportingCsv) return;
+    exportingCsv = true;
+    setExportFeedback('Preparing CSV export…', false);
+    syncExportWeekUi();
+    try {
+      const result = await planner.exportWeeklyHistoryCsv(exportWeekAnchorDay);
+      if (!result.ok) {
+        setExportFeedback(result.error, true);
+      } else if (result.canceled) {
+        setExportFeedback('Export canceled.', false);
+      } else {
+        const rangeLabel = formatCompactWeekRange(result.weekStart, result.weekEnd);
+        const message =
+          result.rowCount === 0
+            ? `Exported header-only CSV (0 sessions) for ${rangeLabel}.`
+            : `Exported ${result.rowCount} session${result.rowCount === 1 ? '' : 's'} (${formatFocusMinutes(result.totalFocusMinutes)}) for ${rangeLabel}.`;
+        setExportFeedback(message, false);
+      }
+    } catch {
+      setExportFeedback('Could not export history CSV. Try again.', true);
+    } finally {
+      exportingCsv = false;
+      syncExportWeekUi();
+      if (appSettingsDialog.open) {
+        exportCsvBtn.focus();
+      }
+    }
+  });
 
   function syncAppearancePickerUi(appearance: AppAppearanceName): void {
     currentAppearance = appearance;
@@ -3514,7 +3608,10 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     resetIncludeAiKey.checked = false;
     appSettingsError.hidden = true;
     appSettingsError.textContent = '';
+    setExportFeedback('');
     resetAppConfirmBtn.textContent = 'Reset app data';
+    exportWeekAnchorDay = activeTab === 'history' ? historyDay : selectedDay;
+    syncExportWeekUi();
     syncResetConfirmState();
 
     appSettingsTaskCount.textContent = '…';

@@ -1,4 +1,5 @@
-import { ipcMain, Notification, type IpcMainInvokeEvent } from 'electron';
+import { app, dialog, ipcMain, Notification, type IpcMainInvokeEvent } from 'electron';
+import { join } from 'node:path';
 import { isValidFocusDurationMinutes } from '../core/focus';
 import { isAnchor } from '../core/placement';
 import type { TimerCommand, TimerSnapshot } from '../core/timer';
@@ -6,6 +7,7 @@ import { CompletionAlertDispatcher } from './alerts';
 import type { AiKeyStore } from './ai-planner-keys';
 import type { AiPlannerService } from './ai-planner-session';
 import type { AppearanceController } from './appearance';
+import { exportWeeklyHistoryCsv } from './csv-export';
 import { PlannerService } from './planner';
 import type { AppPreferencesStore } from './preferences';
 import type { TimerSession } from './session';
@@ -37,6 +39,7 @@ const plannerChannels = [
   'planner:get-preferences',
   'planner:set-alert-settings',
   'planner:set-appearance',
+  'planner:export-weekly-csv',
 ] as const;
 
 const aiPlannerChannels = [
@@ -320,6 +323,21 @@ export function registerTimerIpc(
     const state = appearance.setPreference(saved);
     windows.setAppearance(state.resolved);
     return state;
+  });
+
+  ipcMain.handle('planner:export-weekly-csv', async (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 1) throw new Error('Invalid CSV export request');
+    return exportWeeklyHistoryCsv(store, args[0], {
+      chooseSavePath: async (defaultFileName) => {
+        const result = await dialog.showSaveDialog(windows.full, {
+          title: 'Export Focus History CSV',
+          defaultPath: join(app.getPath('documents'), defaultFileName),
+          filters: [{ name: 'CSV files', extensions: ['csv'] }],
+        });
+        return result.canceled || !result.filePath ? null : result.filePath;
+      },
+    });
   });
 
   ipcMain.handle('planner:reset-app-data', (event, ...args: unknown[]) => {
