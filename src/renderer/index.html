@@ -1217,8 +1217,8 @@
 
       <section class="app-settings-export" aria-labelledby="app-export-label">
         <div class="app-settings-section-head">
-          <p id="app-export-label" class="app-settings-section-label">Export focus history</p>
-          <p class="app-settings-section-copy">Save one local Monday–Sunday week as a UTF-8 CSV file.</p>
+          <p id="app-export-label" class="app-settings-section-label">Export &amp; backup</p>
+          <p class="app-settings-section-copy">Export one week of history to CSV, or back up and restore planner data as JSON (keeps credentials and preferences local).</p>
         </div>
         <div class="app-export-week-row">
           <div class="app-export-week-nav" role="group" aria-label="Choose export week">
@@ -1236,6 +1236,14 @@
           </div>
           <button id="export-csv-btn" class="ghost-btn app-export-action-btn" type="button">
             <span>Export history CSV</span>
+          </button>
+        </div>
+        <div class="app-backup-actions-row">
+          <button id="backup-json-btn" class="ghost-btn app-export-action-btn" type="button">
+            <span>Back up planner data</span>
+          </button>
+          <button id="restore-json-btn" class="ghost-btn app-export-action-btn" type="button">
+            <span>Restore from backup</span>
           </button>
         </div>
         <p id="app-export-feedback" class="app-export-feedback" role="status" aria-live="polite" hidden></p>
@@ -1284,6 +1292,55 @@
         <div class="dialog-actions">
           <button id="app-settings-cancel" class="ghost-btn" type="button">Cancel</button>
           <button id="reset-app-confirm-btn" class="action-danger" type="submit" disabled>Reset app data</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+  <dialog id="restore-backup-dialog" class="task-dialog full-only" aria-labelledby="restore-backup-heading">
+    <form id="restore-backup-form" method="dialog" novalidate>
+      <header class="dialog-header">
+        <div class="dialog-title-group">
+          <span class="icon-badge icon-badge-violet" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none">
+              <path d="M4.5 7.5A5.5 5.5 0 1 1 5.2 12.4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>
+              <path d="M4.2 4v3.8H8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div>
+            <h3 id="restore-backup-heading">Restore planner backup?</h3>
+            <p id="restore-backup-date" class="dialog-subtitle"></p>
+          </div>
+        </div>
+        <button id="restore-backup-close" class="dialog-close-btn" type="button" aria-label="Close restore preview" title="Close (Esc)">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="m4.2 4.2 7.6 7.6m0-7.6-7.6 7.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </header>
+
+      <div class="restore-preview-grid" aria-label="Backup comparison">
+        <div class="restore-preview-card">
+          <span class="restore-preview-heading">Incoming backup</span>
+          <strong id="restore-incoming-counts" class="restore-preview-counts"></strong>
+          <span id="restore-incoming-cycle" class="restore-preview-sub"></span>
+        </div>
+        <div class="restore-preview-card">
+          <span class="restore-preview-heading">Current local data</span>
+          <strong id="restore-current-counts" class="restore-preview-counts"></strong>
+          <span class="restore-preview-sub">Will be replaced on confirm</span>
+        </div>
+      </div>
+
+      <p class="restore-preview-note">
+        Confirming replaces all local Daily Tasks, notes, Focus History, import receipts, and cycle position. Your Gemini API key, model, theme, appearance, and alert settings stay unchanged.
+      </p>
+
+      <p id="restore-backup-error" class="error dialog-error" role="alert" hidden></p>
+
+      <footer class="dialog-footer">
+        <div class="dialog-actions">
+          <button id="restore-backup-cancel" class="ghost-btn" type="button">Cancel</button>
+          <button id="restore-backup-confirm" class="action-danger" type="submit">Replace local data</button>
         </div>
       </footer>
     </form>

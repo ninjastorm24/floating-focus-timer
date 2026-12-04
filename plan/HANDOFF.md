@@ -1,6 +1,6 @@
 # Session handoff
 
-**Next implementation task for 1.1.0 (`v1.1.0` branch).** TASK-029 through TASK-032 are Done. Begin **TASK-033 · JSON backup and restore**. [1.1.0 handoff](v4/HANDOFF.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md) · [1.0.3 release qualification](v3/HANDOFF.md)
+**Next implementation task for 1.1.0 (`v1.1.0` branch).** All feature tasks (`TASK-029`–`TASK-033`) are Done. Begin **TASK-034 · Packaged acceptance**. [1.1.0 handoff](v4/HANDOFF.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md) · [1.0.3 release qualification](v3/HANDOFF.md)
 
 The [1.0.1 UI and UX audit](v3/UI_UX_AUDIT.md) is available for product review alongside the existing qualification work.
 

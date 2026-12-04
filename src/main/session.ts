@@ -99,6 +99,18 @@ export class TimerSession {
     return snapshot;
   }
 
+  isReady(): boolean {
+    this.assertNotDisposed();
+    return this.timer.isReady();
+  }
+
+  syncRestoredCyclePosition(position: CyclePosition): TimerSnapshot {
+    this.assertNotDisposed();
+    const snapshot = this.timer.setCyclePositionInReady(position, this.now());
+    this.publishIfChanged(snapshot);
+    return snapshot;
+  }
+
   dispatch(command: TimerCommand, options?: TimerCommandOptions): TimerSnapshot {
     this.assertNotDisposed();
 

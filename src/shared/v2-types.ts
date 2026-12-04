@@ -158,6 +158,49 @@ export type ExportHistoryCsvResult =
     }
   | { readonly ok: false; readonly error: string };
 
+export type ExportBackupJsonResult =
+  | { readonly ok: true; readonly canceled: true }
+  | {
+      readonly ok: true;
+      readonly canceled: false;
+      readonly exportedAt: string;
+      readonly taskCount: number;
+      readonly sessionCount: number;
+      readonly receiptCount: number;
+    }
+  | { readonly ok: false; readonly error: string };
+
+export interface RestoreBackupPreview {
+  readonly previewId: string;
+  readonly exportedAt: string;
+  readonly incomingTaskCount: number;
+  readonly incomingSessionCount: number;
+  readonly incomingReceiptCount: number;
+  readonly incomingNextCyclePosition: CyclePosition;
+  readonly currentTaskCount: number;
+  readonly currentSessionCount: number;
+}
+
+export type PreviewRestoreBackupResult =
+  | { readonly ok: true; readonly canceled: true }
+  | { readonly ok: true; readonly canceled: false; readonly preview: RestoreBackupPreview }
+  | { readonly ok: false; readonly error: string };
+
+export type ConfirmRestoreBackupResult =
+  | {
+      readonly ok: true;
+      readonly taskCount: number;
+      readonly sessionCount: number;
+      readonly receiptCount: number;
+      readonly nextCyclePosition: CyclePosition;
+    }
+  | {
+      readonly ok: false;
+      readonly code: 'TIMER_ACTIVE' | 'DESTINATION_CHANGED' | 'INVALID_PREVIEW' | 'RESTORE_FAILED';
+      readonly error: string;
+      readonly preview?: RestoreBackupPreview;
+    };
+
 export interface PlannerApi {
   listTasksByDate(plannedDate: string): Promise<TaskRecord[]>;
   createTask(input: CreateTaskInput): Promise<TaskRecord>;
@@ -175,4 +218,8 @@ export interface PlannerApi {
   setAlertSettings(input: UpdateAlertSettingsInput): Promise<AppPreferences>;
   setAppearance(appearance: AppAppearance): Promise<{ readonly appearance: AppAppearance; readonly resolved: ResolvedAppearance }>;
   exportWeeklyHistoryCsv(selectedDay: string): Promise<ExportHistoryCsvResult>;
+  exportBackupJson(): Promise<ExportBackupJsonResult>;
+  previewRestoreBackup(): Promise<PreviewRestoreBackupResult>;
+  cancelRestoreBackup(previewId: string): Promise<{ readonly ok: true }>;
+  confirmRestoreBackup(previewId: string): Promise<ConfirmRestoreBackupResult>;
 }

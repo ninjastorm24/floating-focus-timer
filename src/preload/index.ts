@@ -51,6 +51,10 @@ const planner: PlannerApi = {
   setAlertSettings: (input) => ipcRenderer.invoke('planner:set-alert-settings', input),
   setAppearance: (appearance) => ipcRenderer.invoke('planner:set-appearance', appearance),
   exportWeeklyHistoryCsv: (selectedDay) => ipcRenderer.invoke('planner:export-weekly-csv', selectedDay),
+  exportBackupJson: () => ipcRenderer.invoke('planner:export-backup-json'),
+  previewRestoreBackup: () => ipcRenderer.invoke('planner:preview-restore-backup'),
+  cancelRestoreBackup: (previewId) => ipcRenderer.invoke('planner:cancel-restore-backup', previewId),
+  confirmRestoreBackup: (previewId) => ipcRenderer.invoke('planner:confirm-restore-backup', previewId),
 };
 
 const aiPlanner: AiPlannerApi = {

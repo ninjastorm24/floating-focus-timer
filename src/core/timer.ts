@@ -335,6 +335,26 @@ export class FocusTimer {
     return this.snapshot(nowMs);
   }
 
+  isReady(): boolean {
+    return this.state.phase === 'Ready';
+  }
+
+  setCyclePositionInReady(position: CyclePosition, nowMs: number): TimerSnapshot {
+    if (!isValidCyclePosition(position)) {
+      throw new RangeError(`Invalid cycle position: ${String(position)}`);
+    }
+    if (this.state.phase !== 'Ready') {
+      throw new Error('Timer must be in Ready state to apply restored cycle position');
+    }
+    this.lastCompletedRunId = null;
+    this.state = {
+      phase: 'Ready',
+      kind: 'Focus',
+      cyclePosition: position,
+    };
+    return this.snapshot(nowMs);
+  }
+
   private snapshot(nowMs: number): TimerSnapshot {
     let configuredSeconds: number;
     let remainingMs: number;

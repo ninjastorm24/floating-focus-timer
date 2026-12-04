@@ -8,6 +8,7 @@ type DashboardData = import('../shared/v2-types').DashboardMetrics;
 type AppThemeName = import('../shared/v2-types').AppTheme;
 type AppAppearanceName = import('../shared/v2-types').AppAppearance;
 type ResolvedAppearanceName = import('../shared/v2-types').ResolvedAppearance;
+type RestoreBackupPreviewView = import('../shared/v2-types').RestoreBackupPreview;
 type AiPlannerBridge = import('../shared/ai-planner-types').AiPlannerApi;
 type AiSessionView = import('../shared/ai-planner-types').AiPlannerSessionSnapshot;
 type AiKeyStatusView = import('../shared/ai-planner-types').AiKeyStatus;
@@ -1073,7 +1074,19 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const exportNextWeekBtn = document.querySelector<HTMLButtonElement>('#export-next-week')!;
   const exportWeekRange = document.querySelector<HTMLElement>('#export-week-range')!;
   const exportCsvBtn = document.querySelector<HTMLButtonElement>('#export-csv-btn')!;
+  const backupJsonBtn = document.querySelector<HTMLButtonElement>('#backup-json-btn')!;
+  const restoreJsonBtn = document.querySelector<HTMLButtonElement>('#restore-json-btn')!;
   const appExportFeedback = document.querySelector<HTMLElement>('#app-export-feedback')!;
+  const restoreBackupDialog = document.querySelector<HTMLDialogElement>('#restore-backup-dialog')!;
+  const restoreBackupForm = document.querySelector<HTMLFormElement>('#restore-backup-form')!;
+  const restoreBackupDate = document.querySelector<HTMLElement>('#restore-backup-date')!;
+  const restoreIncomingCounts = document.querySelector<HTMLElement>('#restore-incoming-counts')!;
+  const restoreIncomingCycle = document.querySelector<HTMLElement>('#restore-incoming-cycle')!;
+  const restoreCurrentCounts = document.querySelector<HTMLElement>('#restore-current-counts')!;
+  const restoreBackupError = document.querySelector<HTMLElement>('#restore-backup-error')!;
+  const restoreBackupClose = document.querySelector<HTMLButtonElement>('#restore-backup-close')!;
+  const restoreBackupCancel = document.querySelector<HTMLButtonElement>('#restore-backup-cancel')!;
+  const restoreBackupConfirm = document.querySelector<HTMLButtonElement>('#restore-backup-confirm')!;
   const resetIncludeAiKey = document.querySelector<HTMLInputElement>('#reset-include-ai-key')!;
   const resetConfirmInput = document.querySelector<HTMLInputElement>('#reset-confirm-input')!;
   const appSettingsError = document.querySelector<HTMLElement>('#app-settings-error')!;
@@ -1921,6 +1934,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       aiSettingsDialog.open ||
       aiResetDialog.open ||
       appSettingsDialog.open ||
+      restoreBackupDialog.open ||
       activeTab !== 'planner'
     ) {
       return;
@@ -3376,6 +3390,8 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   let appSettingsOpener: HTMLElement | null = null;
   let resettingAppData = false;
   let exportingCsv = false;
+  let backupBusy = false;
+  let activeRestorePreview: RestoreBackupPreviewView | null = null;
   let exportWeekAnchorDay = selectedDay;
   let currentTheme: AppThemeName = normalizeTheme(document.documentElement.dataset.theme);
   let currentAppearance: AppAppearanceName = 'light';
@@ -3414,10 +3430,190 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     exportWeekRange.dataset.weekStart = weekStart;
     exportWeekRange.dataset.weekEnd = weekEnd;
     const todayMonday = getMondayOfWeek(formatTodayLocal());
-    exportNextWeekBtn.disabled = exportingCsv || weekStart >= todayMonday;
-    exportPrevWeekBtn.disabled = exportingCsv;
-    exportCsvBtn.disabled = exportingCsv;
+    const dataBusy = exportingCsv || backupBusy;
+    exportNextWeekBtn.disabled = dataBusy || weekStart >= todayMonday;
+    exportPrevWeekBtn.disabled = dataBusy;
+    exportCsvBtn.disabled = dataBusy;
+    backupJsonBtn.disabled = dataBusy;
+    restoreJsonBtn.disabled = dataBusy;
   }
+
+  function renderRestorePreviewDialog(preview: RestoreBackupPreviewView): void {
+    const exportedDate = new Date(preview.exportedAt);
+    const dateText = Number.isNaN(exportedDate.getTime())
+      ? preview.exportedAt
+      : exportedDate.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    restoreBackupDate.textContent = `Backup created ${dateText}`;
+    restoreIncomingCounts.textContent = `${preview.incomingTaskCount} task${preview.incomingTaskCount === 1 ? '' : 's'} · ${preview.incomingSessionCount} Pomodoro${preview.incomingSessionCount === 1 ? '' : 's'}`;
+    restoreIncomingCycle.textContent = `Next cycle slot: ${preview.incomingNextCyclePosition} of 4`;
+    restoreCurrentCounts.textContent = `${preview.currentTaskCount} task${preview.currentTaskCount === 1 ? '' : 's'} · ${preview.currentSessionCount} Pomodoro${preview.currentSessionCount === 1 ? '' : 's'}`;
+  }
+
+  function closeRestorePreviewDialog(cancelServerPreview: boolean, restoreFocus = true): void {
+    const previewId = activeRestorePreview?.previewId ?? null;
+    activeRestorePreview = null;
+    restoreBackupError.hidden = true;
+    restoreBackupError.textContent = '';
+    restoreBackupConfirm.disabled = false;
+    restoreBackupConfirm.textContent = 'Replace local data';
+    if (restoreBackupDialog.open) {
+      restoreBackupDialog.close();
+    }
+    if (cancelServerPreview && previewId) {
+      void planner.cancelRestoreBackup(previewId).catch(() => {
+        // Best-effort cleanup
+      });
+    }
+    if (restoreFocus && appSettingsDialog.open) {
+      restoreJsonBtn.focus();
+    }
+  }
+
+  backupJsonBtn.addEventListener('click', async () => {
+    if (exportingCsv || backupBusy) return;
+    backupBusy = true;
+    setExportFeedback('Preparing backup…', false);
+    syncExportWeekUi();
+    try {
+      const result = await planner.exportBackupJson();
+      if (!result.ok) {
+        setExportFeedback(result.error, true);
+      } else if (result.canceled) {
+        setExportFeedback('Backup canceled.', false);
+      } else {
+        setExportFeedback(
+          `Saved backup (${result.taskCount} task${result.taskCount === 1 ? '' : 's'}, ${result.sessionCount} Pomodoro${result.sessionCount === 1 ? '' : 's'}).`,
+          false,
+        );
+      }
+    } catch {
+      setExportFeedback('Could not save backup file. Try again.', true);
+    } finally {
+      backupBusy = false;
+      syncExportWeekUi();
+      if (appSettingsDialog.open) {
+        backupJsonBtn.focus();
+      }
+    }
+  });
+
+  restoreJsonBtn.addEventListener('click', async () => {
+    if (exportingCsv || backupBusy) return;
+    backupBusy = true;
+    setExportFeedback('Opening backup file…', false);
+    syncExportWeekUi();
+    try {
+      const result = await planner.previewRestoreBackup();
+      if (!result.ok) {
+        setExportFeedback(result.error, true);
+      } else if (result.canceled) {
+        setExportFeedback('Restore canceled.', false);
+      } else {
+        setExportFeedback('');
+        activeRestorePreview = result.preview;
+        renderRestorePreviewDialog(result.preview);
+        restoreBackupError.hidden = true;
+        restoreBackupError.textContent = '';
+        if (latestSnapshot && latestSnapshot.phase !== 'Ready') {
+          restoreBackupError.textContent =
+            'Your timer is currently active or paused. Finish or reset the timer to return to Ready before confirming restore.';
+          restoreBackupError.hidden = false;
+        }
+        if (!restoreBackupDialog.open) {
+          restoreBackupDialog.showModal();
+        }
+        restoreBackupCancel.focus();
+      }
+    } catch {
+      setExportFeedback('Could not open backup file. Try again.', true);
+    } finally {
+      backupBusy = false;
+      syncExportWeekUi();
+      if (appSettingsDialog.open && !restoreBackupDialog.open) {
+        restoreJsonBtn.focus();
+      }
+    }
+  });
+
+  restoreBackupClose.addEventListener('click', () => {
+    closeRestorePreviewDialog(true, true);
+    setExportFeedback('Restore canceled.', false);
+  });
+  restoreBackupCancel.addEventListener('click', () => {
+    closeRestorePreviewDialog(true, true);
+    setExportFeedback('Restore canceled.', false);
+  });
+  restoreBackupDialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closeRestorePreviewDialog(true, true);
+    setExportFeedback('Restore canceled.', false);
+  });
+  restoreBackupDialog.addEventListener('click', (event) => {
+    if (event.target === restoreBackupDialog) {
+      closeRestorePreviewDialog(true, true);
+      setExportFeedback('Restore canceled.', false);
+    }
+  });
+
+  restoreBackupForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!activeRestorePreview || backupBusy) return;
+    backupBusy = true;
+    restoreBackupConfirm.disabled = true;
+    restoreBackupConfirm.textContent = 'Restoring…';
+    restoreBackupError.hidden = true;
+    restoreBackupError.textContent = '';
+
+    try {
+      const result = await planner.confirmRestoreBackup(activeRestorePreview.previewId);
+      if (!result.ok) {
+        if (result.preview) {
+          activeRestorePreview = result.preview;
+          renderRestorePreviewDialog(result.preview);
+        }
+        restoreBackupError.textContent = result.error;
+        restoreBackupError.hidden = false;
+        restoreBackupConfirm.disabled = false;
+        restoreBackupConfirm.textContent = 'Replace local data';
+        restoreBackupCancel.focus();
+        return;
+      }
+
+      closeRestorePreviewDialog(false, false);
+      selectedTaskId = null;
+      latestHistorySummary = null;
+      aiSession = null;
+      aiDraftEdits.clear();
+      aiSyncedDraftRevision = null;
+      aiPendingImportOpId = null;
+      timerController.setSelectedTask(null, true);
+      appSettingsTaskCount.textContent = String(result.taskCount);
+      appSettingsSessionCount.textContent = String(result.sessionCount);
+      setExportFeedback(
+        `Restored ${result.taskCount} task${result.taskCount === 1 ? '' : 's'} and ${result.sessionCount} Pomodoro${result.sessionCount === 1 ? '' : 's'} (next cycle slot ${result.nextCyclePosition} of 4).`,
+        false,
+      );
+      void loadDay(selectedDay, null, true);
+      if (activeTab === 'history') {
+        void loadHistory(historyDay);
+      }
+      void refreshAiSession();
+      announce(
+        `Restored ${result.taskCount} tasks and ${result.sessionCount} Pomodoros from backup.`,
+      );
+      if (appSettingsDialog.open) {
+        restoreJsonBtn.focus();
+      }
+    } catch {
+      restoreBackupError.textContent = 'Could not restore the backup. Your existing local data was preserved.';
+      restoreBackupError.hidden = false;
+      restoreBackupConfirm.disabled = false;
+      restoreBackupConfirm.textContent = 'Replace local data';
+    } finally {
+      backupBusy = false;
+      syncExportWeekUi();
+    }
+  });
 
   function setExportFeedback(message: string, isError = false): void {
     appExportFeedback.textContent = message;

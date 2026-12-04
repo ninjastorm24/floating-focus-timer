@@ -7,6 +7,7 @@ import { CompletionAlertDispatcher } from './alerts';
 import type { AiKeyStore } from './ai-planner-keys';
 import type { AiPlannerService } from './ai-planner-session';
 import type { AppearanceController } from './appearance';
+import { BackupService } from './backup';
 import { exportWeeklyHistoryCsv } from './csv-export';
 import { PlannerService } from './planner';
 import type { AppPreferencesStore } from './preferences';
@@ -40,6 +41,10 @@ const plannerChannels = [
   'planner:set-alert-settings',
   'planner:set-appearance',
   'planner:export-weekly-csv',
+  'planner:export-backup-json',
+  'planner:preview-restore-backup',
+  'planner:cancel-restore-backup',
+  'planner:confirm-restore-backup',
 ] as const;
 
 const aiPlannerChannels = [
@@ -66,6 +71,14 @@ export function registerTimerIpc(
   appearance: AppearanceController,
 ) {
   const planner = new PlannerService(store);
+  const backup = new BackupService(
+    store,
+    () => timer.isReady(),
+    (nextCyclePosition) => {
+      aiPlanner.resetSession();
+      timer.syncRestoredCyclePosition(nextCyclePosition);
+    },
+  );
   let revision = 0;
   let lastCompactKind: TimerSnapshot['kind'] | undefined;
   let lastCompactPhase: TimerSnapshot['phase'] | undefined;
@@ -340,6 +353,49 @@ export function registerTimerIpc(
     });
   });
 
+  ipcMain.handle('planner:export-backup-json', async (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 0) throw new Error('Invalid backup export request');
+    return backup.exportBackup({
+      chooseSavePath: async (defaultFileName) => {
+        const result = await dialog.showSaveDialog(windows.full, {
+          title: 'Back Up Planner Data',
+          defaultPath: join(app.getPath('documents'), defaultFileName),
+          filters: [{ name: 'JSON backup files', extensions: ['json'] }],
+        });
+        return result.canceled || !result.filePath ? null : result.filePath;
+      },
+    });
+  });
+
+  ipcMain.handle('planner:preview-restore-backup', async (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 0) throw new Error('Invalid backup preview request');
+    return backup.previewRestore({
+      chooseOpenPath: async () => {
+        const result = await dialog.showOpenDialog(windows.full, {
+          title: 'Restore Planner Backup',
+          defaultPath: app.getPath('documents'),
+          properties: ['openFile'],
+          filters: [{ name: 'JSON backup files', extensions: ['json'] }],
+        });
+        return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0]!;
+      },
+    });
+  });
+
+  ipcMain.handle('planner:cancel-restore-backup', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 1) throw new Error('Invalid backup cancel request');
+    return backup.cancelRestore(args[0]);
+  });
+
+  ipcMain.handle('planner:confirm-restore-backup', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 1) throw new Error('Invalid backup confirm request');
+    return backup.confirmRestore(args[0]);
+  });
+
   ipcMain.handle('planner:reset-app-data', (event, ...args: unknown[]) => {
     authorizeFull(event);
     if (
@@ -353,6 +409,7 @@ export function registerTimerIpc(
     }
     const { includeAiSettings } = args[0] as { includeAiSettings: boolean };
     aiPlanner.resetSession();
+    backup.clearPending();
     if (includeAiSettings) {
       const forgot = aiKeys.forgetKey();
       if (!forgot.ok) {
@@ -436,6 +493,7 @@ export function registerTimerIpc(
   });
 
   function dispose() {
+    backup.clearPending();
     alerts.dispose();
     unsubscribeAppearance();
     unsubscribe();

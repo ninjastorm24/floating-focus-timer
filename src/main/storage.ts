@@ -72,6 +72,43 @@ export interface WeeklyExportData {
   readonly rows: readonly WeeklyExportSessionRow[];
 }
 
+export interface BackupTaskRecord {
+  readonly id: string;
+  readonly title: string;
+  readonly note: string;
+  readonly plannedDate: string;
+  readonly estimatedPomodoros: number;
+  readonly completed: boolean;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+}
+
+export interface BackupFocusSessionRecord {
+  readonly runId: string;
+  readonly taskId: string | null;
+  readonly taskTitle: string | null;
+  readonly completedAt: number;
+  readonly completionDay: string;
+  readonly durationMinutes: FocusDurationMinutes;
+  readonly cyclePosition: CyclePosition;
+}
+
+export interface BackupImportReceiptRecord {
+  readonly operationId: string;
+  readonly payloadFingerprint: string;
+  readonly plannedDate: string;
+  readonly createdTaskIds: readonly string[];
+  readonly rowToTaskId: Readonly<Record<string, string>>;
+  readonly createdAt: number;
+}
+
+export interface BackupDatabaseSnapshot {
+  readonly tasks: readonly BackupTaskRecord[];
+  readonly focusSessions: readonly BackupFocusSessionRecord[];
+  readonly cycleState: CycleState;
+  readonly aiImportReceipts: readonly BackupImportReceiptRecord[];
+}
+
 export class ImportReceiptConflictError extends Error {
   constructor(message: string) {
     super(message);
@@ -844,6 +881,136 @@ export class FocusStore {
       taskCount: asNumber(taskRow.count, 'task_count'),
       completedSessionCount: asNumber(sessionRow.count, 'session_count'),
     };
+  }
+
+  getDestinationStateToken(): string {
+    const snapshot = this.exportBackupSnapshot();
+    return createHash('sha256').update(JSON.stringify(snapshot)).digest('hex');
+  }
+
+  exportBackupSnapshot(): BackupDatabaseSnapshot {
+    return this.inTransaction(() => {
+      const taskRows = this.db
+        .prepare(`
+          SELECT id, title, note, planned_date, estimated_pomodoros, completed, created_at, updated_at
+          FROM tasks
+          ORDER BY created_at ASC, rowid ASC
+        `)
+        .all();
+
+      const sessionRows = this.db
+        .prepare(`
+          SELECT run_id, task_id, task_title, completed_at, completion_day, duration_minutes, cycle_position
+          FROM focus_sessions
+          ORDER BY completed_at ASC, rowid ASC
+        `)
+        .all();
+
+      const receiptRows = this.db
+        .prepare(`
+          SELECT operation_id, payload_fingerprint, planned_date, created_task_ids_json, row_task_map_json, created_at
+          FROM ai_import_receipts
+          ORDER BY created_at ASC, rowid ASC
+        `)
+        .all();
+
+      const cycleState = this.getCycleState();
+
+      return {
+        tasks: taskRows.map((row) => ({
+          id: asString(row.id, 'id'),
+          title: asString(row.title, 'title'),
+          note: asString(row.note, 'note'),
+          plannedDate: asString(row.planned_date, 'planned_date'),
+          estimatedPomodoros: asNumber(row.estimated_pomodoros, 'estimated_pomodoros'),
+          completed: asNumber(row.completed, 'completed') === 1,
+          createdAt: asNumber(row.created_at, 'created_at'),
+          updatedAt: asNumber(row.updated_at, 'updated_at'),
+        })),
+        focusSessions: sessionRows.map((row) => ({
+          runId: asString(row.run_id, 'run_id'),
+          taskId: asNullableString(row.task_id, 'task_id'),
+          taskTitle: asNullableString(row.task_title, 'task_title'),
+          completedAt: asNumber(row.completed_at, 'completed_at'),
+          completionDay: asString(row.completion_day, 'completion_day'),
+          durationMinutes: assertDurationMinutes(asNumber(row.duration_minutes, 'duration_minutes')),
+          cyclePosition: assertCyclePosition(asNumber(row.cycle_position, 'cycle_position')),
+        })),
+        cycleState,
+        aiImportReceipts: receiptRows.map((row) => ({
+          operationId: asString(row.operation_id, 'operation_id'),
+          payloadFingerprint: asString(row.payload_fingerprint, 'payload_fingerprint'),
+          plannedDate: asString(row.planned_date, 'planned_date'),
+          createdTaskIds: JSON.parse(
+            asString(row.created_task_ids_json, 'created_task_ids_json'),
+          ) as string[],
+          rowToTaskId: JSON.parse(
+            asString(row.row_task_map_json, 'row_task_map_json'),
+          ) as Record<string, string>,
+          createdAt: asNumber(row.created_at, 'created_at'),
+        })),
+      };
+    });
+  }
+
+  replaceAllFromBackup(snapshot: BackupDatabaseSnapshot): void {
+    this.inTransaction(() => {
+      this.db.exec('DELETE FROM focus_sessions');
+      this.db.exec('DELETE FROM ai_import_receipts');
+      this.db.exec('DELETE FROM tasks');
+
+      const insertTask = this.db.prepare(`
+        INSERT INTO tasks (id, title, note, planned_date, estimated_pomodoros, completed, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const task of snapshot.tasks) {
+        insertTask.run(
+          task.id,
+          task.title,
+          task.note,
+          task.plannedDate,
+          task.estimatedPomodoros,
+          task.completed ? 1 : 0,
+          task.createdAt,
+          task.updatedAt,
+        );
+      }
+
+      const insertSession = this.db.prepare(`
+        INSERT INTO focus_sessions (run_id, task_id, task_title, completed_at, completion_day, duration_minutes, cycle_position)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const session of snapshot.focusSessions) {
+        insertSession.run(
+          session.runId,
+          session.taskId,
+          session.taskTitle,
+          session.completedAt,
+          session.completionDay,
+          session.durationMinutes,
+          session.cyclePosition,
+        );
+      }
+
+      const insertReceipt = this.db.prepare(`
+        INSERT INTO ai_import_receipts (operation_id, payload_fingerprint, planned_date, created_task_ids_json, row_task_map_json, created_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `);
+      for (const receipt of snapshot.aiImportReceipts) {
+        insertReceipt.run(
+          receipt.operationId,
+          receipt.payloadFingerprint,
+          receipt.plannedDate,
+          JSON.stringify(receipt.createdTaskIds),
+          JSON.stringify(receipt.rowToTaskId),
+          receipt.createdAt,
+        );
+      }
+
+      this.db
+        .prepare('UPDATE cycle_state SET next_cycle_position = ?, updated_at = ? WHERE id = 1')
+        .run(snapshot.cycleState.nextCyclePosition, snapshot.cycleState.updatedAt);
+    });
   }
 
   resetAllData(): void {
