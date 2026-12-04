@@ -562,10 +562,17 @@ export class AiPlannerService {
     }
 
     try {
+      const itemsWithNotes = input.rows.map((submitted) => {
+        const matched = byRowId.get(submitted.rowId);
+        return {
+          ...submitted,
+          ...(matched && matched.learningStep.trim().length > 0 ? { note: matched.learningStep } : {}),
+        };
+      });
       const committed = planner.importTasksBatch({
         operationId: input.operationId,
         plannedDate: input.plannedDate,
-        items: input.rows,
+        items: itemsWithNotes,
       });
       this.applyImportedRowsToDraft(input.rows, committed.rowToTaskId);
       this.lastError = null;

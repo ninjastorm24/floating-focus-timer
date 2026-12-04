@@ -300,6 +300,10 @@
                   <span id="detail-progress" class="detail-progress"></span>
                   <progress id="detail-bar" class="detail-bar" aria-hidden="true" value="0" max="1"></progress>
                 </div>
+                <div id="detail-note-wrap" class="detail-note-wrap" hidden>
+                  <span class="detail-note-label">Note</span>
+                  <p id="detail-note" class="detail-note"></p>
+                </div>
                 <div class="detail-actions">
                   <button id="focus-selected-task" class="subtle-primary" type="button">
                     <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -804,6 +808,20 @@
           <span id="title-char-count" class="field-hint">0 / 100</span>
         </div>
         <input id="input-title" type="text" maxlength="100" autocomplete="off" placeholder="e.g. Write project proposal">
+      </div>
+
+      <div id="field-note" class="dialog-field">
+        <div class="dialog-label-row">
+          <label for="input-note">Note <span class="label-optional">(optional)</span></label>
+          <span id="note-char-count" class="field-hint">0 / 2000</span>
+        </div>
+        <textarea
+          id="input-note"
+          class="dialog-textarea"
+          rows="3"
+          maxlength="2000"
+          placeholder="Add a next step, checklist, or helpful context…"
+        ></textarea>
       </div>
 
       <div id="field-estimate" class="dialog-field">

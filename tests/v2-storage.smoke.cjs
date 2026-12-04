@@ -168,9 +168,11 @@ async function verifyFreshInstall(exe) {
     const dbPath = join(profile, DATABASE_FILENAME);
     const db = new DatabaseSync(dbPath);
     try {
-      assert.equal(db.prepare('PRAGMA user_version').get().user_version, 3);
+      assert.equal(db.prepare('PRAGMA user_version').get().user_version, 4);
       const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map((r) => r.name);
       assert.deepEqual(tables, ['ai_import_receipts', 'cycle_state', 'focus_sessions', 'tasks']);
+      const taskCols = db.prepare('PRAGMA table_info(tasks)').all().map((r) => r.name);
+      assert.ok(taskCols.includes('note'), `Expected note column on tasks: ${JSON.stringify(taskCols)}`);
       assert.equal(db.prepare('SELECT next_cycle_position FROM cycle_state WHERE id = 1').get().next_cycle_position, 1);
       assert.equal(db.prepare('SELECT COUNT(*) AS n FROM tasks').get().n, 0);
       assert.equal(db.prepare('SELECT COUNT(*) AS n FROM focus_sessions').get().n, 0);
@@ -200,20 +202,25 @@ async function verifyV1UpgradeAtomicCreditAndRelaunch(exe) {
     await evaluate(app.renderer, `(() => {
       document.getElementById('add-task').click();
       document.getElementById('input-title').value = 'Packaged persistence test';
+      document.getElementById('input-note').value = 'Step 1: outline\\nStep 2: verify';
       document.getElementById('input-estimate').value = '3';
       document.getElementById('task-form').requestSubmit();
       return true;
     })()`);
     await waitFor(() => evaluate(app.renderer, "document.getElementById('detail-title').textContent === 'Packaged persistence test'"), 'task creation');
+    assert.equal(await evaluate(app.renderer, "document.getElementById('detail-note-wrap').hidden"), false);
+    assert.equal(await evaluate(app.renderer, "document.getElementById('detail-note').textContent"), 'Step 1: outline\nStep 2: verify');
 
     await evaluate(app.renderer, `(() => {
       document.getElementById('edit-task').click();
       document.getElementById('input-title').value = 'Packaged persistence v2';
+      document.getElementById('input-note').value = 'Updated note line 1\\nUpdated note line 2';
       document.getElementById('input-estimate').value = '4';
       document.getElementById('task-form').requestSubmit();
       return true;
     })()`);
     await waitFor(() => evaluate(app.renderer, "document.getElementById('detail-title').textContent === 'Packaged persistence v2'"), 'task edit');
+    assert.equal(await evaluate(app.renderer, "document.getElementById('detail-note').textContent"), 'Updated note line 1\nUpdated note line 2');
 
     // Start task-linked 25-min focus session
     await evaluate(app.renderer, "document.getElementById('focus-selected-task').click(); true");
@@ -262,6 +269,7 @@ async function verifyV1UpgradeAtomicCreditAndRelaunch(exe) {
     assert.equal(await evaluate(app.renderer, "document.getElementById('phase').textContent"), 'Focus · 2 of 4');
     assert.equal(await evaluate(app.renderer, "document.getElementById('remaining').textContent"), '25:00');
     assert.equal(await evaluate(app.renderer, "document.getElementById('detail-title').textContent"), 'Packaged persistence v2');
+    assert.equal(await evaluate(app.renderer, "document.getElementById('detail-note').textContent"), 'Updated note line 1\nUpdated note line 2');
     assert.equal(await evaluate(app.renderer, "document.getElementById('detail-progress').textContent"), '1 of 4 Pomodoros completed');
     assert.equal(await evaluate(app.renderer, "document.getElementById('detail-status').textContent"), 'Unfinished');
 

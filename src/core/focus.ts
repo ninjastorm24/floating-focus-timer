@@ -8,6 +8,7 @@ export const cycleLength = 4 as const;
 export type CyclePosition = 1 | 2 | 3 | 4;
 
 export const MAX_TASK_TITLE_LENGTH = 100;
+export const MAX_TASK_NOTE_LENGTH = 2_000;
 export const MIN_TASK_ESTIMATE = 1;
 export const MAX_TASK_ESTIMATE = 999;
 

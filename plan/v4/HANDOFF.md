@@ -1,7 +1,5 @@
 # Handoff for 1.1.0
 
-**Start TASK-029.** In the AI import tests, assert that an imported learning step becomes the task note and that retrying after a note edit preserves the edit. Then implement the storage, import and UI path and exercise an offline relaunch. [First task](IMPLEMENTATION_PLAN.md#begin-task-029)
+**Next task: TASK-030 · Completion alerts.** TASK-029 (Editable task notes, SQLite schema 4) is complete and verified (`typecheck`, 62/62 unit tests, Electron `ai-planner-ui.smoke.cjs`). Next: distinguish natural break expiry in `src/core/timer.ts`, extend `AppPreferencesStore` with `chimeEnabled` / `notificationEnabled` (both default off), add packaged chime + silent OS notification dispatch in main, and expose independent toggles in App Settings. [Implementation plan](IMPLEMENTATION_PLAN.md)
 
-Local baseline is the 1.0.3 release, SQLite schema 3 and a theme-only preferences file. All feature tasks are **Not Started**. The release plan assumes the recommended four-feature bundle. The proposed defaults and restore behavior are recorded in the [decision log](DECISION_LOG.md).
-
-The new milestone needs Windows x64 and macOS arm64 packaged evidence as features land. Prior release results are available in the [1.0.3 handoff](../v3/HANDOFF.md).
+Branch `v1.1.0` tracks 1.1.0 implementation above `v1.0.3`. Packaged Windows/macOS qualification runs under TASK-034. Prior release results are available in the [1.0.3 handoff](../v3/HANDOFF.md).

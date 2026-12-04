@@ -184,6 +184,54 @@ test('strictly validates planner IPC payloads and rejects malformed input', () =
     const deleted = planner.deleteTask(task.id);
     strictEqual(deleted.id, task.id);
     deepStrictEqual(planner.listTasksByDate('2026-12-07'), []);
+
+    // Manual task notes: create with/without note, multiline normalization, title-only preserve, clear, and bounds
+    const withoutNote = planner.createTask({
+      title: 'No note task',
+      plannedDate: '2026-12-08',
+      estimatedPomodoros: 1,
+    });
+    strictEqual(withoutNote.note, '');
+
+    const withNote = planner.createTask({
+      title: 'Manual noted task',
+      note: '  First step\r\nSecond step  ',
+      plannedDate: '2026-12-08',
+      estimatedPomodoros: 2,
+    });
+    strictEqual(withNote.note, 'First step\nSecond step');
+
+    const titleOnlyEdit = planner.updateTask({
+      id: withNote.id,
+      title: 'Manual noted task updated',
+      estimatedPomodoros: 3,
+    });
+    strictEqual(titleOnlyEdit.note, 'First step\nSecond step');
+
+    const clearedNote = planner.updateTask({
+      id: withNote.id,
+      title: 'Manual noted task updated',
+      note: '',
+      estimatedPomodoros: 3,
+    });
+    strictEqual(clearedNote.note, '');
+
+    throws(() =>
+      planner.createTask({
+        title: 'Overlong note',
+        note: 'a'.repeat(2001),
+        plannedDate: '2026-12-08',
+        estimatedPomodoros: 1,
+      }),
+    );
+    throws(() =>
+      planner.updateTask({
+        id: withNote.id,
+        title: 'Bad note type',
+        note: 42 as unknown as string,
+        estimatedPomodoros: 1,
+      }),
+    );
   } finally {
     store.close();
   }

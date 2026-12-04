@@ -1,5 +1,6 @@
 import {
   MAX_TASK_ESTIMATE,
+  MAX_TASK_NOTE_LENGTH,
   MAX_TASK_TITLE_LENGTH,
   MIN_TASK_ESTIMATE,
   isValidLocalDate,
@@ -18,15 +19,32 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function parseExactKeys(value: unknown, expectedKeys: readonly string[], label: string): Record<string, unknown> {
+function parseAllowedKeys(
+  value: unknown,
+  requiredKeys: readonly string[],
+  optionalKeys: readonly string[],
+  label: string,
+): Record<string, unknown> {
   if (!isPlainRecord(value)) {
     throw new RangeError(`Invalid ${label}`);
   }
+  const allowed = new Set([...requiredKeys, ...optionalKeys]);
   const keys = Object.keys(value);
-  if (keys.length !== expectedKeys.length || !expectedKeys.every((key) => key in value)) {
+  if (!requiredKeys.every((key) => key in value) || !keys.every((key) => allowed.has(key))) {
     throw new RangeError(`Invalid ${label} fields`);
   }
   return value;
+}
+
+function parseNote(value: unknown): string {
+  if (typeof value !== 'string') {
+    throw new RangeError('Task note must be a string');
+  }
+  const normalized = value.replace(/\r\n?/g, '\n');
+  if (normalized.length > MAX_TASK_NOTE_LENGTH) {
+    throw new RangeError(`Task note must be ${MAX_TASK_NOTE_LENGTH} characters or fewer`);
+  }
+  return normalized.trim().length === 0 ? '' : normalized.trim();
 }
 
 function parseTitle(value: unknown): string {
@@ -69,25 +87,44 @@ function parseCompleted(value: unknown): boolean {
 }
 
 export function parseCreateTaskInput(raw: unknown): CreateTaskInput {
-  const record = parseExactKeys(raw, ['title', 'plannedDate', 'estimatedPomodoros'], 'createTask payload');
+  const record = parseAllowedKeys(
+    raw,
+    ['title', 'plannedDate', 'estimatedPomodoros'],
+    ['note'],
+    'createTask payload',
+  );
+  const note = record.note === undefined ? undefined : parseNote(record.note);
   return {
     title: parseTitle(record.title),
     plannedDate: parseLocalDate(record.plannedDate, 'plannedDate'),
     estimatedPomodoros: parseEstimate(record.estimatedPomodoros),
+    ...(note !== undefined ? { note } : {}),
   };
 }
 
 export function parseUpdateTaskInput(raw: unknown): UpdateTaskInput {
-  const record = parseExactKeys(raw, ['id', 'title', 'estimatedPomodoros'], 'updateTask payload');
+  const record = parseAllowedKeys(
+    raw,
+    ['id', 'title', 'estimatedPomodoros'],
+    ['note'],
+    'updateTask payload',
+  );
+  const note = record.note === undefined ? undefined : parseNote(record.note);
   return {
     id: parseTaskId(record.id),
     title: parseTitle(record.title),
     estimatedPomodoros: parseEstimate(record.estimatedPomodoros),
+    ...(note !== undefined ? { note } : {}),
   };
 }
 
 export function parseBatchImportTasksInput(raw: unknown): BatchImportTasksInput {
-  const record = parseExactKeys(raw, ['operationId', 'plannedDate', 'items'], 'importTasksBatch payload');
+  const record = parseAllowedKeys(
+    raw,
+    ['operationId', 'plannedDate', 'items'],
+    [],
+    'importTasksBatch payload',
+  );
   if (typeof record.operationId !== 'string' || record.operationId.trim().length === 0 || record.operationId.trim().length > 128) {
     throw new RangeError('operationId must be a non-empty string (max 128 chars)');
   }
@@ -97,16 +134,23 @@ export function parseBatchImportTasksInput(raw: unknown): BatchImportTasksInput 
   }
   const seenRowIds = new Set<string>();
   const items: BatchImportTaskItem[] = record.items.map((rawItem) => {
-    const item = parseExactKeys(rawItem, ['rowId', 'title', 'estimatedPomodoros'], 'import task item');
+    const item = parseAllowedKeys(
+      rawItem,
+      ['rowId', 'title', 'estimatedPomodoros'],
+      ['note'],
+      'import task item',
+    );
     const rowId = parseTaskId(item.rowId).trim();
     if (seenRowIds.has(rowId)) {
       throw new RangeError('Duplicate draft row selected');
     }
     seenRowIds.add(rowId);
+    const note = item.note === undefined ? undefined : parseNote(item.note);
     return {
       rowId,
       title: parseTitle(item.title),
       estimatedPomodoros: parseEstimate(item.estimatedPomodoros),
+      ...(note !== undefined ? { note } : {}),
     };
   });
   return {

@@ -4,7 +4,7 @@ Build from tag `v1.0.3` (`b74f2bc`). Start with notes because they fix a visible
 
 | Task | Status | Depends on | Deliverable and completion evidence |
 | --- | --- | --- | --- |
-| TASK-029 · Editable task notes | Not Started | Existing task and AI import services | FR-021. Ship schema 4, manual create/edit/details and AI step import in one change. Verify legacy upgrades, retry after editing or deletion, and offline relaunch. |
+| TASK-029 · Editable task notes | Done | Existing task and AI import services | FR-021. Shipped SQLite schema 4 (`tasks.note TEXT NOT NULL DEFAULT ''`), manual create/edit/clear/title-only preserve, AI learning-step import with 1.0.3-compatible receipt fingerprints, and shared dialog/details UI. Verified fresh and v1/v2/v3→v4 migrations (with rollback/retry), replay after edit/deletion, 62/62 unit tests, and Electron `ai-planner-ui.smoke.cjs` offline relaunch. |
 | TASK-030 · Completion alerts | Not Started | Existing timer and preference store | FR-022. Add alert preferences and natural expiry events. Prove one delivery per enabled channel in full and compact modes, with early skip/reset quiet. |
 | TASK-031 · Light, Dark and System appearance | Not Started | Existing accent themes and preference store | FR-023. Apply appearance to both windows and native chrome. Verify the settings migration preserves the accent and alert choices, including after relaunch. |
 | TASK-032 · Weekly CSV export | Not Started | Existing session history | FR-024. Export per-run rows through App Settings. Compare the selected week to History, including standalone and deleted-task sessions. |

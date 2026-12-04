@@ -336,6 +336,11 @@ async function main() {
     await evaluate(instance.renderer, "document.getElementById('ai-import-btn').click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('planner-workspace').hidden === false"), 'switched back to Dashboard');
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('detail-title').textContent === 'Learn SMC order blocks (focused)'"), 'imported task B shown');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('detail-note-wrap').hidden"), false);
+    assert.equal(
+      await evaluate(instance.renderer, "document.getElementById('detail-note').textContent"),
+      'Read an introduction and label two chart examples.',
+    );
     assert.equal(await evaluate(instance.renderer, "document.getElementById('detail-progress').textContent"), '0 of 3 Pomodoros completed');
     assert.equal(await evaluate(instance.renderer, "document.getElementById('session-view').dataset.phase"), 'Running');
     const importFocusState = await evaluate(instance.renderer, `(() => {
@@ -362,6 +367,18 @@ async function main() {
       taskBSelected: true,
       taskBRunning: false,
     });
+
+    // Edit imported task note via shared Edit dialog before relaunch
+    await evaluate(instance.renderer, `(() => {
+      document.getElementById('edit-task').click();
+      document.getElementById('input-note').value = 'Label two 15m chart examples\\nReview liquidity sweep';
+      document.getElementById('task-form').requestSubmit();
+      return true;
+    })()`);
+    await waitFor(
+      () => evaluate(instance.renderer, "document.getElementById('detail-note').textContent === 'Label two 15m chart examples\\nReview liquidity sweep'"),
+      'edited imported task note saved',
+    );
 
     // Check History view: demo preview removed, empty week hides zero KPIs & donut, day selection works cleanly
     await evaluate(instance.renderer, "document.getElementById('tab-history').click(); true");
@@ -447,6 +464,10 @@ async function main() {
     assert.match(await evaluate(instance.renderer, "document.getElementById('task-list').textContent"), /Learn SMC order blocks \(focused\)/);
     await evaluate(instance.renderer, "document.querySelectorAll('.task-row .task-select-btn')[1].click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('detail-title').textContent === 'Learn SMC order blocks (focused)'"), 'persisted imported task details');
+    assert.equal(
+      await evaluate(instance.renderer, "document.getElementById('detail-note').textContent"),
+      'Label two 15m chart examples\nReview liquidity sweep',
+    );
     assert.equal(await evaluate(instance.renderer, "document.getElementById('detail-progress').textContent"), '0 of 3 Pomodoros completed');
     await evaluate(instance.renderer, "document.getElementById('tab-ai-planner').click(); true");
     await waitFor(() => evaluate(instance.renderer, "document.getElementById('ai-planner-view').hidden === false"), 'AI Planner after relaunch');

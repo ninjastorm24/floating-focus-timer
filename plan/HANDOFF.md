@@ -1,6 +1,6 @@
 # Session handoff
 
-**Next implementation task for 1.1.0.** Begin TASK-029 with an AI import regression test for retaining a learning step as an editable note. The v4 plan covers notes, alerts, appearance, CSV export and JSON backup/restore. [1.1.0 handoff](v4/HANDOFF.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md) · [1.0.3 release qualification](v3/HANDOFF.md)
+**Next implementation task for 1.1.0 (`v1.1.0` branch).** TASK-029 (Editable task notes) is Done. Begin **TASK-030 · Completion alerts** (natural break expiry events, opt-in chime and native notification toggles in App Settings). [1.1.0 handoff](v4/HANDOFF.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md) · [1.0.3 release qualification](v3/HANDOFF.md)
 
 The [1.0.1 UI and UX audit](v3/UI_UX_AUDIT.md) is available for product review alongside the existing qualification work.
 

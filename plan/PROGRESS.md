@@ -1,5 +1,7 @@
 # Project progress
 
+**4 December 2026 · TASK-029 completed (Editable task notes).** Shipped SQLite schema 4, manual/AI task notes, 1.0.3-compatible receipt replay, and shared dialog/details UI on branch `v1.1.0` (`typecheck`, 62/62 unit tests, Electron `ai-planner-ui.smoke.cjs` passing). Next: **TASK-030 · Completion alerts**. [1.1.0 progress](v4/PROGRESS.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md)
+
 **4 December 2026 · 1.1.0 release planned.** Opened the fourth milestone and connected it to plan-sync and the contributor instructions. Typecheck, 61/61 unit tests and the plan-sync check passed. The first feature task is editable task notes. [1.1.0 progress](v4/PROGRESS.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md)
 
 **4 December 2026 · 1.1.0 kickoff review.** Verified that local `main` is tagged `v1.0.3`, reviewed the inherited timer and planner contracts and checked the active schema and AI import path. Typecheck and all 61 unit tests passed on that baseline. The project index now explains milestone ownership, and the feature list includes a [task-notes implementation kickoff](<1.1.0 feature list.md#starting-implementation>).

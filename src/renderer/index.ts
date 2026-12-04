@@ -1059,6 +1059,8 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const detailTitle = document.querySelector<HTMLElement>('#detail-title')!;
   const detailProgress = document.querySelector<HTMLElement>('#detail-progress')!;
   const detailBar = document.querySelector<HTMLProgressElement>('#detail-bar')!;
+  const detailNoteWrap = document.querySelector<HTMLElement>('#detail-note-wrap')!;
+  const detailNote = document.querySelector<HTMLElement>('#detail-note')!;
   const focusSelectedButton = document.querySelector<HTMLButtonElement>('#focus-selected-task')!;
   const toggleStatusButton = document.querySelector<HTMLButtonElement>('#toggle-task-status')!;
   const toggleStatusLabel = document.querySelector<HTMLElement>('#toggle-task-status-label')!;
@@ -1078,6 +1080,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const dialogSubtitle = document.querySelector<HTMLElement>('#dialog-subtitle')!;
   const dialogClose = document.querySelector<HTMLButtonElement>('#dialog-close')!;
   const fieldTitle = document.querySelector<HTMLElement>('#field-title')!;
+  const fieldNote = document.querySelector<HTMLElement>('#field-note')!;
   const fieldEstimate = document.querySelector<HTMLElement>('#field-estimate')!;
   const fieldDate = document.querySelector<HTMLElement>('#field-date')!;
   const fieldDelete = document.querySelector<HTMLElement>('#field-delete')!;
@@ -1086,6 +1089,8 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   const dialogKbdHints = document.querySelector<HTMLElement>('#dialog-kbd-hints')!;
   const inputTitle = document.querySelector<HTMLInputElement>('#input-title')!;
   const titleCharCount = document.querySelector<HTMLElement>('#title-char-count')!;
+  const inputNote = document.querySelector<HTMLTextAreaElement>('#input-note')!;
+  const noteCharCount = document.querySelector<HTMLElement>('#note-char-count')!;
   const inputEstimate = document.querySelector<HTMLInputElement>('#input-estimate')!;
   const estimateTimeHint = document.querySelector<HTMLElement>('#estimate-time-hint')!;
   const estimateDec = document.querySelector<HTMLButtonElement>('#estimate-dec')!;
@@ -1540,6 +1545,9 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     detailProgress.textContent = `${active.completedSessions} of ${active.estimatedPomodoros} Pomodoro${active.estimatedPomodoros === 1 ? '' : 's'} completed`;
     detailBar.value = Math.min(1, active.completedSessions / active.estimatedPomodoros);
     detailBar.classList.toggle('is-done', active.completed);
+    const hasNote = active.note.length > 0;
+    detailNoteWrap.hidden = !hasNote;
+    detailNote.textContent = hasNote ? active.note : '';
     toggleStatusLabel.textContent = active.completed ? 'Mark unfinished' : 'Mark finished';
     toggleStatusIconDone.toggleAttribute('hidden', active.completed);
     toggleStatusIconReopen.toggleAttribute('hidden', !active.completed);
@@ -1614,6 +1622,11 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     titleCharCount.textContent = `${inputTitle.value.length} / 100`;
   }
 
+  function syncNoteCharCount(): void {
+    const len = inputNote.value.replace(/\r\n?/g, '\n').length;
+    noteCharCount.textContent = `${len} / 2000`;
+  }
+
   function syncEstimateUi(): void {
     const parsed = Number(inputEstimate.value);
     const valid = Number.isInteger(parsed) && parsed >= 1 && parsed <= 999;
@@ -1658,7 +1671,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       mode === 'add'
         ? `Planned for ${formatReadableDay(selectedDay)}`
         : mode === 'edit'
-          ? 'Update task name or Pomodoro target'
+          ? 'Update task name, note, or Pomodoro target'
           : mode === 'move'
             ? `Move "${active?.title ?? ''}" with all completed sessions`
             : 'Remove this task from your daily planner';
@@ -1679,19 +1692,24 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     dialogKbdHints.append(primaryHint, escHint);
 
     fieldTitle.hidden = isMove || isDelete;
+    fieldNote.hidden = isMove || isDelete;
     fieldEstimate.hidden = isMove || isDelete;
     fieldDate.hidden = !isMove;
     fieldDelete.hidden = !isDelete;
 
     if (mode === 'add') {
       inputTitle.value = '';
+      inputNote.value = '';
       inputEstimate.value = '1';
       syncTitleCharCount();
+      syncNoteCharCount();
       syncEstimateUi();
     } else if (mode === 'edit' && active) {
       inputTitle.value = active.title;
+      inputNote.value = active.note;
       inputEstimate.value = String(active.estimatedPomodoros);
       syncTitleCharCount();
+      syncNoteCharCount();
       syncEstimateUi();
     } else if (mode === 'move' && active) {
       inputDate.value = active.plannedDate;
@@ -1747,6 +1765,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   });
 
   inputTitle.addEventListener('input', syncTitleCharCount);
+  inputNote.addEventListener('input', syncNoteCharCount);
   inputTitle.addEventListener('keydown', (event) => {
     if (event.key === 'ArrowDown' && !fieldEstimate.hidden) {
       event.preventDefault();
@@ -1806,7 +1825,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
     if (event.key === 'Tab') {
       const focusables = Array.from(
         dialog.querySelectorAll<HTMLElement>(
-          'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"])',
+          'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"])',
         ),
       ).filter((el) => el.offsetParent !== null && !el.closest('[hidden]'));
       if (focusables.length === 0) return;
@@ -1887,11 +1906,19 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       }
 
       const title = inputTitle.value.trim();
+      const rawNote = inputNote.value.replace(/\r\n?/g, '\n');
+      const note = rawNote.trim().length === 0 ? '' : rawNote.trim();
       const estimate = Number(inputEstimate.value);
       if (!title) {
         dialogError.textContent = 'Enter a task name.';
         dialogError.hidden = false;
         inputTitle.focus();
+        return;
+      }
+      if (rawNote.length > 2000) {
+        dialogError.textContent = 'Note must be 2,000 characters or fewer.';
+        dialogError.hidden = false;
+        inputNote.focus();
         return;
       }
       if (!Number.isInteger(estimate) || estimate < 1 || estimate > 999) {
@@ -1904,6 +1931,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
       if (dialogMode === 'add') {
         const created = await planner.createTask({
           title,
+          note,
           plannedDate: selectedDay,
           estimatedPomodoros: estimate,
         });
@@ -1916,6 +1944,7 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
         const updated = await planner.updateTask({
           id: active.id,
           title,
+          note,
           estimatedPomodoros: estimate,
         });
         dialog.close();

@@ -4,6 +4,7 @@ import { dirname } from 'node:path';
 import { DatabaseSync, type SQLOutputValue } from 'node:sqlite';
 import {
   MAX_TASK_ESTIMATE,
+  MAX_TASK_NOTE_LENGTH,
   MAX_TASK_TITLE_LENGTH,
   MIN_TASK_ESTIMATE,
   getWeekDates,
@@ -32,12 +33,13 @@ import type {
 } from '../shared/v2-types';
 
 export const DATABASE_FILENAME = 'floating-pomodoro.sqlite';
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 
 export interface BatchImportTaskItem {
   readonly rowId: string;
   readonly title: string;
   readonly estimatedPomodoros: number;
+  readonly note?: string;
 }
 
 export interface BatchImportTasksInput {
@@ -96,6 +98,20 @@ function normalizeTitle(title: string): string {
   return trimmed;
 }
 
+function normalizeNote(note: string | undefined): string {
+  if (note === undefined) {
+    return '';
+  }
+  if (typeof note !== 'string') {
+    throw new RangeError('Task note must be a string');
+  }
+  const normalized = note.replace(/\r\n?/g, '\n');
+  if (normalized.length > MAX_TASK_NOTE_LENGTH) {
+    throw new RangeError(`Task note must be ${MAX_TASK_NOTE_LENGTH} characters or fewer`);
+  }
+  return normalized.trim().length === 0 ? '' : normalized.trim();
+}
+
 function assertEstimate(value: number): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < MIN_TASK_ESTIMATE || value > MAX_TASK_ESTIMATE) {
     throw new RangeError(`Estimated Pomodoros must be an integer between ${MIN_TASK_ESTIMATE} and ${MAX_TASK_ESTIMATE}`);
@@ -142,6 +158,7 @@ function mapTaskRow(row: Row): TaskRecord {
   return {
     id: asString(row.id, 'id'),
     title: asString(row.title, 'title'),
+    note: asString(row.note, 'note'),
     plannedDate: asString(row.planned_date, 'planned_date'),
     estimatedPomodoros: asNumber(row.estimated_pomodoros, 'estimated_pomodoros'),
     completed: asNumber(row.completed, 'completed') === 1,
@@ -166,6 +183,7 @@ const SELECT_TASK_WITH_COUNT = `
   SELECT
     t.id,
     t.title,
+    t.note,
     t.planned_date,
     t.estimated_pomodoros,
     t.completed,
@@ -248,6 +266,7 @@ export class FocusStore {
 
   createTask(input: CreateTaskInput): TaskRecord {
     const title = normalizeTitle(input.title);
+    const note = normalizeNote(input.note);
     const plannedDate = assertLocalDate(input.plannedDate, 'plannedDate');
     const estimatedPomodoros = assertEstimate(input.estimatedPomodoros);
     const timestamp = assertTimestamp(this.now(), 'now');
@@ -255,10 +274,10 @@ export class FocusStore {
 
     this.db
       .prepare(`
-        INSERT INTO tasks (id, title, planned_date, estimated_pomodoros, completed, created_at, updated_at)
-        VALUES (?, ?, ?, ?, 0, ?, ?)
+        INSERT INTO tasks (id, title, note, planned_date, estimated_pomodoros, completed, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, 0, ?, ?)
       `)
-      .run(id, title, plannedDate, estimatedPomodoros, timestamp, timestamp);
+      .run(id, title, note, plannedDate, estimatedPomodoros, timestamp, timestamp);
 
     const created = this.getTask(id);
     if (!created) {
@@ -271,15 +290,25 @@ export class FocusStore {
     const id = assertNonEmptyId(input.id, 'Task id');
     const title = normalizeTitle(input.title);
     const estimatedPomodoros = assertEstimate(input.estimatedPomodoros);
+    const hasNote = input.note !== undefined;
+    const note = hasNote ? normalizeNote(input.note) : null;
     const timestamp = assertTimestamp(this.now(), 'now');
 
-    const result = this.db
-      .prepare(`
-        UPDATE tasks
-        SET title = ?, estimated_pomodoros = ?, updated_at = ?
-        WHERE id = ?
-      `)
-      .run(title, estimatedPomodoros, timestamp, id);
+    const result = hasNote
+      ? this.db
+          .prepare(`
+            UPDATE tasks
+            SET title = ?, note = ?, estimated_pomodoros = ?, updated_at = ?
+            WHERE id = ?
+          `)
+          .run(title, note!, estimatedPomodoros, timestamp, id)
+      : this.db
+          .prepare(`
+            UPDATE tasks
+            SET title = ?, estimated_pomodoros = ?, updated_at = ?
+            WHERE id = ?
+          `)
+          .run(title, estimatedPomodoros, timestamp, id);
 
     if (Number(result.changes) === 0) {
       throw new Error(`Task not found: ${id}`);
@@ -391,12 +420,17 @@ export class FocusStore {
         rowId,
         title: normalizeTitle(item.title),
         estimatedPomodoros: assertEstimate(item.estimatedPomodoros),
+        note: normalizeNote(item.note),
       };
     });
 
     const canonicalPayload = JSON.stringify({
       plannedDate,
-      items: normalizedItems,
+      items: normalizedItems.map(({ rowId, title, estimatedPomodoros }) => ({
+        rowId,
+        title,
+        estimatedPomodoros,
+      })),
     });
     const payloadFingerprint = createHash('sha256').update(canonicalPayload).digest('hex');
 
@@ -440,15 +474,15 @@ export class FocusStore {
 
       const timestamp = assertTimestamp(this.now(), 'now');
       const insertTask = this.db.prepare(`
-        INSERT INTO tasks (id, title, planned_date, estimated_pomodoros, completed, created_at, updated_at)
-        VALUES (?, ?, ?, ?, 0, ?, ?)
+        INSERT INTO tasks (id, title, note, planned_date, estimated_pomodoros, completed, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, 0, ?, ?)
       `);
 
       const createdTaskIds: string[] = [];
       const rowToTaskId: Record<string, string> = {};
       for (const item of normalizedItems) {
         const taskId = randomUUID();
-        insertTask.run(taskId, item.title, plannedDate, item.estimatedPomodoros, timestamp, timestamp);
+        insertTask.run(taskId, item.title, item.note, plannedDate, item.estimatedPomodoros, timestamp, timestamp);
         createdTaskIds.push(taskId);
         rowToTaskId[item.rowId] = taskId;
       }
@@ -794,6 +828,7 @@ export class FocusStore {
           CREATE TABLE IF NOT EXISTS tasks (
             id TEXT PRIMARY KEY,
             title TEXT NOT NULL CHECK(length(trim(title)) BETWEEN 1 AND ${MAX_TASK_TITLE_LENGTH}),
+            note TEXT NOT NULL DEFAULT '' CHECK(length(note) <= ${MAX_TASK_NOTE_LENGTH}),
             planned_date TEXT NOT NULL CHECK(length(planned_date) = 10),
             estimated_pomodoros INTEGER NOT NULL CHECK(estimated_pomodoros BETWEEN ${MIN_TASK_ESTIMATE} AND ${MAX_TASK_ESTIMATE}),
             completed INTEGER NOT NULL DEFAULT 0 CHECK(completed IN (0, 1)),
@@ -871,6 +906,14 @@ export class FocusStore {
         this.db.exec('PRAGMA user_version = 3');
       });
       version = 3;
+    }
+
+    if (version < 4) {
+      this.inTransaction(() => {
+        this.db.exec(`ALTER TABLE tasks ADD COLUMN note TEXT NOT NULL DEFAULT '' CHECK(length(note) <= ${MAX_TASK_NOTE_LENGTH})`);
+        this.db.exec('PRAGMA user_version = 4');
+      });
+      version = 4;
     }
   }
 

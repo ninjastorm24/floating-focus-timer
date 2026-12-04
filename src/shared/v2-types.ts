@@ -3,6 +3,7 @@ import type { CyclePosition, FocusDurationMinutes } from '../core/focus';
 export interface TaskRecord {
   readonly id: string;
   readonly title: string;
+  readonly note: string;
   readonly plannedDate: string;
   readonly estimatedPomodoros: number;
   readonly completed: boolean;
@@ -13,6 +14,7 @@ export interface TaskRecord {
 
 export interface CreateTaskInput {
   readonly title: string;
+  readonly note?: string;
   readonly plannedDate: string;
   readonly estimatedPomodoros: number;
 }
@@ -20,6 +22,7 @@ export interface CreateTaskInput {
 export interface UpdateTaskInput {
   readonly id: string;
   readonly title: string;
+  readonly note?: string;
   readonly estimatedPomodoros: number;
 }
 
