@@ -1,10 +1,8 @@
 # Session handoff
 
-**Development since 1.1.1.** TASK-037 fixes the first-launch development crash. The Windows startup smoke passed locally and runs in desktop CI on pull requests and pushes to `main`. [1.1.x handoff](v4/HANDOFF.md)
+**Latest release is `1.1.2` (`v1.1.2` tagged on GitHub).** Builds on `1.1.1` with active-session close confirmation for running/paused focus sessions and breaks (`TASK-038`, `FR-027`, `DEC-054`), Windows 11 notification branding (**Floating Pomodoro** + app logo) and silent toast XML fix, plus the `TASK-037` dev startup fix (`typecheck`, **80/80** unit tests, `dev-startup.smoke.cjs`, **6/6** packaged Windows smoke suites, and `check:plan-sync` passing). Native macOS Apple Silicon verification remains open when hardware is available. [1.1.x handoff](v4/HANDOFF.md) · [Windows results and checksums](v4/PROGRESS.md)
 
-**Latest release is `1.1.1` (`v1.1.1` tagged on GitHub).** Builds on `1.1.0` with a smooth `240ms` View Transitions cross-fade for Light/Dark/System and accent switching plus **Light Teal** as the default look for fresh installs and Reset app data (`DEC-052`; `typecheck`, **73/73** unit tests, **6/6** packaged Windows smoke suites, and `check:plan-sync` passing). Native macOS Apple Silicon verification remains open when hardware is available. [1.1.x handoff](v4/HANDOFF.md) · [Windows results and checksums](v4/PROGRESS.md)
-
-Prior release: **1.1.0** (editable task notes + SQLite schema 4, opt-in completion chime & silent OS notifications, Light/Dark/System appearance + 5 accent themes, weekly CSV export, portable JSON backup/restore, dedicated Settings page; `TASK-029`–`TASK-036`) and **1.0.3** ([1.0.1 / 1.0.2 / 1.0.3 handoff](v3/HANDOFF.md); SignPath Foundation setup saved in [Code Signing Setup](CODE_SIGNING_SETUP.md)).
+Prior releases: **1.1.1** (smooth `240ms` appearance/accent cross-fade + Light Teal default `DEC-052`), **1.1.0** (editable task notes + SQLite schema 4, opt-in completion chime & silent OS notifications, Light/Dark/System appearance + 5 accent themes, weekly CSV export, portable JSON backup/restore, dedicated Settings page; `TASK-029`–`TASK-036`), and **1.0.3** ([1.0.1 / 1.0.2 / 1.0.3 handoff](v3/HANDOFF.md); SignPath Foundation setup saved in [Code Signing Setup](CODE_SIGNING_SETUP.md)).
 
 - [v2 · Daily tasks and history](v2/HANDOFF.md)
 - [v1 · Floating timer and Windows qualification](v1/HANDOFF.md)

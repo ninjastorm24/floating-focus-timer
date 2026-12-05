@@ -17,7 +17,8 @@ Build from tag `v1.0.3` (`b74f2bc`). Start with notes because they fix a visible
 
 | Task | Status | Verification |
 | --- | --- | --- |
-| TASK-037 · Fix first launch in development | Verified locally | A renderer edit during startup previously made `npm run dev` exit with `ERR_ABORTED`. Three clean Windows launches passed after the fix, including a subsequent live edit and a normal shutdown. [Regression test](../../tests/dev-startup.smoke.cjs) |
+| TASK-037 · Fix first launch in development | Shipped in 1.1.2 | A renderer edit during startup previously made `npm run dev` exit with `ERR_ABORTED`. Clean Windows launches pass including live edits and normal shutdown. [Regression test](../../tests/dev-startup.smoke.cjs) |
+| TASK-038 · Active-session close confirmation & Windows notification fixes | Shipped in 1.1.2 | FR-027, DEC-054. Added `CloseGuard` (`src/main/close-guard.ts`), themed `#close-confirm-dialog` + Compact native dialog fallback, OS shutdown bypass, Windows AUMID display name/logo registration (`src/main/windows-notifications.ts`, unpacked `app-256.png`), and explicit silent Windows `toastXml` (`<audio silent="true"/>`). Verified with `typecheck`, 80/80 unit tests, `dev-startup.smoke.cjs`, and all 6 packaged Windows 1.1.2 smoke suites. |
 
 ## Begin TASK-029
 

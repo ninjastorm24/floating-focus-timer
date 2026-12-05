@@ -1,5 +1,22 @@
 # Progress for 1.1.0
 
+## 5 December 2026 · Release 1.1.2 (Active-session close confirmation, Windows notification branding & silent toast fix, dev startup fix)
+
+Prepared clean `1.1.2` release (removed temporary dev-only 30-second alert test duration; bumped `package.json`, `package-lock.json`, and `.github/workflows/release.yml` to `1.1.2`), combining `TASK-037` (dev live-reload startup fix), `TASK-038` (active-session close confirmation for running/paused focus & breaks in Full and Compact modes, `FR-027`, `DEC-054`), and Windows desktop notification fixes (`src/main/windows-notifications.ts` AUMID display name/icon registration for non-installed runs, unpacked `app.asar.unpacked/assets/icons/app-256.png` in `forge.config.js`, and explicit `<audio silent="true"/>` + `appLogoOverride` `toastXml` in `src/main/ipc.ts` so disabling **Play a chime** stays truly silent on Windows 11).
+
+Cleanly rebuilt Windows x64 packages (`npm.cmd run make -- --platform=win32 --arch=x64`) and verified `npm.cmd run typecheck`, **80/80** unit tests, `dev-startup.smoke.cjs`, **6/6** packaged Windows smoke suites against `out/Floating Pomodoro-win32-x64/Floating Pomodoro.exe` (`v2-storage`, `v2-cycle`, `v2-journey`, `ai-planner-keys`, `ai-planner-ui`, `v4-features`), and `npm.cmd run check:plan-sync`.
+
+| Windows x64 1.1.2 artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Floating Pomodoro-win32-x64-1.1.2.zip | 158,659,841 | `e94f798e31da9a582c33d29be64f743fc4a16d37877f4afb6ad80bad4cfc0473` |
+| Floating Pomodoro-1.1.2 Setup.exe | 155,592,704 | `9e9b3d1225cc57cb46e1c514e1fe9fc6dc2f16374301c53e103c4a5320e42a97` |
+
+## 5 December 2026 · Active-session close confirmation (TASK-038)
+
+Added `CloseGuard` (`src/main/close-guard.ts`) wired into Full and Compact window `close` events (`src/main/windows.ts`, `src/main/index.ts`), full-window `timer:close-prompt` / `timer:respond-close-prompt` IPC (`src/main/ipc.ts`, `src/preload/index.ts`, `src/shared/timer-api.ts`), and the themed `#close-confirm-dialog` (`src/renderer/index.html`, `src/renderer/index.ts`, `src/renderer/timer.css`) per `FR-027` and `DEC-054`. Closing during a running or paused focus session or break now prompts with Cancel focused initially, live tabular remaining/paused time, distinct focus-discard vs. break-saved reassurance copy, auto-dismissal if the timer reaches `Ready`, a native `dialog.showMessageBox` fallback in Compact mode, and automatic bypass in `Ready` or on OS shutdown (`powerMonitor` `shutdown` / Windows `session-end`).
+
+Verified with `npm.cmd run typecheck`, **79/79** unit tests (including 6 new tests in `tests/close-guard.test.ts`), `node tests/dev-startup.smoke.cjs`, `npm.cmd run package`, **6/6** packaged Windows smoke suites against `out/Floating Pomodoro-win32-x64/Floating Pomodoro.exe` (`v2-storage`, `v2-cycle`, `v2-journey`, `ai-planner-keys`, `ai-planner-ui` including Dark contrast >= 4.5:1 on `#close-confirm-heading`/`#close-confirm-message`/`#close-confirm-note`, and `v4-features` covering Full live updates, paused focus, break auto-dismiss, and Compact native dialog cancel/confirm), and `npm.cmd run check:plan-sync`.
+
 ## 5 December 2026 · Development startup (TASK-037)
 
 Reproduced the reported `ERR_ABORTED (-3)` and exit code 1 by holding the first stylesheet request open and editing the CSS in a disposable copy of the project. After deferring the renderer watchers until the full window loads, `node tests/dev-startup.smoke.cjs` passed three consecutive times on Windows. Each run built from scratch, rendered both the startup edit and a subsequent live edit, and closed with code 0. Added the regression to the Windows desktop workflow. `npm.cmd run typecheck`, `npm.cmd test` (73/73) and `npm.cmd run check:plan-sync` passed. [Regression test](../../tests/dev-startup.smoke.cjs)

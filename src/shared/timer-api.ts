@@ -11,6 +11,17 @@ export interface AppearanceState {
   readonly resolved: ResolvedAppearance;
 }
 
+export interface ClosePromptState {
+  readonly title: string;
+  readonly subtitle: string;
+  readonly message: string;
+  readonly detail: string;
+  readonly cancelLabel: string;
+  readonly confirmLabel: string;
+  readonly kind: TimerSnapshot['kind'];
+  readonly phase: TimerSnapshot['phase'];
+}
+
 export interface PublishedTimerSnapshot extends TimerSnapshot {
   readonly presentation: Presentation;
   readonly selectedAnchor: Anchor;
@@ -32,4 +43,6 @@ export interface TimerApi {
   onPlayChime(listener: (eventId: string) => void): () => void;
   getAppearance(): Promise<AppearanceState>;
   onAppearance(listener: (state: AppearanceState) => void): () => void;
+  onClosePrompt(listener: (prompt: ClosePromptState | null) => void): () => void;
+  respondToClosePrompt(confirm: boolean): Promise<void>;
 }

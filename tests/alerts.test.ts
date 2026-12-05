@@ -11,6 +11,12 @@ import {
 import { APP_PREFERENCES_FILENAME, AppPreferencesStore } from '../src/main/preferences';
 import { TimerSession } from '../src/main/session';
 import { FocusStore } from '../src/main/storage';
+import {
+  buildSilentWindowsToastXml,
+  buildWindowsAumidRegArgs,
+  ensureWindowsNotificationIdentity,
+  resolveDiskNotificationIconPath,
+} from '../src/main/windows-notifications';
 
 function fakeSchedule() {
   const active = new Set<() => void>();
@@ -265,4 +271,88 @@ test('AppPreferencesStore upgrades legacy theme-only preferences and preserves u
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('Windows notification identity resolves an on-disk icon outside app.asar and registers AUMID display name and icon', async () => {
+  const devIcon = resolveDiskNotificationIconPath(
+    'E:\\app',
+    false,
+    undefined,
+    (candidate) => candidate.endsWith('app-256.png'),
+  );
+  assert.equal(devIcon, join('E:\\app', 'assets', 'icons', 'app-256.png'));
+
+  const packagedIcon = resolveDiskNotificationIconPath(
+    'C:\\Apps\\FP\\resources\\app.asar',
+    true,
+    'C:\\Apps\\FP\\resources',
+    (candidate) => candidate.includes('app.asar.unpacked'),
+  );
+  assert.equal(
+    packagedIcon,
+    join('C:\\Apps\\FP\\resources', 'app.asar.unpacked', 'assets', 'icons', 'app-256.png'),
+  );
+
+  // Never returns an inside-asar path that Windows Action Center cannot read
+  const insideAsarOnly = resolveDiskNotificationIconPath(
+    'C:\\Apps\\FP\\resources\\app.asar',
+    true,
+    'C:\\Apps\\FP\\resources',
+    (candidate) => !candidate.includes('app.asar.unpacked'),
+  );
+  assert.equal(insideAsarOnly, null);
+
+  const calls: Array<readonly string[]> = [];
+  const ok = await ensureWindowsNotificationIdentity(
+    {
+      appId: 'FloatingPomodoro.Development',
+      displayName: 'Floating Pomodoro',
+      iconPath: devIcon!,
+    },
+    async (args) => {
+      calls.push(args);
+    },
+  );
+  assert.equal(ok, true);
+  assert.deepEqual(
+    calls,
+    buildWindowsAumidRegArgs({
+      appId: 'FloatingPomodoro.Development',
+      displayName: 'Floating Pomodoro',
+      iconPath: devIcon!,
+    }),
+  );
+  assert.equal(calls[0][1], 'HKCU\\Software\\Classes\\AppUserModelId\\FloatingPomodoro.Development');
+  assert.equal(calls[0][3], 'DisplayName');
+  assert.equal(calls[0][7], 'Floating Pomodoro');
+  assert.equal(calls[1][3], 'IconUri');
+  assert.equal(calls[1][7], devIcon);
+
+  // Registry failure degrades safely without throwing
+  const failed = await ensureWindowsNotificationIdentity(
+    {
+      appId: 'FloatingPomodoro.Development',
+      displayName: 'Floating Pomodoro',
+      iconPath: devIcon!,
+    },
+    async () => {
+      throw new Error('registry denied');
+    },
+  );
+  assert.equal(failed, false);
+
+  // Silent Windows toast XML escapes special characters, embeds appLogoOverride, and explicitly silences OS audio
+  const xmlWithIcon = buildSilentWindowsToastXml(
+    'Focus & Break <Test>',
+    'Time for a "short" break.',
+    devIcon,
+  );
+  assert.match(xmlWithIcon, /<audio silent="true"\/>/);
+  assert.match(xmlWithIcon, /placement="appLogoOverride"/);
+  assert.match(xmlWithIcon, /Focus &amp; Break &lt;Test&gt;/);
+  assert.match(xmlWithIcon, /Time for a &quot;short&quot; break\./);
+
+  const xmlWithoutIcon = buildSilentWindowsToastXml('Short break complete', 'Ready.', null);
+  assert.equal(xmlWithoutIcon.includes('appLogoOverride'), false);
+  assert.match(xmlWithoutIcon, /<audio silent="true"\/>/);
 });

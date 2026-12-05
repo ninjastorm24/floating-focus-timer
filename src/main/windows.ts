@@ -41,6 +41,7 @@ function windowsTaskbarDetails() {
   const installed = app.isPackaged && existsSync(join(installRoot, 'Update.exe')) && existsSync(launcher);
   const executable = installed ? launcher : process.execPath;
   return {
+    installed,
     appId: installed ? 'com.squirrel.FloatingPomodoro.FloatingPomodoro'
       : app.isPackaged ? 'FloatingPomodoro.Portable' : 'FloatingPomodoro.Development',
     appIconPath: app.isPackaged ? process.execPath : join(app.getAppPath(), 'assets/icons/app.ico'),
@@ -130,6 +131,7 @@ export class TimerWindows {
   private displayId?: number;
   private layoutPending = false;
   private saved?: FullWindowState;
+  private beforeClose?: (event: Electron.Event) => void;
 
   constructor(
     private readonly refreshTimer: () => void,
@@ -144,14 +146,24 @@ export class TimerWindows {
     screen.on('display-added', this.requestLayout);
     screen.on('display-removed', this.requestLayout);
     this.full.on('restore', this.onRestore);
+    this.full.on('close', this.onWindowClose);
     this.full.once('closed', () => {
       screen.off('display-metrics-changed', this.requestLayout);
       screen.off('display-added', this.requestLayout);
       screen.off('display-removed', this.requestLayout);
       this.full.off('restore', this.onRestore);
+      this.full.off('close', this.onWindowClose);
       this.compact?.destroy();
     });
   }
+
+  setBeforeCloseHandler(handler?: (event: Electron.Event) => void): void {
+    this.beforeClose = handler;
+  }
+
+  private readonly onWindowClose = (event: Electron.Event) => {
+    this.beforeClose?.(event);
+  };
 
   readonly onRestore = () => {
     this.refreshTimer();
@@ -299,8 +311,10 @@ export class TimerWindows {
         const compact = createWindow(true, this.theme, this.appearance);
         this.compact = compact;
         compact.on('restore', this.onRestore);
+        compact.on('close', this.onWindowClose);
         compact.once('closed', () => {
           compact.off('restore', this.onRestore);
+          compact.off('close', this.onWindowClose);
           this.compact = undefined;
           if (this.presentation === 'Compact' && !this.full.isDestroyed()) this.full.close();
         });

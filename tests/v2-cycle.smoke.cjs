@@ -155,6 +155,17 @@ async function launchPackaged(exe, profile) {
     }, `compact fit (skip=${expectSkipVisible})`);
   }
 
+  async function waitForCleanExit(pids) {
+    renderer.close();
+    mainClient.close();
+    const exitCode = await Promise.race([exit, delay(5000, 'timeout', { ref: false })]);
+    assert.equal(exitCode, 0, `Expected clean exit code 0, got ${String(exitCode)}`);
+    await waitFor(() => pids.every((pid) => {
+      try { process.kill(pid, 0); return false; }
+      catch (err) { if (err.code === 'ESRCH') return true; throw err; }
+    }), 'all app processes to exit');
+  }
+
   async function closeCleanly() {
     const networkRequests = await evaluate(mainClient, 'smokeNetworkRequests');
     assert.deepEqual(networkRequests, [], `Unexpected network requests: ${JSON.stringify(networkRequests)}`);
@@ -164,14 +175,7 @@ async function launchPackaged(exe, profile) {
       setTimeout(() => visible?.close(), 100);
       return app.getAppMetrics().map(metric => metric.pid);
     })()`);
-    renderer.close();
-    mainClient.close();
-    const exitCode = await Promise.race([exit, delay(5000, 'timeout', { ref: false })]);
-    assert.equal(exitCode, 0, `Expected clean exit code 0, got ${String(exitCode)}`);
-    await waitFor(() => pids.every((pid) => {
-      try { process.kill(pid, 0); return false; }
-      catch (err) { if (err.code === 'ESRCH') return true; throw err; }
-    }), 'all app processes to exit');
+    await waitForCleanExit(pids);
   }
 
   return {
@@ -183,6 +187,7 @@ async function launchPackaged(exe, profile) {
     advanceSeconds,
     checkCompactFit,
     closeCleanly,
+    waitForCleanExit,
     forceCleanup: async () => {
       renderer.close();
       mainClient.close();
@@ -389,8 +394,33 @@ async function verifyFour5MinStandaloneAndBreakRelaunch(exe) {
       }
     }
 
-    // Close during the 4th (long) break and relaunch -> must open Ready at Focus · 1 of 4 with 20 focus minutes
-    await app.closeCleanly();
+    // Close during the 4th (long) break -> must prompt first, cancel keeps running, confirm closes cleanly
+    await evaluate(app.mainClient, `(() => {
+      const { BrowserWindow } = process.mainModule.require('electron');
+      const visible = BrowserWindow.getAllWindows().find(w => w.isVisible()) ?? BrowserWindow.getAllWindows()[0];
+      visible?.close();
+      return true;
+    })()`);
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('close-confirm-dialog').open === true"), 'long break close dialog open');
+    assert.equal(await evaluate(app.renderer, "document.getElementById('close-confirm-heading').textContent"), 'Close during long break?');
+    assert.match(await evaluate(app.renderer, "document.getElementById('close-confirm-note').textContent"), /already saved/i);
+    await evaluate(app.renderer, "document.getElementById('close-confirm-cancel').click(); true");
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('close-confirm-dialog').open === false"), 'long break close canceled');
+    assert.equal(await evaluate(app.renderer, "document.getElementById('session-view').dataset.kind"), 'LongBreak');
+
+    // Trigger close again and confirm -> relaunch must open Ready at Focus · 1 of 4 with 20 focus minutes
+    await evaluate(app.mainClient, `(() => {
+      const { BrowserWindow } = process.mainModule.require('electron');
+      const visible = BrowserWindow.getAllWindows().find(w => w.isVisible()) ?? BrowserWindow.getAllWindows()[0];
+      visible?.close();
+      return true;
+    })()`);
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('close-confirm-dialog').open === true"), 'long break close dialog reopened');
+    const networkRequests = await evaluate(app.mainClient, 'smokeNetworkRequests');
+    assert.deepEqual(networkRequests, [], `Unexpected network requests: ${JSON.stringify(networkRequests)}`);
+    const exitPids = await evaluate(app.mainClient, "process.mainModule.require('electron').app.getAppMetrics().map(metric => metric.pid)");
+    await evaluate(app.renderer, "setTimeout(() => document.getElementById('close-confirm-form').requestSubmit(), 100); true");
+    await app.waitForCleanExit(exitPids);
     app = null;
 
     app = await launchPackaged(exe, profile);

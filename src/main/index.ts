@@ -1,16 +1,21 @@
 import { existsSync, watch, type FSWatcher } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { app, Menu, nativeTheme, powerMonitor, protocol, safeStorage, session } from 'electron';
+import { app, dialog, Menu, nativeTheme, powerMonitor, protocol, safeStorage, session } from 'electron';
 import { AI_KEY_FILENAME, AiKeyStore } from './ai-planner-keys';
 import { GeminiPlanProvider } from './ai-planner-provider';
 import { AiPlannerService } from './ai-planner-session';
 import { AppearanceController } from './appearance';
+import { CloseGuard } from './close-guard';
 import { registerTimerIpc } from './ipc';
 import { APP_PREFERENCES_FILENAME, AppPreferencesStore } from './preferences';
 import { TimerSession } from './session';
 import { DATABASE_FILENAME, FocusStore } from './storage';
 import { TimerWindows, fullUrl, compactUrl, taskbarDetails } from './windows';
+import {
+  ensureWindowsNotificationIdentity,
+  resolveDiskNotificationIconPath,
+} from './windows-notifications';
 
 const assets = new Map([
   ['app://timer/logo.svg', { path: 'assets/logo.svg', type: 'image/svg+xml' }],
@@ -80,14 +85,83 @@ async function openShell(): Promise<void> {
       appearance.getState().resolved,
     );
     const window = windows.full;
-    const ipc = registerTimerIpc(windows, timerSession, store, aiKeys, aiPlanner, preferences, appearance);
+    const closeGuard = new CloseGuard(timerSession, {
+      canPromptInFullWindow: () =>
+        windows.presentation === 'Full' &&
+        !windows.full.isDestroyed() &&
+        !windows.full.webContents.isLoading() &&
+        windows.full.webContents.mainFrame.url === fullUrl,
+      sendFullPrompt: (prompt) => {
+        if (windows.full.isDestroyed()) return;
+        if (prompt) {
+          if (windows.full.isMinimized()) windows.full.restore();
+          if (!windows.full.isVisible()) windows.full.show();
+          windows.full.focus();
+        }
+        if (windows.full.webContents.mainFrame.url === fullUrl) {
+          windows.full.webContents.send('timer:close-prompt', prompt);
+        }
+      },
+      showNativeConfirm: async (prompt) => {
+        const parent =
+          windows.presentation === 'Compact' && windows.compact && !windows.compact.isDestroyed()
+            ? windows.compact
+            : !windows.full.isDestroyed()
+              ? windows.full
+              : undefined;
+        const options = {
+          type: 'warning' as const,
+          title: prompt.title,
+          message: prompt.title,
+          detail: `${prompt.subtitle}\n\n${prompt.message}\n${prompt.detail}`,
+          buttons: [prompt.cancelLabel, prompt.confirmLabel],
+          defaultId: 0,
+          cancelId: 0,
+          noLink: true,
+        };
+        const result = parent
+          ? await dialog.showMessageBox(parent, options)
+          : await dialog.showMessageBox(options);
+        return result.response === 1;
+      },
+      performClose: () => {
+        if (!windows.full.isDestroyed()) {
+          windows.full.close();
+        } else if (windows.compact && !windows.compact.isDestroyed()) {
+          windows.compact.close();
+        }
+      },
+    });
+    windows.setBeforeCloseHandler((event) => {
+      closeGuard.handleCloseAttempt(() => event.preventDefault());
+    });
+    const ipc = registerTimerIpc(
+      windows,
+      timerSession,
+      store,
+      aiKeys,
+      aiPlanner,
+      preferences,
+      appearance,
+      closeGuard,
+    );
     const onActivate = () => windows.revealActiveWindow();
+    const onFullReload = () => closeGuard.cancelPendingFullPrompt();
+    const onSystemShutdown = () => closeGuard.bypassForSystemShutdown();
     powerMonitor.on('resume', windows.onRestore);
+    powerMonitor.on('shutdown', onSystemShutdown);
+    window.on('session-end', onSystemShutdown);
+    window.webContents.on('did-start-loading', onFullReload);
+    window.webContents.on('render-process-gone', onFullReload);
     app.on('activate', onActivate);
 
     window.on('closed', () => {
       powerMonitor.off('resume', windows.onRestore);
+      powerMonitor.off('shutdown', onSystemShutdown);
+      window.off('session-end', onSystemShutdown);
       app.off('activate', onActivate);
+      windows.setBeforeCloseHandler(undefined);
+      closeGuard.dispose();
       aiPlanner.cancelTurn();
       ipc.dispose();
       appearance.dispose();
@@ -143,7 +217,24 @@ if (handlingSquirrelEvent) {
   app.quit();
 } else {
   app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
-  if (taskbarDetails) app.setAppUserModelId(taskbarDetails.appId);
+  if (taskbarDetails) {
+    app.setAppUserModelId(taskbarDetails.appId);
+    const hasInspectorFlag = process.argv.some((arg) => arg.startsWith('--inspect'));
+    if (!taskbarDetails.installed && !hasInspectorFlag) {
+      const iconPath = resolveDiskNotificationIconPath(
+        app.getAppPath(),
+        app.isPackaged,
+        process.resourcesPath,
+      );
+      if (iconPath) {
+        void ensureWindowsNotificationIdentity({
+          appId: taskbarDetails.appId,
+          displayName: taskbarDetails.relaunchDisplayName,
+          iconPath,
+        });
+      }
+    }
+  }
   protocol.registerSchemesAsPrivileged([
     { scheme: 'app', privileges: { standard: true, secure: true } },
   ]);

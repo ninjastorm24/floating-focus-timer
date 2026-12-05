@@ -11,6 +11,7 @@
 - Read the current version-1 `app-preferences.json` and retain its accent. Extend the stored format with `appearance` (light, dark or system), `chimeEnabled` and `notificationEnabled`. Defaults are Light, Teal (`DEC-052`) and both channels off. Reset returns to those defaults (Light + Teal). Preserve other fields when saving one setting.
 - Keep the existing accent commands compatible. Add full-window settings reads and validated writes. Both windows need the effective appearance at startup and when main observes a change.
 - Keep durable focus credit separate from delivering an alert. Represent natural short- and long-break completion explicitly in the timer result. Neither break produces a focus-history record.
+- Expose full-window close-confirmation events and responses on `window.timer`: main pushes `ClosePromptState | null` over `timer:close-prompt` (`onClosePrompt`) when an active focus or break close attempt occurs, updates it live on timer snapshots, sends `null` if the timer returns to Ready, and accepts a validated boolean response over full-window-only `timer:respond-close-prompt` (`respondToClosePrompt`).
 
 ## History files
 

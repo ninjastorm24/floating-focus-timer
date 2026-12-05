@@ -1,4 +1,4 @@
-import { app, dialog, ipcMain, Notification, type IpcMainInvokeEvent } from 'electron';
+import { app, dialog, ipcMain, nativeImage, Notification, type IpcMainInvokeEvent } from 'electron';
 import { join } from 'node:path';
 import { isValidFocusDurationMinutes } from '../core/focus';
 import { isAnchor } from '../core/placement';
@@ -8,12 +8,17 @@ import type { AiKeyStore } from './ai-planner-keys';
 import type { AiPlannerService } from './ai-planner-session';
 import type { AppearanceController } from './appearance';
 import { BackupService } from './backup';
+import type { CloseGuard } from './close-guard';
 import { exportWeeklyHistoryCsv } from './csv-export';
 import { PlannerService } from './planner';
 import type { AppPreferencesStore } from './preferences';
 import type { TimerSession } from './session';
 import type { FocusStore } from './storage';
 import { compactUrl, fullUrl, TimerWindows } from './windows';
+import {
+  buildSilentWindowsToastXml,
+  resolveDiskNotificationIconPath,
+} from './windows-notifications';
 import type { AppearanceState, Presentation } from '../shared/timer-api';
 
 const simpleCommands: ReadonlyArray<readonly [string, TimerCommand]> = [
@@ -69,6 +74,7 @@ export function registerTimerIpc(
   aiPlanner: AiPlannerService,
   preferences: AppPreferencesStore,
   appearance: AppearanceController,
+  closeGuard: CloseGuard,
 ) {
   const planner = new PlannerService(store);
   const backup = new BackupService(
@@ -161,7 +167,26 @@ export function registerTimerIpc(
       },
       showNotification: ({ title, body, silent }) => {
         if (!Notification.isSupported()) return;
-        const notification = new Notification({ title, body, silent });
+        if (process.platform === 'win32' && silent) {
+          const diskIconPath = resolveDiskNotificationIconPath(
+            app.getAppPath(),
+            app.isPackaged,
+            process.resourcesPath,
+          );
+          const notification = new Notification({
+            toastXml: buildSilentWindowsToastXml(title, body, diskIconPath),
+          });
+          notification.show();
+          return;
+        }
+        const iconPath = join(app.getAppPath(), 'assets/icons/app-256.png');
+        const icon = nativeImage.createFromPath(iconPath);
+        const notification = new Notification({
+          title,
+          body,
+          silent,
+          icon: icon.isEmpty() ? undefined : icon,
+        });
         notification.show();
       },
     },
@@ -219,7 +244,10 @@ export function registerTimerIpc(
       return { ok: false, code: 'INVALID_INPUT' };
     }
     const result = await windows.float(args[0]);
-    if (result.ok) broadcast(timer.dispatch('refresh'));
+    if (result.ok) {
+      closeGuard.cancelPendingFullPrompt();
+      broadcast(timer.dispatch('refresh'));
+    }
     return result;
   });
 
@@ -234,6 +262,14 @@ export function registerTimerIpc(
     authorize(event);
     if (args.length !== 0) throw new Error('Invalid appearance request');
     return appearance.getState();
+  });
+
+  ipcMain.handle('timer:respond-close-prompt', (event, ...args: unknown[]) => {
+    authorizeFull(event);
+    if (args.length !== 1 || typeof args[0] !== 'boolean') {
+      throw new Error('Invalid close confirmation response');
+    }
+    closeGuard.respondFromFullWindow(args[0]);
   });
 
   ipcMain.handle('planner:list-tasks', (event, ...args: unknown[]) => {
@@ -503,6 +539,7 @@ export function registerTimerIpc(
     ipcMain.removeHandler('timer:float');
     ipcMain.removeHandler('timer:expand');
     ipcMain.removeHandler('timer:get-appearance');
+    ipcMain.removeHandler('timer:respond-close-prompt');
     for (const channel of plannerChannels) ipcMain.removeHandler(channel);
     for (const channel of aiPlannerChannels) ipcMain.removeHandler(channel);
   }

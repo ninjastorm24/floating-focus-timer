@@ -1,6 +1,11 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import type { AiPlannerApi } from '../shared/ai-planner-types';
-import type { AppearanceState, PublishedTimerSnapshot, TimerApi } from '../shared/timer-api';
+import type {
+  AppearanceState,
+  ClosePromptState,
+  PublishedTimerSnapshot,
+  TimerApi,
+} from '../shared/timer-api';
 import type { PlannerApi } from '../shared/v2-types';
 
 const timer: TimerApi = {
@@ -32,6 +37,12 @@ const timer: TimerApi = {
     ipcRenderer.on('timer:appearance', listener);
     return () => { ipcRenderer.off('timer:appearance', listener); };
   },
+  onClosePrompt(callback) {
+    const listener = (_event: IpcRendererEvent, prompt: ClosePromptState | null) => callback(prompt);
+    ipcRenderer.on('timer:close-prompt', listener);
+    return () => { ipcRenderer.off('timer:close-prompt', listener); };
+  },
+  respondToClosePrompt: (confirm) => ipcRenderer.invoke('timer:respond-close-prompt', confirm),
 };
 
 const planner: PlannerApi = {

@@ -112,15 +112,7 @@ async function launchPackaged(exe, profile) {
     return true;
   })()`);
 
-  async function closeCleanly() {
-    const networkRequests = await evaluate(mainClient, 'smokeNetworkRequests');
-    assert.deepEqual(networkRequests, [], `Unexpected network requests: ${JSON.stringify(networkRequests)}`);
-    const pids = await evaluate(mainClient, `(() => {
-      const { app, BrowserWindow } = process.mainModule.require('electron');
-      const visible = BrowserWindow.getAllWindows().find(w => w.isVisible()) ?? BrowserWindow.getAllWindows()[0];
-      setTimeout(() => visible?.close(), 100);
-      return app.getAppMetrics().map(metric => metric.pid);
-    })()`);
+  async function waitForCleanExit(pids) {
     renderer.close();
     mainClient.close();
     const exitCode = await Promise.race([exit, delay(5000, 'timeout', { ref: false })]);
@@ -131,6 +123,18 @@ async function launchPackaged(exe, profile) {
     }), 'all app processes to exit');
   }
 
+  async function closeCleanly() {
+    const networkRequests = await evaluate(mainClient, 'smokeNetworkRequests');
+    assert.deepEqual(networkRequests, [], `Unexpected network requests: ${JSON.stringify(networkRequests)}`);
+    const pids = await evaluate(mainClient, `(() => {
+      const { app, BrowserWindow } = process.mainModule.require('electron');
+      const visible = BrowserWindow.getAllWindows().find(w => w.isVisible()) ?? BrowserWindow.getAllWindows()[0];
+      setTimeout(() => visible?.close(), 100);
+      return app.getAppMetrics().map(metric => metric.pid);
+    })()`);
+    await waitForCleanExit(pids);
+  }
+
   return {
     child,
     exit,
@@ -138,6 +142,7 @@ async function launchPackaged(exe, profile) {
     renderer,
     setUptime: (seconds) => evaluate(mainClient, `globalThis.smokeUptime = ${seconds}`),
     closeCleanly,
+    waitForCleanExit,
     forceCleanup: async () => {
       renderer.close();
       mainClient.close();
@@ -234,8 +239,20 @@ async function verifyV1UpgradeAtomicCreditAndRelaunch(exe) {
     await waitFor(() => evaluate(app.renderer, "document.getElementById('detail-progress').textContent === '1 of 4 Pomodoros completed'"), 'task progress update');
     assert.equal(await evaluate(app.renderer, "document.getElementById('detail-status').textContent"), 'Unfinished');
 
-    // Close app while live Short break is still active
-    await app.closeCleanly();
+    // Close app while live Short break is still active -> confirm close dialog
+    await evaluate(app.mainClient, `(() => {
+      const { BrowserWindow } = process.mainModule.require('electron');
+      const visible = BrowserWindow.getAllWindows().find(w => w.isVisible()) ?? BrowserWindow.getAllWindows()[0];
+      visible?.close();
+      return true;
+    })()`);
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('close-confirm-dialog').open === true"), 'short break close confirm open');
+    assert.equal(await evaluate(app.renderer, "document.getElementById('close-confirm-heading').textContent"), 'Close during short break?');
+    const networkRequests = await evaluate(app.mainClient, 'smokeNetworkRequests');
+    assert.deepEqual(networkRequests, [], `Unexpected network requests: ${JSON.stringify(networkRequests)}`);
+    const closePids = await evaluate(app.mainClient, "process.mainModule.require('electron').app.getAppMetrics().map(metric => metric.pid)");
+    await evaluate(app.renderer, "setTimeout(() => document.getElementById('close-confirm-form').requestSubmit(), 100); true");
+    await app.waitForCleanExit(closePids);
     app = null;
 
     // Inspect SQLite file on disk and verify atomic persistence + duplicate runId idempotency

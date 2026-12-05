@@ -1,5 +1,6 @@
 type ViewSnapshot = import('../shared/timer-api').PublishedTimerSnapshot;
 type TimerBridge = import('../shared/timer-api').TimerApi;
+type ClosePromptView = import('../shared/timer-api').ClosePromptState;
 type FocusDuration = import('../core/focus').FocusDurationMinutes;
 type PlannerBridge = import('../shared/v2-types').PlannerApi;
 type PlannerTask = import('../shared/v2-types').TaskRecord;
@@ -1000,10 +1001,119 @@ function mountTimerView(timer: TimerBridge): TimerController {
   const unsubscribeAppearance = timer.onAppearance((state) => {
     applyAppearanceToDocument(state.resolved, true, true);
   });
+
+  const closeConfirmDialog = !compactMode
+    ? document.querySelector<HTMLDialogElement>('#close-confirm-dialog')
+    : null;
+  const closeConfirmForm = !compactMode
+    ? document.querySelector<HTMLFormElement>('#close-confirm-form')
+    : null;
+  const closeConfirmHeading = !compactMode
+    ? document.querySelector<HTMLElement>('#close-confirm-heading')
+    : null;
+  const closeConfirmSubtitle = !compactMode
+    ? document.querySelector<HTMLElement>('#close-confirm-subtitle')
+    : null;
+  const closeConfirmMessage = !compactMode
+    ? document.querySelector<HTMLElement>('#close-confirm-message')
+    : null;
+  const closeConfirmNote = !compactMode
+    ? document.querySelector<HTMLElement>('#close-confirm-note')
+    : null;
+  const closeConfirmCancel = !compactMode
+    ? document.querySelector<HTMLButtonElement>('#close-confirm-cancel')
+    : null;
+  const closeConfirmClose = !compactMode
+    ? document.querySelector<HTMLButtonElement>('#close-confirm-close')
+    : null;
+  const closeConfirmSubmit = !compactMode
+    ? document.querySelector<HTMLButtonElement>('#close-confirm-submit')
+    : null;
+  let closePromptReturnFocus: HTMLElement | null = null;
+  let closePromptResponding = false;
+
+  const restoreClosePromptFocus = () => {
+    const target = closePromptReturnFocus;
+    closePromptReturnFocus = null;
+    if (target && target.isConnected && target.offsetParent !== null) {
+      target.focus();
+    }
+  };
+
+  const dismissClosePrompt = (notifyMain: boolean) => {
+    if (!closeConfirmDialog) return;
+    if (closeConfirmDialog.open) {
+      closeConfirmDialog.close();
+    }
+    closePromptResponding = false;
+    if (closeConfirmSubmit) closeConfirmSubmit.disabled = false;
+    restoreClosePromptFocus();
+    if (notifyMain) {
+      void timer.respondToClosePrompt(false).catch(() => {});
+    }
+  };
+
+  const applyClosePrompt = (prompt: ClosePromptView | null) => {
+    if (!closeConfirmDialog) return;
+    if (!prompt) {
+      dismissClosePrompt(false);
+      return;
+    }
+    if (closeConfirmHeading) closeConfirmHeading.textContent = prompt.title;
+    if (closeConfirmSubtitle) closeConfirmSubtitle.textContent = prompt.subtitle;
+    if (closeConfirmMessage) closeConfirmMessage.textContent = prompt.message;
+    if (closeConfirmNote) closeConfirmNote.textContent = prompt.detail;
+    if (closeConfirmCancel) closeConfirmCancel.textContent = prompt.cancelLabel;
+    if (closeConfirmSubmit) {
+      closeConfirmSubmit.textContent = prompt.confirmLabel;
+      closeConfirmSubmit.disabled = false;
+    }
+    closeConfirmDialog.dataset.kind = prompt.kind;
+    closeConfirmDialog.dataset.phase = prompt.phase;
+    closePromptResponding = false;
+    if (!closeConfirmDialog.open) {
+      closePromptReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      closeConfirmDialog.showModal();
+      closeConfirmCancel?.focus();
+    }
+  };
+
+  if (closeConfirmDialog && closeConfirmForm && closeConfirmCancel && closeConfirmClose && closeConfirmSubmit) {
+    closeConfirmCancel.addEventListener('click', () => {
+      if (!closePromptResponding) dismissClosePrompt(true);
+    });
+    closeConfirmClose.addEventListener('click', () => {
+      if (!closePromptResponding) dismissClosePrompt(true);
+    });
+    closeConfirmDialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      if (!closePromptResponding) dismissClosePrompt(true);
+    });
+    closeConfirmDialog.addEventListener('click', (event) => {
+      if (event.target === closeConfirmDialog && !closePromptResponding) {
+        dismissClosePrompt(true);
+      }
+    });
+    closeConfirmForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (closePromptResponding) return;
+      closePromptResponding = true;
+      closeConfirmSubmit.disabled = true;
+      void timer.respondToClosePrompt(true).catch(() => {
+        closePromptResponding = false;
+        closeConfirmSubmit.disabled = false;
+      });
+    });
+  }
+
+  const unsubscribeClosePrompt = !compactMode
+    ? timer.onClosePrompt(applyClosePrompt)
+    : () => {};
   window.addEventListener('pagehide', () => {
     unsubscribe();
     unsubscribeChime();
     unsubscribeAppearance();
+    unsubscribeClosePrompt();
   }, { once: true });
   const ready = Promise.all([
     timer.getSnapshot(),
@@ -2027,11 +2137,14 @@ function mountPlannerView(planner: PlannerBridge, timerController: TimerControll
   });
 
   document.addEventListener('keydown', (event) => {
+    const closeConfirmDialog = document.querySelector<HTMLDialogElement>('#close-confirm-dialog');
     if (
       dialog.open ||
       aiSettingsDialog.open ||
       aiResetDialog.open ||
       restoreBackupDialog.open ||
+      resetAppDialog.open ||
+      Boolean(closeConfirmDialog?.open) ||
       activeTab !== 'planner'
     ) {
       return;

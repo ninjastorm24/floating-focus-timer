@@ -215,10 +215,13 @@ jobs:
 
           ### What's New in ${GITHUB_REF_NAME}
 
-          - **Smooth Appearance & Theme Transitions:** Switching between **Light**, **Dark**, **System**, or any of the five accent themes now cross-fades smoothly (`240ms`) across the interface instead of snapping abruptly, while respecting `prefers-reduced-motion` and keeping startup instant.
-          - **Light Teal Default Look:** Fresh installations and **Reset app data** now default to **Light Teal** (`Light` appearance + `Teal` accent) with zero flash on launch. Existing profiles keep their previously saved appearance and accent theme.
+          - **Active-Session Close Confirmation:** Attempting to close the app during a running or paused focus session or break now opens a themed confirmation modal in Full view (with **Cancel** focused by default, live remaining/paused time, clear messaging for discarded focus vs. already-saved break progress, and automatic dismissal if a break expires into Ready) or a native OS warning dialog in Compact mode. Closing while Ready stays instant and OS shutdowns are never blocked.
+          - **Windows Notification Branding & Silent Toast Fix:** Windows desktop notifications now display **Floating Pomodoro** and the app logo (instead of `Electron`) across installed, portable ZIP, and development runs, and emit explicit silent toast XML (`<audio silent="true"/>`) so disabling **Play a chime** keeps desktop notifications genuinely silent with no OS ding or double sound.
+          - **Development Startup Reliability:** Fixed an issue where renderer edits during the initial `npm run dev` launch could interrupt first-window navigation with `ERR_ABORTED`.
 
           ### Included in the 1.1.x Series
+
+          - **Smooth Appearance & Theme Transitions & Light Teal Default (1.1.1):** Switching between **Light**, **Dark**, **System**, or any of the five accent themes cross-fades smoothly (`240ms`, respecting `prefers-reduced-motion`), and fresh installs / **Reset app data** default to **Light Teal**.
 
           - **Dedicated Settings Page:** Full-window Settings view organized into **Appearance**, **Alerts**, and **Data & storage**, keeping your active timer pill accessible from Settings and separating **Reset app data** and **Restore** behind explicit confirmation dialogs with **Cancel** focused by default.
           - **Editable Task Notes (SQLite Schema 4):** Keep actionable next steps right on each task—AI Planner imports automatically carry each suggestion's learning step into the task note (preserving edits across retries and offline relaunches), and manual tasks share the same multiline **Note** field and task-detail display.

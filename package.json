@@ -1,7 +1,7 @@
 {
   "name": "floating-pomodoro",
   "productName": "Floating Pomodoro",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "private": true,
   "description": "Offline-first floating Pomodoro timer, daily task planner, weekly focus history, and optional BYOK Gemini AI Planner for Windows and macOS",
   "license": "MIT",

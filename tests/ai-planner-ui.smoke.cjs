@@ -222,15 +222,7 @@ async function launchElectron(profile, exeArg) {
     return true;
   })()`);
 
-  async function closeCleanly() {
-    const networkRequests = await evaluate(mainClient, 'smokeNetworkRequests');
-    assert.deepEqual(networkRequests, [], `Unexpected renderer network requests: ${JSON.stringify(networkRequests)}`);
-    const pids = await evaluate(mainClient, `(() => {
-      const { app, BrowserWindow } = process.mainModule.require('electron');
-      const visible = BrowserWindow.getAllWindows().find(w => w.isVisible()) ?? BrowserWindow.getAllWindows()[0];
-      setTimeout(() => visible?.close(), 100);
-      return app.getAppMetrics().map(metric => metric.pid);
-    })()`);
+  async function waitForCleanExit(pids) {
     renderer.close();
     mainClient.close();
     const exitCode = await Promise.race([exit, delay(5000, 'timeout', { ref: false })]);
@@ -241,10 +233,23 @@ async function launchElectron(profile, exeArg) {
     }), 'all app processes to exit');
   }
 
+  async function closeCleanly() {
+    const networkRequests = await evaluate(mainClient, 'smokeNetworkRequests');
+    assert.deepEqual(networkRequests, [], `Unexpected renderer network requests: ${JSON.stringify(networkRequests)}`);
+    const pids = await evaluate(mainClient, `(() => {
+      const { app, BrowserWindow } = process.mainModule.require('electron');
+      const visible = BrowserWindow.getAllWindows().find(w => w.isVisible()) ?? BrowserWindow.getAllWindows()[0];
+      setTimeout(() => visible?.close(), 100);
+      return app.getAppMetrics().map(metric => metric.pid);
+    })()`);
+    await waitForCleanExit(pids);
+  }
+
   return {
     mainClient,
     renderer,
     closeCleanly,
+    waitForCleanExit,
     forceCleanup: async () => {
       renderer.close();
       mainClient.close();
@@ -559,7 +564,27 @@ async function main() {
       return compact.webContents.executeJavaScript("window.timer.expand()");
     })()`);
 
-    await instance.closeCleanly();
+    // Closing while the focus session is still running prompts first; confirm in Dark appearance
+    await evaluate(instance.mainClient, `(() => {
+      const { BrowserWindow } = process.mainModule.require('electron');
+      const visible = BrowserWindow.getAllWindows().find(w => w.isVisible()) ?? BrowserWindow.getAllWindows()[0];
+      visible?.close();
+      return true;
+    })()`);
+    await waitFor(() => evaluate(instance.renderer, "document.getElementById('close-confirm-dialog').open === true"), 'close confirm dialog open during running focus');
+    assert.equal(await evaluate(instance.renderer, "document.getElementById('close-confirm-heading').textContent"), 'Close during focus session?');
+    const closeDialogRatios = await evaluate(
+      instance.renderer,
+      `(${measureTextContrast})(['#close-confirm-heading', '#close-confirm-message', '#close-confirm-note'])`,
+    );
+    for (const [selector, ratio] of closeDialogRatios) {
+      assert.ok(ratio >= 4.5, `dark close dialog ${selector} contrast too low: ${ratio}`);
+    }
+    const networkRequestsBeforeClose = await evaluate(instance.mainClient, 'smokeNetworkRequests');
+    assert.deepEqual(networkRequestsBeforeClose, [], `Unexpected renderer network requests: ${JSON.stringify(networkRequestsBeforeClose)}`);
+    const closePids = await evaluate(instance.mainClient, "process.mainModule.require('electron').app.getAppMetrics().map(metric => metric.pid)");
+    await evaluate(instance.renderer, "setTimeout(() => document.getElementById('close-confirm-form').requestSubmit(), 100); true");
+    await instance.waitForCleanExit(closePids);
     instance = null;
 
     // Launch 2 (Relaunch): verify both existing & imported tasks persist offline on Dashboard, saved key, theme, and chosen model persist

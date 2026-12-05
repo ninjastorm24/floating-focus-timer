@@ -5,7 +5,9 @@ const macIcon = join(__dirname, 'assets', 'icons', 'app.icns');
 
 module.exports = {
   packagerConfig: {
-    asar: true,
+    asar: {
+      unpack: '**/assets/icons/app-256.png',
+    },
     icon: process.platform === 'darwin' ? macIcon : windowsIcon,
     appBundleId: 'com.floatingpomodoro.app',
     appCategoryType: 'public.app-category.productivity',

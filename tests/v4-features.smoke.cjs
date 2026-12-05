@@ -358,10 +358,91 @@ async function main() {
     await evaluate(app.renderer, "document.getElementById('tab-history').click(); true");
     await waitFor(() => evaluate(app.renderer, "document.getElementById('history-day-total').dataset.minutes === '10'"), 'restored history minutes');
 
+    // 7. Active session close confirmation (Full themed modal + live update + break auto-dismiss + Compact native fallback)
+    await evaluate(app.renderer, "document.getElementById('tab-planner').click(); true");
+    await evaluate(app.renderer, "window.timer.setDuration(5)");
+    await evaluate(app.renderer, "window.timer.start(null)");
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('session-view').dataset.phase === 'Running'"), 'focus running for close guard');
+    await app.setUptime(110);
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('remaining').textContent === '04:50'"), '04:50');
+
+    await evaluate(app.mainClient, `(() => {
+      const { BrowserWindow } = process.mainModule.require('electron');
+      BrowserWindow.getAllWindows().find(w => w.isVisible())?.close();
+      return true;
+    })()`);
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('close-confirm-dialog').open === true"), 'focus close confirm open');
+    assert.equal(await evaluate(app.renderer, "document.activeElement?.id"), 'close-confirm-cancel', 'Cancel button must be focused initially');
+    assert.equal(await evaluate(app.renderer, "document.getElementById('close-confirm-heading').textContent"), 'Close during focus session?');
+    assert.equal(await evaluate(app.renderer, "document.getElementById('close-confirm-subtitle').textContent"), 'Standalone focus · 04:50 left');
+    await app.setUptime(115);
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('close-confirm-subtitle').textContent === 'Standalone focus · 04:45 left'"), 'live countdown in close modal');
+    await evaluate(app.renderer, "document.getElementById('close-confirm-cancel').click(); true");
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('close-confirm-dialog').open === false"), 'focus close confirm dismissed');
+
+    // Paused focus also prompts with paused wording
+    await evaluate(app.renderer, "window.timer.pause()");
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('session-view').dataset.phase === 'Paused'"), 'focus paused');
+    await evaluate(app.mainClient, `(() => {
+      const { BrowserWindow } = process.mainModule.require('electron');
+      BrowserWindow.getAllWindows().find(w => w.isVisible())?.close();
+      return true;
+    })()`);
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('close-confirm-dialog').open === true"), 'paused focus close confirm open');
+    assert.equal(await evaluate(app.renderer, "document.getElementById('close-confirm-heading').textContent"), 'Close paused focus session?');
+    assert.match(await evaluate(app.renderer, "document.getElementById('close-confirm-subtitle').textContent"), /04:45 paused$/);
+    await evaluate(app.renderer, "document.getElementById('close-confirm-cancel').click(); true");
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('close-confirm-dialog').open === false"), 'paused focus close confirm dismissed');
+
+    // Resume and let focus finish into ShortBreak -> close warns with saved reassurance and auto-dismisses on natural break expiry
+    await evaluate(app.renderer, "window.timer.resume()");
+    await app.setUptime(115 + 285);
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('session-view').dataset.kind === 'ShortBreak'"), 'entered short break');
+    await evaluate(app.mainClient, `(() => {
+      const { BrowserWindow } = process.mainModule.require('electron');
+      BrowserWindow.getAllWindows().find(w => w.isVisible())?.close();
+      return true;
+    })()`);
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('close-confirm-dialog').open === true"), 'short break close confirm open');
+    assert.equal(await evaluate(app.renderer, "document.getElementById('close-confirm-heading').textContent"), 'Close during short break?');
+    assert.match(await evaluate(app.renderer, "document.getElementById('close-confirm-note').textContent"), /already saved/i);
+    await app.setUptime(115 + 285 + 60);
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('session-view').dataset.phase === 'Ready'"), 'short break expired naturally');
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('close-confirm-dialog').open === false"), 'close modal auto-dismissed on Ready');
+
+    // Compact mode uses native confirmation dialog (cancel stays open, confirm exits cleanly)
+    await evaluate(app.renderer, "window.timer.start(null)");
+    await waitFor(() => evaluate(app.renderer, "document.getElementById('session-view').dataset.phase === 'Running'"), 'focus running before float');
+    const floatRes = await evaluate(app.renderer, "window.timer.float('top-right')");
+    assert.equal(floatRes.ok, true);
+    await evaluate(app.mainClient, `(() => {
+      const { dialog } = process.mainModule.require('electron');
+      globalThis.__closeBoxCalls = [];
+      globalThis.__nextCloseBoxResponse = 0;
+      dialog.showMessageBox = async (_parent, opts) => {
+        const options = opts ?? _parent;
+        globalThis.__closeBoxCalls.push(options.title);
+        return { response: globalThis.__nextCloseBoxResponse, checkboxChecked: false };
+      };
+      return true;
+    })()`);
+    await evaluate(app.mainClient, `(() => {
+      const { BrowserWindow } = process.mainModule.require('electron');
+      BrowserWindow.getAllWindows().find(w => w.isVisible())?.close();
+      return true;
+    })()`);
+    await waitFor(() => evaluate(app.mainClient, "globalThis.__closeBoxCalls.length === 1"), 'compact native close box shown');
+    assert.equal(await evaluate(app.mainClient, "globalThis.__closeBoxCalls[0]"), 'Close during focus session?');
+    assert.equal(
+      await evaluate(app.mainClient, "process.mainModule.require('electron').BrowserWindow.getAllWindows().some(w => w.isVisible())"),
+      true,
+      'compact window must remain open after canceling native close prompt',
+    );
+    await evaluate(app.mainClient, "globalThis.__nextCloseBoxResponse = 1; true");
     await app.closeCleanly();
     app = null;
 
-    console.log('PASS: TASK-034 packaged 1.1.0 acceptance (notes, completion chime, Dark + 5 accents, weekly CSV export, JSON backup/restore preview/commit, and offline relaunch)');
+    console.log('PASS: TASK-034 + close-guard packaged acceptance (notes, completion chime, Dark + 5 accents, weekly CSV export, JSON backup/restore, active-session close warnings in Full & Compact, and offline relaunch)');
   } finally {
     if (app) await app.forceCleanup();
     await rm(profileA, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });

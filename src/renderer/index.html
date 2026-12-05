@@ -1357,5 +1357,39 @@
       </footer>
     </form>
   </dialog>
+
+  <dialog id="close-confirm-dialog" class="task-dialog full-only" aria-labelledby="close-confirm-heading" aria-describedby="close-confirm-message close-confirm-note">
+    <form id="close-confirm-form" method="dialog" novalidate>
+      <header class="dialog-header">
+        <div class="dialog-title-group">
+          <span class="icon-badge icon-badge-coral" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none">
+              <path d="M9.15 3.25a1 1 0 0 1 1.7 0l6.25 10.65a1 1 0 0 1-.86 1.5H3.76a1 1 0 0 1-.86-1.5L9.15 3.25Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M10 7.6v3.7M10 13.45h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div>
+            <h3 id="close-confirm-heading">Close during focus session?</h3>
+            <p id="close-confirm-subtitle" class="dialog-subtitle close-confirm-subtitle"></p>
+          </div>
+        </div>
+        <button id="close-confirm-close" class="dialog-close-btn" type="button" aria-label="Keep session running" title="Cancel (Esc)">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="m4.2 4.2 7.6 7.6m0-7.6-7.6 7.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </header>
+      <div class="dialog-field delete-confirm-box">
+        <p id="close-confirm-message" class="delete-confirm-text"></p>
+        <p id="close-confirm-note" class="delete-confirm-note"></p>
+      </div>
+      <footer class="dialog-footer">
+        <div class="dialog-actions">
+          <button id="close-confirm-cancel" class="ghost-btn" type="button" autofocus>Keep focusing</button>
+          <button id="close-confirm-submit" class="action-danger" type="submit">Close app</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
 </body>
 </html>
