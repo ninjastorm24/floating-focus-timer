@@ -4,7 +4,7 @@
 
 Prepared clean `1.1.2` release (removed temporary dev-only 30-second alert test duration; bumped `package.json`, `package-lock.json`, and `.github/workflows/release.yml` to `1.1.2`), combining `TASK-037` (dev live-reload startup fix), `TASK-038` (active-session close confirmation for running/paused focus & breaks in Full and Compact modes, `FR-027`, `DEC-054`), and Windows desktop notification fixes (`src/main/windows-notifications.ts` AUMID display name/icon registration for non-installed runs, unpacked `app.asar.unpacked/assets/icons/app-256.png` in `forge.config.js`, and explicit `<audio silent="true"/>` + `appLogoOverride` `toastXml` in `src/main/ipc.ts` so disabling **Play a chime** stays truly silent on Windows 11).
 
-Cleanly rebuilt Windows x64 packages (`npm.cmd run make -- --platform=win32 --arch=x64`) and verified `npm.cmd run typecheck`, **80/80** unit tests, `dev-startup.smoke.cjs`, **6/6** packaged Windows smoke suites against `out/Floating Pomodoro-win32-x64/Floating Pomodoro.exe` (`v2-storage`, `v2-cycle`, `v2-journey`, `ai-planner-keys`, `ai-planner-ui`, `v4-features`), and `npm.cmd run check:plan-sync`.
+Cleanly rebuilt Windows x64 packages (`npm.cmd run make -- --platform=win32 --arch=x64`) and verified `npm.cmd run typecheck`, **80/80** unit tests, `dev-startup.smoke.cjs`, **6/6** packaged Windows smoke suites against `out/Floating Pomodoro-win32-x64/Floating Pomodoro.exe` (`v2-storage`, `v2-cycle`, `v2-journey`, `ai-planner-keys`, `ai-planner-ui`, `v4-features`), and `npm.cmd run check:plan-sync`. Escaped Markdown backticks in `.github/workflows/release.yml`'s unquoted bash heredoc so `publish` generates `release-notes.md` cleanly on Linux runners.
 
 | Windows x64 1.1.2 artifact | Bytes | SHA-256 |
 | --- | ---: | --- |
