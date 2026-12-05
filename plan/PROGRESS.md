@@ -1,5 +1,7 @@
 # Project progress
 
+**5 December 2026 · Development startup.** Fixed the first-launch `ERR_ABORTED` in `npm run dev`. Three clean Windows runs passed with live editing, along with type checking and all 73 unit tests. [Regression evidence](v4/PROGRESS.md)
+
 **4 December 2026 · Release 1.1.1 shipped (`main` tagged `v1.1.1`).** Shipped the `240ms` View Transitions API cross-fade (with CSS fallback and `prefers-reduced-motion` instant bypass) for live Light/Dark/System and accent switches, and set **Light Teal** as the default look for fresh installs and after Reset app data (`DEC-052`). Bumped `package.json`, `package-lock.json`, and `.github/workflows/release.yml` to `1.1.1`, built and checksummed Windows x64 ZIP (`158,655,924 bytes`) and Squirrel Setup (`155,588,608 bytes`), verified `typecheck`, **73/73** unit tests, **6/6** packaged Windows smoke suites, and `check:plan-sync`, and pushed `main` + tag `v1.1.1`. [1.1.x progress](v4/PROGRESS.md)
 
 **4 December 2026 · Release 1.1.0 shipped (`main` tagged `v1.1.0`).** Completed workspace cleanup (removed `assets/logo.png`, stale prototype ignore rules, and ~12.3 GB of old local builds), finalized `TASK-036` Settings page and `1.1.0` release notes (`typecheck`, **73/73** unit tests, **6/6** packaged Windows smoke suites, `check:plan-sync` passing), merged `v1.1.0` into `main`, and pushed tag `v1.1.0` to trigger GitHub Actions dual-platform Windows + macOS release publication. [1.1.0 progress](v4/PROGRESS.md) · [Implementation plan](v4/IMPLEMENTATION_PLAN.md)

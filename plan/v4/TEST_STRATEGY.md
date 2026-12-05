@@ -1,5 +1,7 @@
 # Verification for 1.1.0
 
+For the development launcher, run `node tests/dev-startup.smoke.cjs`. It runs `npm run dev` with a fresh build and profile, edits the stylesheet while the first page load is pending, and checks the rendered style. A second edit must appear through live reload and closing the window must exit cleanly. The Windows desktop build runs this check. [Regression test](../../tests/dev-startup.smoke.cjs)
+
 | Area | Automated coverage to add | Packaged or hands-on evidence |
 | --- | --- | --- |
 | Settings navigation | Check heading order, panel visibility and width at 360 × 560 and 720 × 560. Exercise category keyboard focus, reset cancellation, both credential choices, active timer visibility, and export/restore via the Data & storage tab. | Open Settings from the sidebar, switch views with an active session, and confirm that reset and restore focus Cancel before changing any data. |

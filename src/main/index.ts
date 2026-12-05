@@ -85,9 +85,26 @@ async function openShell(): Promise<void> {
     powerMonitor.on('resume', windows.onRestore);
     app.on('activate', onActivate);
 
-    const devWatchers: FSWatcher[] = [];
-    let devReloadTimer: NodeJS.Timeout | undefined;
+    window.on('closed', () => {
+      powerMonitor.off('resume', windows.onRestore);
+      app.off('activate', onActivate);
+      aiPlanner.cancelTurn();
+      ipc.dispose();
+      appearance.dispose();
+      timerSession.dispose();
+      store.close();
+    });
+    window.once('ready-to-show', () => window.show());
+    await window.loadURL(fullUrl);
+
+    // Reloading before loadURL resolves cancels the first navigation with ERR_ABORTED.
     if (!app.isPackaged && process.env.FLOATING_POMODORO_DEV === '1') {
+      const devWatchers: FSWatcher[] = [];
+      let devReloadTimer: NodeJS.Timeout | undefined;
+      window.once('closed', () => {
+        if (devReloadTimer) clearTimeout(devReloadTimer);
+        for (const watcher of devWatchers) watcher.close();
+      });
       const triggerReload = () => {
         if (devReloadTimer) clearTimeout(devReloadTimer);
         devReloadTimer = setTimeout(() => {
@@ -114,20 +131,6 @@ async function openShell(): Promise<void> {
         );
       }
     }
-
-    window.on('closed', () => {
-      if (devReloadTimer) clearTimeout(devReloadTimer);
-      for (const watcher of devWatchers) watcher.close();
-      powerMonitor.off('resume', windows.onRestore);
-      app.off('activate', onActivate);
-      aiPlanner.cancelTurn();
-      ipc.dispose();
-      appearance.dispose();
-      timerSession.dispose();
-      store.close();
-    });
-    window.once('ready-to-show', () => window.show());
-    await window.loadURL(fullUrl);
   } catch (error) {
     appearance.dispose();
     store.close();

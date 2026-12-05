@@ -37,6 +37,8 @@ jobs:
         run: npm.cmd run typecheck
       - name: Unit tests
         run: npm.cmd test
+      - name: Verify first dev launch and live reload
+        run: node tests/dev-startup.smoke.cjs
       - name: Build Windows x64 ZIP and installer
         run: npm.cmd run make -- --platform=win32 --arch=x64
       - name: Record artifact checksums

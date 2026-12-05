@@ -11,3 +11,5 @@ Electron main continues to own SQLite, the live timer, file operations and app p
 | Export and restore | Use native file pickers in main. Write exports from a consistent database read to a temporary sibling file and finalize only after success. For restore, validate once, preview the parsed data, then replace the database contents within one SQLite transaction. Require a Ready timer at confirmation so a running or paused session can be resumed or finished first. Refresh timer cycle state, planner, history and draft state after commit. [Store](../../src/main/storage.ts) · [IPC](../../src/main/ipc.ts) |
 
 Keep the existing full-window sender checks for task, settings and file operations. The renderer receives counts and results. File paths, credential storage and direct database access stay in main.
+
+During `npm run dev`, main starts watching renderer files after the full window's first `loadURL` resolves. Subsequent UI edits reload the open windows. Closing the full window cancels any pending reload and closes the watchers. [Window startup](../../src/main/index.ts)

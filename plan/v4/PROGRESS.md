@@ -1,5 +1,9 @@
 # Progress for 1.1.0
 
+## 5 December 2026 · Development startup (TASK-037)
+
+Reproduced the reported `ERR_ABORTED (-3)` and exit code 1 by holding the first stylesheet request open and editing the CSS in a disposable copy of the project. After deferring the renderer watchers until the full window loads, `node tests/dev-startup.smoke.cjs` passed three consecutive times on Windows. Each run built from scratch, rendered both the startup edit and a subsequent live edit, and closed with code 0. Added the regression to the Windows desktop workflow. `npm.cmd run typecheck`, `npm.cmd test` (73/73) and `npm.cmd run check:plan-sync` passed. [Regression test](../../tests/dev-startup.smoke.cjs)
+
 ## 4 December 2026 · Release 1.1.1 (Smooth Light/Dark & accent transition + Light Teal default `DEC-052`)
 
 Added a unified `240ms cubic-bezier(0.22, 1, 0.36, 1)` GPU cross-fade (`document.startViewTransition` with scoped CSS color-transition fallback and `::view-transition { pointer-events: none }`) for live Light/Dark/System and accent theme switches in `src/renderer/index.ts` and `src/renderer/timer.css`, while keeping initial boot, Reset app data, and `prefers-reduced-motion: reduce` instant and flushing any pending mutation safely on rapid clicks. Changed the fresh-install and Reset default look to **Light Teal** (`DEFAULT_APP_THEME = 'teal'`, `<html lang="en" data-theme="teal">`, `DEC-052`) while preserving existing saved user accents. Bumped `package.json`, `package-lock.json`, and `.github/workflows/release.yml` to `1.1.1`, rebuilt Windows x64 packages (`npm.cmd run make -- --platform=win32 --arch=x64`), and verified `npm.cmd run typecheck`, **73/73** unit tests, **6/6** packaged Windows smoke suites (`v2-storage`, `v2-cycle`, `v2-journey`, `ai-planner-keys`, `ai-planner-ui`, `v4-features`), and `npm.cmd run check:plan-sync` before pushing `main` and tag `v1.1.1`.

@@ -13,6 +13,12 @@ Build from tag `v1.0.3` (`b74f2bc`). Start with notes because they fix a visible
 | TASK-035 · Prepare release 1.1.0 | Done (ready for verification & tag) | TASK-034 | Updated `package.json` and `package-lock.json` to `1.1.0`, updated `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, and `.github/workflows/release.yml` release notes, verified `typecheck`, 73/73 unit tests, and versioned `1.1.0` packaged `v4-features.smoke.cjs`, and built Windows x64 candidate artifacts (`Floating Pomodoro-win32-x64-1.1.0.zip`, `158,653,967 bytes`, SHA-256 `55ac7325f9e7d6fa73083376c01be726fc08d8896dabfb6bf003ab9df3fb1fd2`; `Floating Pomodoro-1.1.0 Setup.exe`, `155,587,072 bytes`, SHA-256 `5ffcb29b6da0388138744db35c9a72f2751c1cf1a92b2f8380024361a7bd683b`). Stopped before git tagging on branch `v1.1.0` awaiting owner verification (macOS `arm64` `.dmg`/`.zip` builds automatically in GitHub Actions upon tagging `v1.1.0`). |
 | TASK-036 · Dedicated Settings page | Done locally | TASK-030–033 | FR-026. Sidebar navigation, keyboard-accessible Appearance, Alerts and Data & storage tabs, active timer shortcut, and separate reset confirmation. Verified 73 unit tests, six packaged Windows smoke suites, and both narrow layouts. The rebuilt Windows candidate supersedes the TASK-035 artifacts for review. [Evidence and checksums](PROGRESS.md) |
 
+## Post-release maintenance
+
+| Task | Status | Verification |
+| --- | --- | --- |
+| TASK-037 · Fix first launch in development | Verified locally | A renderer edit during startup previously made `npm run dev` exit with `ERR_ABORTED`. Three clean Windows launches passed after the fix, including a subsequent live edit and a normal shutdown. [Regression test](../../tests/dev-startup.smoke.cjs) |
+
 ## Begin TASK-029
 
 1. Extend the existing AI import test. Import a reviewed learning step, edit the saved note, replay the original operation, and assert one task with the edited note. [Import tests](../../tests/ai-planner-import.test.ts)
